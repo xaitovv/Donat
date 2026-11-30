@@ -385,3 +385,45 @@ def tk_get(tid, uid=None):
     q("UPDATE tickets SET " + ("u_unread" if uid is not None else "a_unread") + "=0 WHERE id=?", (tid,))
     msgs = q("SELECT frm, text, ts FROM (SELECT * FROM tmsgs WHERE tid=? ORDER BY id DESC LIMIT 150) ORDER BY id", (tid,)).fetchall()
     return t, msgs
+
+# ---------- PROMOKODLAR ----------
+# Admin yaratadi: kod, necha marta ishlatilishi (max_uses), muddati (expires) va nima berishi (amount, somoni balansga).
+# Mijoz faqat kodni yozadi. Bir mijoz bitta kodni faqat bir marta ishlata oladi.
+db.execute("CREATE TABLE IF NOT EXISTS promos(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, amount REAL, max_uses INTEGER, used INTEGER DEFAULT 0, expires REAL, active INTEGER DEFAULT 1, created REAL)")
+db.execute("CREATE TABLE IF NOT EXISTS promo_uses(id INTEGER PRIMARY KEY AUTOINCREMENT, promo_id INTEGER, uid INTEGER, amount REAL, ts REAL, UNIQUE(promo_id, uid))")
+def promo_create(code, amount, max_uses, expires):
+    """None = bu kod allaqachon bor, aks holda promokod raqami."""
+    with _l:
+        if db.execute("SELECT 1 FROM promos WHERE code=?", (code,)).fetchone(): return None
+        return db.execute("INSERT INTO promos(code,amount,max_uses,expires,created) VALUES(?,?,?,?,?)", (code, amount, max_uses, expires, time.time())).lastrowid
+def promo_list():
+    return db.execute("SELECT * FROM promos ORDER BY id DESC LIMIT 200").fetchall()
+def promo_users(pid):
+    return db.execute("SELECT pu.uid, pu.ts, pu.amount, u.name, u.username FROM promo_uses pu LEFT JOIN users u ON u.id=pu.uid WHERE pu.promo_id=? ORDER BY pu.id DESC LIMIT 100", (pid,)).fetchall()
+def promo_toggle(pid, active):
+    with _l: return db.execute("UPDATE promos SET active=? WHERE id=?", (1 if active else 0, pid)).rowcount
+def promo_delete(pid):
+    with _l:
+        db.execute("DELETE FROM promo_uses WHERE promo_id=?", (pid,))
+        return db.execute("DELETE FROM promos WHERE id=?", (pid,)).rowcount
+def promo_redeem(uid, code):
+    """Atomik. Qaytaradi (holat, summa): ok / notfound / off / expired / used_up / already."""
+    now = time.time()
+    with _l:
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            p = db.execute("SELECT * FROM promos WHERE code=?", (code,)).fetchone()
+            if not p: db.execute("ROLLBACK"); return "notfound", 0
+            if not p["active"]: db.execute("ROLLBACK"); return "off", 0
+            if p["expires"] and now > p["expires"]: db.execute("ROLLBACK"); return "expired", 0
+            if p["used"] >= p["max_uses"]: db.execute("ROLLBACK"); return "used_up", 0
+            if db.execute("SELECT 1 FROM promo_uses WHERE promo_id=? AND uid=?", (p["id"], uid)).fetchone(): db.execute("ROLLBACK"); return "already", 0
+            db.execute("INSERT INTO promo_uses(promo_id,uid,amount,ts) VALUES(?,?,?,?)", (p["id"], uid, p["amount"], now))
+            db.execute("UPDATE promos SET used=used+1 WHERE id=?", (p["id"],))
+            db.execute("UPDATE users SET balance=balance+? WHERE id=?", (p["amount"], uid))
+            db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, "Promo " + p["code"], p["amount"]))
+            db.execute("COMMIT"); return "ok", p["amount"]
+        except BaseException:
+            try: db.execute("ROLLBACK")
+            except Exception: pass
+            raise

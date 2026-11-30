@@ -2114,6 +2114,63 @@ async def admin_review_delete(r):
     except Exception: oid = 0
     n = D.q("UPDATE ratings SET hid=1 WHERE oid=?", (oid,)).rowcount   # yashiriladi (qayta baholab bo'lmasligi uchun qator saqlanadi)
     return web.json_response({"ok": bool(n)})
+
+# ---------- PROMOKODLAR ----------
+PROMO_FAILS = {}   # uid -> [xato urinishlar vaqti]; kodni taxmin qilib topishdan himoya
+def _promo_code(s):
+    s = re.sub(r"[\s]+", "", str(s or "")).upper()
+    return s if re.fullmatch(r"[A-Z0-9_\-]{3,32}", s) else ""
+async def promo_redeem_api(r):
+    uid = r["u"]["id"]; now = time.time()
+    fl = [x for x in PROMO_FAILS.get(uid, []) if now - x < 3600]
+    if len(fl) >= 8: return web.json_response({"ok": False, "error": "locked"})   # 1 soatda 8 ta xato urinish -> 1 soat kutadi
+    try: code = _promo_code((await r.json()).get("code"))
+    except Exception: code = ""
+    if not code:
+        fl.append(now); PROMO_FAILS[uid] = fl
+        return web.json_response({"ok": False, "error": "notfound"})
+    st, amt = D.promo_redeem(uid, code)
+    if st == "ok":
+        PROMO_FAILS.pop(uid, None)
+        return web.json_response({"ok": True, "amount": round(amt, 2), "balance": round(D.user(uid)["balance"], 2)})
+    if st in ("notfound", "off"): fl.append(now); PROMO_FAILS[uid] = fl
+    return web.json_response({"ok": False, "error": "notfound" if st == "off" else st})
+def _promo_row(p):
+    st = "off" if not p["active"] else "expired" if (p["expires"] and time.time() > p["expires"]) else "used_up" if p["used"] >= p["max_uses"] else "active"
+    left = max(0, int(p["expires"] - time.time())) if p["expires"] else None
+    return {"id": p["id"], "code": p["code"], "amount": round(p["amount"], 2), "max": p["max_uses"], "used": p["used"], "status": st, "left": left,
+            "expires": to_local(datetime.fromtimestamp(p["expires"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S")) if p["expires"] else ""}
+async def admin_promos(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    return web.json_response({"ok": True, "items": [_promo_row(p) for p in D.promo_list()]})
+async def admin_promo_create(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: b = await r.json()
+    except Exception: b = {}
+    code = _promo_code(b.get("code")) if str(b.get("code") or "").strip() else "".join(__import__("secrets").choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+    if not code: return web.json_response({"ok": False, "msg": "Kod 3-32 ta harf/raqam bo'lsin (lotin harflari, raqam, - va _)"})
+    try:
+        amt = round(float(b.get("amount")), 2); mx = int(b.get("max_uses")); hrs = float(b.get("hours"))
+    except Exception: return web.json_response({"ok": False, "msg": "Summa, necha marta va muddatni to'g'ri yozing"})
+    if not 0.01 <= amt <= 100000: return web.json_response({"ok": False, "msg": "Summa noto'g'ri"})
+    if not 1 <= mx <= 1000000: return web.json_response({"ok": False, "msg": "Necha marta ishlatilishi 1 dan katta bo'lsin"})
+    if not 0.1 <= hrs <= 24 * 3650: return web.json_response({"ok": False, "msg": "Muddat noto'g'ri"})
+    pid = D.promo_create(code, amt, mx, time.time() + hrs * 3600)
+    if pid is None: return web.json_response({"ok": False, "msg": "Bunday promokod allaqachon bor"})
+    return web.json_response({"ok": True, "code": code})
+async def admin_promo_edit(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: b = await r.json(); pid = int(b.get("id"))
+    except Exception: return web.json_response({"ok": False})
+    if b.get("delete"): return web.json_response({"ok": bool(D.promo_delete(pid))})
+    return web.json_response({"ok": bool(D.promo_toggle(pid, bool(b.get("active"))))})
+async def admin_promo_users(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: pid = int(r.query.get("id"))
+    except Exception: return web.json_response({"ok": False})
+    return web.json_response({"ok": True, "items": [{"uid": x["uid"], "name": x["name"] or "", "username": x["username"] or "", "amount": round(x["amount"], 2),
+        "ts": to_local(datetime.fromtimestamp(x["ts"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))} for x in D.promo_users(pid)]})
+
 def _top_name(n):
     w = (n or "").strip().split()
     n = w[0] if w else "?"
@@ -2171,7 +2228,7 @@ async def main():
                     web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),
                     web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block),
-                    web.get("/api/admin/stats", admin_stats), web.post("/api/admin/export", admin_export),
+                    web.get("/api/admin/stats", admin_stats), web.post("/api/promo/redeem", promo_redeem_api), web.get("/api/admin/promos", admin_promos), web.post("/api/admin/promo/create", admin_promo_create), web.post("/api/admin/promo/edit", admin_promo_edit), web.get("/api/admin/promo/users", admin_promo_users), web.post("/api/admin/export", admin_export),
                     web.get("/api/admin/alerts", admin_alerts), web.post("/api/admin/alerts/seen", admin_alert_seen),
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
                     web.get("/", lambda r: web.FileResponse(os.path.join(HERE, "index.html")))])

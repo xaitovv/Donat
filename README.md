@@ -47,3 +47,9 @@ Render -> Environment:
 - DCITY_PHONE = Dushanbe City telefon raqami (yagona to'lov usuli; eski DCITY_CARD ham ishlaydi)
 - DCITY_HOLDER = karta egasi ismi (ixtiyoriy, bo'lmasa CARD_HOLDER olinadi)
 Logotip: dc.png faylini qo'shsangiz (1024x1024) chiqadi, bo'lmasa «DC» belgisi ko'rinadi.
+
+## Promokodlar
+Mijoz: bosh menyudagi «Bonus kodlar» tugmasi -> promokodni yozadi -> summa balansga tushadi.
+Admin: Admin panel -> 🎟 Promokodlar. Kod (bo'sh bo'lsa o'zi yaratadi), nima beradi (somoni), necha marta ishlatiladi, qancha muddat (kun/soat).
+Ro'yxatda holati (faol / tugagan / muddati o'tgan), kimlar ishlatgani, o'chirish/yoqish va o'chirib tashlash bor.
+Qoidalar: bir mijoz bitta kodni bir marta ishlatadi; 1 soatda 8 ta xato kod yozgan mijoz 1 soatga to'xtatiladi.
