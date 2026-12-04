@@ -14,6 +14,7 @@ from aiogram.filters import Command, CommandStart, CommandObject
 from aiogram.types import (Message, CallbackQuery, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove,
                            InlineKeyboardButton, WebAppInfo, BufferedInputFile, FSInputFile, InputMediaDocument)
 import config as C, database as D, donatix as DX, persist
+import webauth as WA
 try: from aiogram.exceptions import TelegramRetryAfter
 except Exception:
     class TelegramRetryAfter(Exception): retry_after = 1
@@ -323,6 +324,7 @@ _T3 = {
 }
 for _l, _d in _T3.items(): T[_l].update(_d)
 async def tell(uid, key, **kw):
+    if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     try: await bot.send_message(uid, T[lang_of(uid)][key].format(**kw), parse_mode="HTML")
     except Exception: logging.exception("tell failed")
 _T4 = {
@@ -352,6 +354,7 @@ def lang_of(uid):
     u = D.q("SELECT lang FROM users WHERE id=?", (uid,)).fetchone()
     return u["lang"] if u and u["lang"] in T else "ru"
 async def notify(uid, kind, o, nick=""):
+    if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     nick = nick or (o["nick"] if "nick" in o.keys() else "")
     l = lang_of(uid); t = T[l]; e = H.escape
     nk = t["nick"].format(v=e(nick)) if nick else ""
@@ -415,6 +418,7 @@ async def tk_notify_admin(tid, uid, name, txt):
     who = f'<a href="tg://user?id={uid}">{H.escape(name or "—")}</a>' + (f" @{H.escape(un)}" if un else "") + f" · <code>{uid}</code>"
     await admin_say(f"💬 <b>Murojaat #{tid}</b>\n👤 {who}\n\n{H.escape(txt[:3500])}", tk_admin_kb(tid))
 async def tk_notify_user(tid, uid, txt):
+    if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     S_ = SUP_T[lang_of(uid)]
     row = [InlineKeyboardButton(text=S_["write"], callback_data=f"sw{tid}")]
     wa = _miniapp(f"/?go=support&t={tid}")
@@ -810,21 +814,23 @@ async def mw(req, handler):
             if req.path == "/api/catalog":   # ro'yxatdan o'tmagan ham ochadi, shuning uchun IP bo'yicha cheklanadi (bepul DoS yo'li bo'lmasin)
                 ip = client_ip(req)
                 if _rl(cat_hits, ip, 90): return web.json_response({"error": "rate"}, status=429, headers=cors())
-            if req.path.startswith("/api/") and req.path != "/api/catalog":
-                u = check_init(req.headers.get("X-Init", ""))
+            if req.path.startswith("/api/") and req.path != "/api/catalog" and not req.path.startswith("/api/auth/"):
+                u = check_init(req.headers.get("X-Init", "")); web_s = False
+                if not u and req.headers.get("X-Web") == "1":   # veb-sayt: cookie sessiyasi (CSRF: maxsus sarlavha)
+                    u = WA.session_user(req.cookies.get("sid")); web_s = bool(u)
                 if not u:
                     ip = client_ip(req)
                     if _rl(bad_auth, ip, 40): return web.json_response({"error": "rate"}, status=429, headers=cors())   # soxta initData bilan urinishlar
                     return web.json_response({"error": "auth"}, status=401, headers=cors())
-                req["u"] = D.user(u["id"], u.get("first_name", "")); req["tg"] = u
+                req["u"] = D.user(u["id"], u.get("first_name", "")); req["tg"] = u; req["web"] = web_s
                 if u["id"] != C.ADMIN_ID:
                     if (u.get("username") or "") != (req["u"]["username"] or ""): D.q("UPDATE users SET username=? WHERE id=?", (u.get("username") or "", u["id"]))
                     if req["u"]["blocked"]: return web.json_response({"error": "blocked", "msg": blk_text(u["id"], True)}, status=403, headers=cors())
-                if not has_phone(u["id"]): return web.json_response({"error": "phone"}, status=403, headers=cors())
+                if not web_s and not has_phone(u["id"]): return web.json_response({"error": "phone"}, status=403, headers=cors())
                 # so'rovlar cheklovi (obuna tekshiruvidan oldin): umumiy 120/daq, buyurtma/to'lov 12/daq
                 if u["id"] != C.ADMIN_ID and (_rl(hits, u["id"], 120) or (req.method == "POST" and _rl(whits, u["id"], 12))):
                     return web.json_response({"error": "rate"}, status=429, headers=cors())
-                miss = await sub_missing(u["id"])
+                miss = [] if web_s else await sub_missing(u["id"])   # veb-foydalanuvchida Telegram obuna/telefon tekshiruvi yo'q
                 if miss: return web.json_response({"error": "sub", "channels": [{"name": x["name"], "url": x["url"]} for x in miss]}, status=403, headers=cors())
             r = await (guarded(req, handler) if (req.method == "POST" and req.path in GUARD and "u" in req) else handler(req))
     except web.HTTPException: raise
@@ -834,16 +840,17 @@ async def mw(req, handler):
     r.headers.update(cors()); return r
 def cors():
     if not C.ORIGIN or C.ORIGIN == "*": return {}   # Mini App shu serverning o'zida, CORS kerak emas
-    return {"Access-Control-Allow-Origin": C.ORIGIN, "Access-Control-Allow-Headers": "Content-Type,X-Init,X-Rid", "Access-Control-Allow-Methods": "GET,POST,OPTIONS"}
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; "
+    return {"Access-Control-Allow-Origin": C.ORIGIN, "Access-Control-Allow-Headers": "Content-Type,X-Init,X-Rid,X-Web", "Access-Control-Allow-Methods": "GET,POST,OPTIONS"}
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; "
+       "style-src 'self' 'unsafe-inline'; frame-src https://oauth.telegram.org; "
        "img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
        "frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me")
 async def _sec(req, resp):
     h = resp.headers
-    h["X-Content-Type-Options"] = "nosniff"; h["Referrer-Policy"] = "no-referrer"
+    h["X-Content-Type-Options"] = "nosniff"; h["Referrer-Policy"] = "strict-origin-when-cross-origin"
     h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
-    h["Cross-Origin-Opener-Policy"] = "same-origin"
+    h["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"   # Telegram kirish oynasi (popup) uchun
     if req.path == "/" or req.path.endswith(".html"): h["Content-Security-Policy"] = CSP
     if req.path.startswith("/api/"): h["Cache-Control"] = "no-store"   # balans va shaxsiy ma'lumotlar keshda qolmasin
 
@@ -857,7 +864,8 @@ async def me(r):
     u = r["u"]; n = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=?", (u["id"],)).fetchone()["c"]
     b = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=? AND paid=1", (u["id"],)).fetchone()["c"]
     return web.json_response({"balance": round(u["balance"], 2), "spent": round(u["spent"], 2), "lang": u["lang"], "ref": u["ref"], "refs": n, "reward": reward_info(u["id"]), "buyers": b, "bonus": round(u["bonus"], 2), "rating": rstats(), "admin": u["id"] == C.ADMIN_ID,
-                              "sup_unread": D.tk_unread_admin() if u["id"] == C.ADMIN_ID else D.tk_unread_user(u["id"])})
+                              "sup_unread": D.tk_unread_admin() if u["id"] == C.ADMIN_ID else D.tk_unread_user(u["id"]),
+                              "web": bool(r.get("web")), "name": u["name"] or "", "email": WA.email_of(u["id"]) if r.get("web") else ""})
 def reward_item(fg):
     """Sovg'a mahsuloti: avval REWARD_ITEM id bo'yicha; /dxsync dan keyin id o'zgargan bo'lsa — nomida REWARD_MATCH (110) bor mahsulot
     (REWARD_REGION afzal, bo'lmasa eng arzoni)."""
@@ -2072,6 +2080,7 @@ async def admin_alert_seen(r):
 # ---------- ADMIN PANEL: HAMMAGA XABAR (BROADCAST) ----------
 BCAST = {"running": False, "sent": 0, "failed": 0, "total": 0}
 async def run_broadcast(text, uids):
+    uids = [x for x in uids if not WA.is_web(x)]
     BCAST.update(running=True, sent=0, failed=0, total=len(uids))
     for i, uid in enumerate(uids):
         try:
@@ -2114,63 +2123,6 @@ async def admin_review_delete(r):
     except Exception: oid = 0
     n = D.q("UPDATE ratings SET hid=1 WHERE oid=?", (oid,)).rowcount   # yashiriladi (qayta baholab bo'lmasligi uchun qator saqlanadi)
     return web.json_response({"ok": bool(n)})
-
-# ---------- PROMOKODLAR ----------
-PROMO_FAILS = {}   # uid -> [xato urinishlar vaqti]; kodni taxmin qilib topishdan himoya
-def _promo_code(s):
-    s = re.sub(r"[\s]+", "", str(s or "")).upper()
-    return s if re.fullmatch(r"[A-Z0-9_\-]{3,32}", s) else ""
-async def promo_redeem_api(r):
-    uid = r["u"]["id"]; now = time.time()
-    fl = [x for x in PROMO_FAILS.get(uid, []) if now - x < 3600]
-    if len(fl) >= 8: return web.json_response({"ok": False, "error": "locked"})   # 1 soatda 8 ta xato urinish -> 1 soat kutadi
-    try: code = _promo_code((await r.json()).get("code"))
-    except Exception: code = ""
-    if not code:
-        fl.append(now); PROMO_FAILS[uid] = fl
-        return web.json_response({"ok": False, "error": "notfound"})
-    st, amt = D.promo_redeem(uid, code)
-    if st == "ok":
-        PROMO_FAILS.pop(uid, None)
-        return web.json_response({"ok": True, "amount": round(amt, 2), "balance": round(D.user(uid)["balance"], 2)})
-    if st in ("notfound", "off"): fl.append(now); PROMO_FAILS[uid] = fl
-    return web.json_response({"ok": False, "error": "notfound" if st == "off" else st})
-def _promo_row(p):
-    st = "off" if not p["active"] else "expired" if (p["expires"] and time.time() > p["expires"]) else "used_up" if p["used"] >= p["max_uses"] else "active"
-    left = max(0, int(p["expires"] - time.time())) if p["expires"] else None
-    return {"id": p["id"], "code": p["code"], "amount": round(p["amount"], 2), "max": p["max_uses"], "used": p["used"], "status": st, "left": left,
-            "expires": to_local(datetime.fromtimestamp(p["expires"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S")) if p["expires"] else ""}
-async def admin_promos(r):
-    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
-    return web.json_response({"ok": True, "items": [_promo_row(p) for p in D.promo_list()]})
-async def admin_promo_create(r):
-    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
-    try: b = await r.json()
-    except Exception: b = {}
-    code = _promo_code(b.get("code")) if str(b.get("code") or "").strip() else "".join(__import__("secrets").choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
-    if not code: return web.json_response({"ok": False, "msg": "Kod 3-32 ta harf/raqam bo'lsin (lotin harflari, raqam, - va _)"})
-    try:
-        amt = round(float(b.get("amount")), 2); mx = int(b.get("max_uses")); hrs = float(b.get("hours"))
-    except Exception: return web.json_response({"ok": False, "msg": "Summa, necha marta va muddatni to'g'ri yozing"})
-    if not 0.01 <= amt <= 100000: return web.json_response({"ok": False, "msg": "Summa noto'g'ri"})
-    if not 1 <= mx <= 1000000: return web.json_response({"ok": False, "msg": "Necha marta ishlatilishi 1 dan katta bo'lsin"})
-    if not 0.1 <= hrs <= 24 * 3650: return web.json_response({"ok": False, "msg": "Muddat noto'g'ri"})
-    pid = D.promo_create(code, amt, mx, time.time() + hrs * 3600)
-    if pid is None: return web.json_response({"ok": False, "msg": "Bunday promokod allaqachon bor"})
-    return web.json_response({"ok": True, "code": code})
-async def admin_promo_edit(r):
-    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
-    try: b = await r.json(); pid = int(b.get("id"))
-    except Exception: return web.json_response({"ok": False})
-    if b.get("delete"): return web.json_response({"ok": bool(D.promo_delete(pid))})
-    return web.json_response({"ok": bool(D.promo_toggle(pid, bool(b.get("active"))))})
-async def admin_promo_users(r):
-    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
-    try: pid = int(r.query.get("id"))
-    except Exception: return web.json_response({"ok": False})
-    return web.json_response({"ok": True, "items": [{"uid": x["uid"], "name": x["name"] or "", "username": x["username"] or "", "amount": round(x["amount"], 2),
-        "ts": to_local(datetime.fromtimestamp(x["ts"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))} for x in D.promo_users(pid)]})
-
 def _top_name(n):
     w = (n or "").strip().split()
     n = w[0] if w else "?"
@@ -2228,11 +2180,12 @@ async def main():
                     web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),
                     web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block),
-                    web.get("/api/admin/stats", admin_stats), web.post("/api/promo/redeem", promo_redeem_api), web.get("/api/admin/promos", admin_promos), web.post("/api/admin/promo/create", admin_promo_create), web.post("/api/admin/promo/edit", admin_promo_edit), web.get("/api/admin/promo/users", admin_promo_users), web.post("/api/admin/export", admin_export),
+                    web.get("/api/admin/stats", admin_stats), web.post("/api/admin/export", admin_export),
                     web.get("/api/admin/alerts", admin_alerts), web.post("/api/admin/alerts/seen", admin_alert_seen),
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
                     web.get("/", lambda r: web.FileResponse(os.path.join(HERE, "index.html")))])
-    for f in ("style.css", "app.js", "i18n.js", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
+    WA.init(_rl, client_ip, bot); app.add_routes(WA.routes())
+    for f in ("style.css", "app.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
         app.router.add_get("/" + f, lambda r, f=f: web.FileResponse(os.path.join(HERE, f)))
     for g in C.CATALOG["games"]:
         app.router.add_get("/" + g["id"] + ".png", _img(os.path.join(HERE, g["id"] + ".png")))

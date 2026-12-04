@@ -6,7 +6,7 @@ const S={u:{balance:0,spent:0,ref:"",refs:0,bonus:0},cat:{games:[],bot:"",suppor
 const GRD=["/api/order","/api/topup","/api/receipt"],INFL={};
 const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
 async function api(p,b){const g=b&&GRD.includes(p);if(g){if(INFL[p])return{error:"busy"};INFL[p]=1}   // ikki marta bosish: oldingi so'rov tugamaguncha yangisi yuborilmaydi
-  try{const r=await fetch(API+p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json","X-Init":tg?.initData||"",...(g?{"X-Rid":rid()}:{})},body:b?JSON.stringify(b):undefined});let j=await r.json();if(!b&&j&&(j.error=="rate"||j.error=="server")){await new Promise(z=>setTimeout(z,1200));j=await (await fetch(API+p,{headers:{"X-Init":tg?.initData||""}})).json()}if(j&&j.error=="sub"&&!S.locked)lock(j.channels);if(j&&j.error=="phone"&&!S.locked)lockPhone();if(j&&j.error=="blocked"&&!S.locked)lockBlocked(j.msg);if(j&&j.error=="auth"&&!S.locked){S.locked=true;const m={uz:"Sessiya eskirdi. Ilovani yoping va botdan qayta oching.",tg:"Сессия гузаштааст. Иловаро пӯшед ва аз нав аз бот кушоед.",ru:"Сессия истекла. Закройте и снова откройте приложение из бота.",en:"Session expired. Close this app and reopen it from the bot."}[LANG]||"Session expired, reopen the app.";(tg?.showAlert?tg.showAlert(m):alert(m));if(tg&&tg.close)tg.close()}return j}catch(e){return null}finally{if(g)delete INFL[p]}}
+  try{const r=await fetch(API+p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json","X-Init":tg?.initData||"","X-Web":"1",...(g?{"X-Rid":rid()}:{})},body:b?JSON.stringify(b):undefined});let j=await r.json();if(!b&&j&&(j.error=="rate"||j.error=="server")){await new Promise(z=>setTimeout(z,1200));j=await (await fetch(API+p,{headers:{"X-Init":tg?.initData||"","X-Web":"1"}})).json()}if(j&&j.error=="sub"&&!S.locked)lock(j.channels);if(j&&j.error=="phone"&&!S.locked)lockPhone();if(j&&j.error=="blocked"&&!S.locked)lockBlocked(j.msg);if(j&&j.error=="auth"&&!tg?.initData&&!S.locked){S.locked=true;if(window.showLogin)showLogin();return j}if(j&&j.error=="auth"&&!S.locked){S.locked=true;const m={uz:"Sessiya eskirdi. Ilovani yoping va botdan qayta oching.",tg:"Сессия гузаштааст. Иловаро пӯшед ва аз нав аз бот кушоед.",ru:"Сессия истекла. Закройте и снова откройте приложение из бота.",en:"Session expired. Close this app and reopen it from the bot."}[LANG]||"Session expired, reopen the app.";(tg?.showAlert?tg.showAlert(m):alert(m));if(tg&&tg.close)tg.close()}return j}catch(e){return null}finally{if(g)delete INFL[p]}}
 const SUBT={uz:["Obuna bo'ling","Ilovadan foydalanish uchun quyidagi kanallarga obuna bo'ling","✅ Tekshirish","Siz hali hamma kanalga obuna bo'lmagansiz!"],tg:["Обуна шавед","Барои истифодаи барнома ба каналҳои зерин обуна шавед","✅ Тафтиш","Шумо ҳанӯз ба ҳамаи каналҳо обуна нашудаед!"],ru:["Подпишитесь","Чтобы пользоваться приложением, подпишитесь на каналы ниже","✅ Проверить","Вы ещё не подписались на все каналы!"],en:["Subscribe","Please subscribe to the channels below to use the app","✅ Check","You haven't subscribed to all channels yet!"]};
 function lock(chs){S.locked=true;const s=SUBT[LANG]||SUBT.ru;$("#splash").classList.add("hide");$("#nav").style.display="none";if(tg)tg.BackButton.hide();
   $("#app").innerHTML=`<div style="padding:40px 16px;text-align:center"><div style="font-size:56px">🔒</div><h2 style="margin:12px 0 6px">${s[0]}</h2><p style="color:var(--mut);margin:0 0 20px">${s[1]}</p>`+(chs||[]).map(c=>`<a class="btn" style="display:block;margin-bottom:10px;text-decoration:none;box-sizing:border-box" href="${esc(c.url)}" onclick="event.preventDefault();openCh('${esc(c.url)}')">📢 ${esc(c.name)}</a>`).join("")+`<button class="btn" style="margin-top:10px;background:#16a34a" onclick="unlock()">${s[2]}</button></div>`}
@@ -18,14 +18,14 @@ function lockBlocked(m){S.locked=true;$("#splash").classList.add("hide");$("#nav
 function openCh(u){if(tg&&u.includes("t.me"))tg.openTelegramLink(u);else window.open(u,"_blank")}
 async function unlock(){const s=SUBT[LANG]||SUBT.ru;const r=await api("/api/me");if(r&&!r.error){S.locked=false;$("#nav").style.display="";init()}else if(r&&r.error=="sub"){lock(r.channels);(tg?.showAlert?tg.showAlert(s[3]):alert(s[3]))}else if(r&&r.error=="phone"){const p=PHT[LANG]||PHT.ru;lockPhone();(tg?.showAlert?tg.showAlert(p[4]):alert(p[4]))}}
 const fmt=n=>(+n).toLocaleString("ru",{maximumFractionDigits:2});
-const go=async v=>{S.view=v;if(v=="adp"){admPromos()}if(v=="hist"){const r=await api("/api/history");if(r)S.hist=r}
+const go=async v=>{S.view=v;if(v=="hist"){const r=await api("/api/history");if(r)S.hist=r}
   if(v=="sup"){const r=await api(S.u.admin?"/api/admin/tickets":"/api/tickets");if(r&&r.items)S.sup=r;S._me=Date.now();await refreshMe()}
   else if(v=="menu"&&Date.now()-(S._me||0)>20000){S._me=Date.now();await refreshMe()}
   render();scrollTo(0,0)};
 const NAV=[["menu","grid","menu"],["hist","hist","history"],["friends","users","friends"],["set","user","settings"]];
 async function init(){
   let [,me,cat]=await Promise.all([setLang(localStorage.getItem("lang")||"ru"),api("/api/me"),api("/api/catalog")]);
-  for(let i=0;i<3&&(!me||(me.error&&me.error!="sub"&&me.error!="phone"&&me.error!="blocked"));i++){await new Promise(z=>setTimeout(z,1500));me=await api("/api/me")}
+  for(let i=0;i<3&&!S.locked&&(!me||(me.error&&me.error!="sub"&&me.error!="phone"&&me.error!="blocked"));i++){await new Promise(z=>setTimeout(z,1500));me=await api("/api/me")}
   if(S.locked)return;
   if(me&&!me.error){S.u=me;if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
   if(cat)S.cat=cat;
@@ -33,23 +33,23 @@ async function init(){
   render();{const q=new URLSearchParams(location.search),gq=q.get("go");if(gq=="hist")go("hist");else if(gq=="support")go("sup").then(()=>{const id=+q.get("t");if(id)openTk(id)})}setTimeout(()=>$("#splash").classList.add("hide"),Math.max(0,1500-(Date.now()-T0)))}
 function render(){
   if(S.locked)return;
-  const v=S.view,m={menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,adp,pay:payv},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp"].includes(v);
+  const v=S.view,m={menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb"].includes(v);
   $("#app").innerHTML=m[v]();
   $("#nav").style.display=v=="res"?"none":"";
-  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${v==k||(k=="menu"&&sub)||(k=="friends"&&v=="top")||(k=="set"&&(v=="adm"||v=="admg"||v=="adu"||v=="adus"||v=="ads"||v=="ada"||v=="adb"||v=="adp"))?"on":""}" onclick="go('${k}')">${I(i)}<span>${t(n)}</span></a>`).join("");
-  if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]()}
-tg?.BackButton.onClick(()=>go(({top:"friends",tk:"sup",admg:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm",adp:"adm"})[S.view]||"menu"));
+  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${v==k||(k=="menu"&&sub)||(k=="friends"&&v=="top")||(k=="set"&&(v=="adm"||v=="admg"||v=="adu"||v=="adus"||v=="ads"||v=="ada"||v=="adb"))?"on":""}" onclick="go('${k}')">${I(i)}<span>${t(n)}</span></a>`).join("");
+  if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
+window.goBack=()=>go(({top:"friends",tk:"sup",admg:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm"})[S.view]||"menu");tg?.BackButton.onClick(goBack);
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
 const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.png?v=6`;
 const gi=g=>`<img class="gimg" src="${iu(g.id)}" onerror="this.style.display='none'">`;
-function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{};
+function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const gifts=(S.cat.gifts||[]).map(g=>`<div class="li"><div><b>${esc(g.name)}</b><br><small style="color:var(--mut)">${esc(g.sub)}</small></div>›</div>`).join("");
   const ai=(S.cat.ai||[]).map(g=>`<div class="pk"><b>${esc(g.name)}</b><span>${esc(g.price)} c.</span></div>`).join("");
   const body=S.tab=="games"?`<div class="grid3">${games}</div>`:S.tab=="gift"?`<div class="card">${gifts}</div>`:`<div class="grid3" style="grid-template-columns:1fr 1fr">${ai}</div>`;
   return `<div class="top"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:esc((tgu.first_name||"?")[0])}</div><div><b>${esc(tgu.first_name||"")}</b><br><small style="color:var(--mut)">${tgu.username?"@"+esc(tgu.username):""}</small></div></div>
   <div class="bal"><small>${t("balance")}</small><h2>${fmt(u.balance)} <span>${t("cur")}</span></h2>
-  <div class="row3"><div class="glass" onclick="go('topup')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M16 13.5h2"/></svg><span>${t("btn_topup")}</span></div><div class="glass" onclick="promoOpen()"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg><span>${t("btn_bonus")}</span></div><div class="glass" style="position:relative" onclick="go('sup')">${sbd(u.sup_unread)}<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>${t("support")}</span></div></div></div>
+  <div class="row3"><div class="glass" onclick="go('topup')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M16 13.5h2"/></svg><span>${t("btn_topup")}</span></div><div class="glass" onclick="alert(t('nopromo'))"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg><span>${t("btn_bonus")}</span></div><div class="glass" style="position:relative" onclick="go('sup')">${sbd(u.sup_unread)}<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>${t("support")}</span></div></div></div>
   ${rwBanner()}
   <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av" style="background:#3a3320;border-radius:14px;font-size:26px">⭐</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> <span style="color:#facc15">★★★★★</span> <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
   <div class="seg"><a class="${S.tab=="games"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="gift"?"on":""}" onclick="S.tab='gift';render()">Gift Code</a><a class="${S.tab=="ai"?"on":""}" onclick="S.tab='ai';render()">🤖 AI</a></div>${body}`}
@@ -265,7 +265,6 @@ function adm(){const A=S.adm||{games:[],settings:{}};
   <div class="lbl">BOSHQARUV</div><div class="card gr" onclick="go('ads')" style="margin-bottom:10px"><div class="av" style="width:64px;height:64px;background:#1f3a2e;color:#4ade80;border-radius:16px;flex:none">${I("chart",30)}</div><div style="flex:1;min-width:0"><b style="font-size:18px">Statistika</b><br><small style="color:var(--mut);font-size:14px">Daromad, buyurtmalar, Excel eksport</small></div><span style="color:var(--mut)">›</span></div>
   <div class="card gr" onclick="go('ada')" style="margin-bottom:10px"><div class="av" style="width:64px;height:64px;background:#3a1f1f;color:#f87171;border-radius:16px;flex:none">🚨</div><div style="flex:1;min-width:0"><b style="font-size:18px">Shubhali faoliyat</b><br><small style="color:var(--mut);font-size:14px">Avtomatik aniqlangan xavfli mijozlar</small></div><span style="color:var(--mut)">›</span></div>
   <div class="card gr" onclick="go('adb')" style="margin-bottom:10px"><div class="av" style="width:64px;height:64px;background:#1f2a3a;color:#60a5fa;border-radius:16px;flex:none">📢</div><div style="flex:1;min-width:0"><b style="font-size:18px">Hammaga xabar</b><br><small style="color:var(--mut);font-size:14px">Barcha mijozlarga bir vaqtda yuborish</small></div><span style="color:var(--mut)">›</span></div>
-  <div class="card gr" onclick="go('adp')" style="margin-bottom:10px"><div class="av" style="width:64px;height:64px;background:#2e2a1a;color:#facc15;border-radius:16px;flex:none">🎟</div><div style="flex:1;min-width:0"><b style="font-size:18px">Promokodlar</b><br><small style="color:var(--mut);font-size:14px">Kod yaratish: necha marta, muddat, nima beradi</small></div><span style="color:var(--mut)">›</span></div>
   <div class="card gr" onclick="admUsers(true)"><div class="av" style="width:64px;height:64px;background:#2a2150;color:#a78bfa;border-radius:16px;flex:none">${I("users",30)}</div><div style="flex:1;min-width:0"><b style="font-size:18px">Mijozlar ro'yxati</b><br><small style="color:var(--mut);font-size:14px">Barcha ma'lumotlar, balans, telefon, qulflash</small></div><span style="color:var(--mut)">›</span></div></div>`}
 
 // ---------- ADMIN: MIJOZLAR ----------
@@ -441,7 +440,7 @@ function friends(){const l=`https://t.me/${S.cat.bot}?start=${S.u.ref}`,c=(a,b)=
 
 const note=()=>modal(t("notif"),t("notif_body"),t("gotit"));
 const sec=()=>modal(t("security"),t("security_body"),t("gotit"));
-function set(){const u=S.u,tu=tg?.initDataUnsafe?.user||{},nm=esc(((tu.first_name||"")+" "+(tu.last_name||"")).trim()||"—"),light=document.body.classList.contains("light");
+function set(){const u=S.u,tu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""},nm=esc(((tu.first_name||"")+" "+(tu.last_name||"")).trim()||"—"),light=document.body.classList.contains("light");
   const av=tu.photo_url?`<img src="${esc(tu.photo_url)}" style="width:100%;height:100%;object-fit:cover">`:ini(tu.first_name);
   const mini=(lb,val,col)=>`<div style="flex:1;background:#ffffff0d;border:1px solid #ffffff14;border-radius:18px;padding:14px 16px"><small style="color:var(--mut);font-weight:700;letter-spacing:.06em">${t(lb).toUpperCase()}</small><div style="font-size:26px;font-weight:800;margin-top:6px;color:${col}">${fmt(val)} <small style="font-size:13px;color:var(--mut);font-weight:600">${t("cur")}</small></div></div>`;
   const rows=[["uplus","#12302a","#22c993","invite","go('friends')"],["bell","#33290f","#facc15","notif","note()"],["chat","#12303a","#38bdf8","support","go('sup')"],["star","#33290f","#facc15","reviews","openReviews()"],["shield","#1d2347","#8b7bff","security","sec()"]].concat(S.u.admin?[["tools","#2a2150","#a78bfa","!Admin panel (narx va mahsulotlar)","admOpen()"]]:[]).map(([ic,bg,col,k,fn])=>`<div class="mr" onclick="${fn}"><div class="ti" style="background:${bg};color:${col}">${I(ic,22)}</div><b>${k[0]=="!"?k.slice(1):t(k)}</b><span class="chv">${I("chev",20)}</span></div>`).join("");
@@ -450,7 +449,8 @@ function set(){const u=S.u,tu=tg?.initDataUnsafe?.user||{},nm=esc(((tu.first_nam
   <div class="flex" style="margin-bottom:16px">${mini("balance",u.balance,"var(--tx)")}${mini("spent",u.spent,"#f59a0b")}</div><button class="btn" style="background:#3b3399" onclick="go('topup')">${t("topup")}</button></div>
   <div class="card" style="padding:0"><div class="mr" style="border:0;padding-bottom:12px"><div class="ti" style="background:#12303a;color:#38bdf8">${I("globe",22)}</div><b>${t("lang")}</b></div><div style="padding:0 16px 16px"><div class="seg" style="margin:0">${[["uz","O'zbek"],["tg","Тоҷикӣ"],["ru","Русский"],["en","English"]].map(([k,n])=>`<a class="${LANG==k?"on":""}" onclick="chLang('${k}')">${n}</a>`).join("")}</div></div>
   <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="document.body.classList.toggle('light');localStorage.setItem('light',document.body.classList.contains('light')?1:'');render()"><div class="ti" style="background:#1d2347;color:#8b7bff">${I("moon",22)}</div><b>${t("night")}</b><div class="sw ${light?"off":""}"></div></div></div>
-  <div class="card" style="padding:0">${rows}</div>`}
+  <div class="card" style="padding:0">${rows}</div>
+  ${u.web?`<div class="card" style="padding:0"><div class="mr" style="border:0" onclick="webLogout()"><div class="ti" style="background:#3a1a22;color:#ff6b6b">🚪</div><b>${window.authT?authT("logout"):"Log out"}</b></div></div>`:""}`}
 async function openTop(k){S.tk=k;S.tp="week";await loadTop()}
 async function loadTop(){const r=await api(`/api/top?kind=${S.tk}&period=${S.tp}`);S.top=(r&&r.items)||[];go("top")}
 function topv(){const T=S.top||[],tp=S.tp||"week";
@@ -487,49 +487,3 @@ setInterval(async()=>{if(document.hidden||!S.u||S.locked)return;const v=S.view,A
   else if(v=="sup"){const r=await api(A?"/api/admin/tickets":"/api/tickets");if(r&&r.items&&S.view=="sup"){const o=JSON.stringify(S.sup.items);S.sup=r;if(JSON.stringify(r.items)!=o)render()}}
   else if(v=="tk"&&S.tk&&S.tk.id){const r=await api((A?"/api/admin/ticket?id=":"/api/ticket?id=")+S.tk.id);if(r&&!r.error&&S.view=="tk"&&S.tk.id==r.id&&(r.msgs.length!=S.tk.msgs.length||r.status!=S.tk.status)){S.tk=r;const e=$("#tkm");if(e){e.innerHTML=tkMsgs();tkScroll()}}}
 },12000);
-
-
-// ---------- PROMOKOD: MIJOZ ----------
-function promoOpen(){
-  const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px";
-  o.innerHTML=`<div style="background:var(--card);border:1px solid var(--line);border-radius:30px;padding:30px 24px 24px;width:100%;max-width:460px;text-align:center"><div style="font-size:54px;margin-bottom:10px">🎟</div><h2 style="font-size:24px;margin-bottom:6px">${esc(t("promo_title"))}</h2><p style="color:var(--mut);font-size:15px;margin-bottom:18px">${esc(t("promo_hint"))}</p><input id="pm_in" maxlength="32" autocomplete="off" autocapitalize="characters" placeholder="${esc(t("promo_ph"))}" style="width:100%;text-align:center;text-transform:uppercase;letter-spacing:.12em;font-size:20px;font-weight:700"><div id="pm_msg" style="min-height:24px;margin:12px 0;font-weight:600"></div><button class="btn" id="pm_go" style="padding:16px;font-size:18px">${esc(t("promo_btn"))}</button><button class="btn" id="pm_x" style="padding:14px;font-size:16px;margin-top:10px;background:#2a2150">${esc(t("promo_close"))}</button></div>`;
-  document.body.appendChild(o);
-  const inp=o.querySelector("#pm_in"),msg=o.querySelector("#pm_msg"),b=o.querySelector("#pm_go");
-  o.querySelector("#pm_x").onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
-  const go1=async()=>{const code=inp.value.trim();if(!code)return;b.disabled=true;
-    const r=await api("/api/promo/redeem",{code});b.disabled=false;
-    if(r&&r.ok){S.u.balance=r.balance;tg?.HapticFeedback?.notificationOccurred("success");o.remove();
-      modal(t("promo_ok"),esc(t("promo_got")).replace("{n}","<b>"+fmt(r.amount)+" "+esc(t("cur"))+"</b>"),t("promo_close"),()=>render())}
-    else{const k={notfound:"promo_bad",expired:"promo_exp",used_up:"promo_used",already:"promo_already",locked:"promo_locked"}[r&&r.error]||"err";
-      msg.style.color="#f87171";msg.textContent=t(k);tg?.HapticFeedback?.notificationOccurred("error")}};
-  b.onclick=go1;inp.onkeydown=e=>{if(e.key=="Enter")go1()};setTimeout(()=>inp.focus(),50)}
-
-// ---------- PROMOKOD: ADMIN ----------
-async function admPromos(){const r=await api("/api/admin/promos");if(r&&r.ok){S.adpL=r.items;if(S.view=="adp")render()}}
-const APF=()=>S.apf||(S.apf={code:"",amount:"",max:"",dur:"",unit:"24"});
-const apSet=(k,v)=>{APF()[k]=v};
-const apLeft=s=>{if(s==null)return"";const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?`${d} kun ${h} soat`:h?`${h} soat ${m} daq`:`${m} daq`};
-function adp(){const F=APF(),L=S.adpL;
-  const inp=(k,ph,type,extra)=>`<input type="${type||"text"}" ${extra||""} value="${esc(F[k])}" placeholder="${ph}" oninput="apSet('${k}',this.value)" style="width:100%">`;
-  const form=`<div class="card"><div class="lbl" style="margin-top:0">YANGI PROMOKOD</div>
-  <small style="color:var(--mut)">Promokod (bo'sh qoldirsangiz o'zi yaratadi)</small>${inp("code","MASALAN: YANGI50","text",'maxlength="32" autocapitalize="characters"')}
-  <div class="flex" style="gap:10px;margin-top:10px"><div style="flex:1"><small style="color:var(--mut)">Nima beradi (somoni balansga)</small>${inp("amount","10","number",'step="0.01" min="0"')}</div><div style="flex:1"><small style="color:var(--mut)">Necha marta ishlatiladi</small>${inp("max","1","number",'min="1" step="1"')}</div></div>
-  <div class="flex" style="gap:10px;margin-top:10px"><div style="flex:1"><small style="color:var(--mut)">Qancha muddat ishlaydi</small>${inp("dur","3","number",'min="0" step="any"')}</div><div style="flex:1"><small style="color:var(--mut)">Birlik</small><select onchange="apSet('unit',this.value)" style="width:100%;height:100%"><option value="24" ${F.unit=="24"?"selected":""}>kun</option><option value="1" ${F.unit=="1"?"selected":""}>soat</option></select></div></div>
-  <small style="color:var(--mut);display:block;margin:10px 0">Bir mijoz bitta kodni faqat bir marta ishlata oladi. «1» yozsangiz kod bitta mijozga ishlaydi.</small>
-  <button class="btn" onclick="apCreate()">➕ Promokod yaratish</button><div id="ap_msg" style="margin-top:10px;text-align:center"></div></div>`;
-  const stl={active:["#4ade80","Faol"],used_up:["#fbbf24","Tugagan"],expired:["#f87171","Muddati o'tgan"],off:["#94a3b8","O'chirilgan"]};
-  const rows=!L?`<p style="text-align:center;color:var(--mut);margin-top:20px">Yuklanmoqda...</p>`:L.length?L.map(x=>{const st=stl[x.status];
-    return `<div class="card" style="margin-top:10px"><div class="flex" style="justify-content:space-between;align-items:center;gap:10px"><b style="font-size:20px;letter-spacing:.06em">${esc(x.code)}</b><span style="color:${st[0]};font-weight:700;font-size:13px">${st[1]}</span></div>
-    <small style="color:var(--mut);display:block;margin-top:6px">🎁 ${fmt(x.amount)} c. · 👥 ${x.used}/${x.max} ishlatildi${x.status=="active"&&x.left!=null?` · ⏳ ${apLeft(x.left)} qoldi`:x.expires?` · 📅 ${esc(x.expires)}`:""}</small>
-    <div class="flex" style="gap:8px;margin-top:10px"><button class="btn" style="flex:1;padding:10px;font-size:14px;background:#2a2150" onclick="apUsers(${x.id},'${esc(x.code)}')">👥 Kimlar</button><button class="btn" style="flex:1;padding:10px;font-size:14px;background:#2a2150" onclick="apToggle(${x.id},${x.status=="off"?1:0})">${x.status=="off"?"▶️ Yoqish":"⏸ O'chirish"}</button><button class="btn" style="padding:10px 14px;font-size:14px;background:#3a1f1f" onclick="apDel(${x.id},'${esc(x.code)}')">🗑</button></div></div>`}).join(""):`<p style="text-align:center;color:var(--mut);margin-top:20px">Hozircha promokod yo'q</p>`;
-  return `<div class="adm-wrap">`+admBack("adm","🎟 Promokodlar")+form+`<div class="lbl">PROMOKODLAR RO'YXATI</div>${rows}</div>`}
-async function apCreate(){const F=APF(),m=$("#ap_msg"),mul=+F.unit||24,hours=(+F.dur)*mul;
-  if(!(+F.amount>0)||!(+F.max>=1)||!(+F.dur>0)){m.innerHTML=`<span style="color:#f87171">Summa, necha marta va muddatni to'ldiring</span>`;return}
-  const r=await api("/api/admin/promo/create",{code:F.code.trim(),amount:+F.amount,max_uses:Math.floor(+F.max),hours});
-  if(r&&r.ok){S.apf=null;await admPromos();render();const mm=$("#ap_msg");if(mm)mm.innerHTML=`<span style="color:#4ade80">✅ Yaratildi: <b>${esc(r.code)}</b></span>`;try{navigator.clipboard?.writeText(r.code)}catch(e){}}
-  else m.innerHTML=`<span style="color:#f87171">${esc((r&&r.msg)||t("err"))}</span>`}
-async function apToggle(id,on){const r=await api("/api/admin/promo/edit",{id,active:!!on});if(r&&r.ok)admPromos()}
-function apDel(id,code){const f=async ok=>{if(!ok)return;const r=await api("/api/admin/promo/edit",{id,delete:true});if(r&&r.ok)admPromos()};const m=`«${code}» o'chirilsinmi?`;if(tg&&tg.showConfirm)tg.showConfirm(m,f);else f(confirm(m))}
-async function apUsers(id,code){const r=await api("/api/admin/promo/users?id="+id);if(!(r&&r.ok))return alert(t("err"));
-  const body=r.items.length?r.items.map(x=>`${esc(x.name||"—")}${x.username?" @"+esc(x.username):""} (ID ${x.uid}) — ${esc(x.ts)}`).join("<br>"):"Hali hech kim ishlatmagan";
-  modal(esc(code),`<span style="font-size:15px;text-align:left;display:block">${body}</span>`,"OK",null,"🎟","#facc1522")}

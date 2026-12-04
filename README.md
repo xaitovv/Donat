@@ -48,8 +48,18 @@ Render -> Environment:
 - DCITY_HOLDER = karta egasi ismi (ixtiyoriy, bo'lmasa CARD_HOLDER olinadi)
 Logotip: dc.png faylini qo'shsangiz (1024x1024) chiqadi, bo'lmasa «DC» belgisi ko'rinadi.
 
-## Promokodlar
-Mijoz: bosh menyudagi «Bonus kodlar» tugmasi -> promokodni yozadi -> summa balansga tushadi.
-Admin: Admin panel -> 🎟 Promokodlar. Kod (bo'sh bo'lsa o'zi yaratadi), nima beradi (somoni), necha marta ishlatiladi, qancha muddat (kun/soat).
-Ro'yxatda holati (faol / tugagan / muddati o'tgan), kimlar ishlatgani, o'chirish/yoqish va o'chirib tashlash bor.
-Qoidalar: bir mijoz bitta kodni bir marta ishlatadi; 1 soatda 8 ta xato kod yozgan mijoz 1 soatga to'xtatiladi.
+## Veb-sayt va kirish (Telegram / email kodi)
+Mini App endi oddiy brauzerda ham ochiladi: sayt manzilini (Render URL) ochsangiz kirish ekrani chiqadi. Telegram ichida hammasi avvalgidek ishlaydi.
+
+**Telegram bilan kirish:** BotFather'da `/setdomain` → botingizni tanlang → sayt domenini yozing (faqat `https`). Telegram orqali kirgan foydalanuvchi bot/Mini App'dagi **o'sha** akkauntga kiradi (balans va buyurtmalar umumiy).
+
+**Email bilan kirish (6 xonali kod):** foydalanuvchi emailini yozadi, server unga kod yuboradi. Xat yuborish uchun quyidagilardan BITTASINI sozlang:
+- **Brevo (tavsiya, HTTPS API — Render bepul tarifida ham ishlaydi):** brevo.com'da ro'yxatdan o'ting → *SMTP & API → API keys* dan kalit oling → *Senders & domains* da jo'natuvchi emailingizni tasdiqlang. Render'da: `BREVO_API_KEY` va `MAIL_FROM` (tasdiqlangan email), ixtiyoriy `MAIL_FROM_NAME`.
+- **SMTP (masalan Gmail App Password):** `SMTP_HOST`, `SMTP_PORT` (465 yoki 587), `SMTP_USER`, `SMTP_PASS` (+ ixtiyoriy `MAIL_FROM`). Diqqat: Render bepul tarifi SMTP portlarini bloklashi mumkin.
+
+Email sozlanmasa, saytda faqat Telegram tugmasi ko'rinadi. `WEB_SESSION_DAYS` — brauzer sessiyasi muddati (standart 30 kun; admin uchun 12 soat).
+
+**Eslatmalar**
+- Email orqali kirganlar uchun alohida akkaunt ochiladi (ID `5 000 000 000 000 000` dan boshlanadi). Telegram va email akkauntlari avtomatik birlashtirilmaydi.
+- Kod 10 daqiqa amal qiladi; 5 marta xato kiritilsa, 15 daqiqaga bloklanadi; qayta yuborish 45 soniyadan keyin.
+- Veb-foydalanuvchilar uchun telefon raqami va kanalga obuna talab qilinmaydi (bu Telegram'ga bog'liq). Ularga Telegram orqali xabar yuborilmaydi — buyurtma holati «Tarix» bo'limida ko'rinadi.
