@@ -852,6 +852,7 @@ async def _sec(req, resp):
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
     h["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"   # Telegram kirish oynasi (popup) uchun
     if req.path == "/" or req.path.endswith(".html"): h["Content-Security-Policy"] = CSP
+    if req.path == "/" or req.path.endswith((".html", ".js", ".css")): h["Cache-Control"] = "no-cache"   # brauzer eski app.js/auth.js ni ushlab qolmasin (har safar yangilikni tekshiradi)
     if req.path.startswith("/api/"): h["Cache-Control"] = "no-store"   # balans va shaxsiy ma'lumotlar keshda qolmasin
 
 _CAT_CACHE = {"t": 0, "v": None}
