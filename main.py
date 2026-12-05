@@ -109,15 +109,16 @@ async def sub_missing(uid, fresh=False):
     """Obuna bo'lmagan kanallar ro'yxati (bo'sh = hammasi joyida). Admin va sozlanmagan holatda doim bo'sh."""
     if not C.REQ_CHANNELS or uid == C.ADMIN_ID: return []
     if not fresh and time.time() - SUB_OK.get(uid, 0) < 120: return []
-    miss = []
-    for ch in C.REQ_CHANNELS:
+    async def one(ch):
         try:
             mb = await bot.get_chat_member(ch["id"], uid)
-            if mb.status in ("left", "kicked") or (mb.status == "restricted" and getattr(mb, "is_member", True) is False): miss.append(ch)
+            if mb.status in ("left", "kicked") or (mb.status == "restricted" and getattr(mb, "is_member", True) is False): return ch
         except Exception as e:   # bot kanalda admin emas / kanal topilmadi: foydalanuvchini qamamaymiz, adminga bir marta xabar beramiz
             logging.warning("sub check %s: %s", ch["id"], e)
             if ch["id"] not in SUB_WARNED:
                 SUB_WARNED.add(ch["id"]); asyncio.create_task(admin_say(f"⚠️ Majburiy obuna: <code>{H.escape(str(ch['id']))}</code> kanalini tekshirib bo'lmadi. Bot shu kanalda ADMIN ekanini va REQUIRED_CHANNELS to'g'ri yozilganini tekshiring.\n<code>{H.escape(str(e))[:200]}</code>"))
+        return None
+    miss = [x for x in await asyncio.gather(*(one(ch) for ch in C.REQ_CHANNELS)) if x]
     if not miss:
         if len(SUB_OK) > 20000: SUB_OK.clear()
         SUB_OK[uid] = time.time()
@@ -2172,8 +2173,26 @@ async def info_img(r):
     return web.Response(body=b, content_type=ct, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 def _img(path):
     async def h(r):
-        return web.FileResponse(path) if os.path.exists(path) else web.Response(status=404)
+        p = path
+        if not os.path.exists(p) and p.endswith(".webp"): p = p[:-5] + ".png"   # .webp hali yuklanmagan bo'lsa — eski .png
+        if not os.path.exists(p): return web.Response(status=404)
+        return web.FileResponse(p, headers={"Cache-Control": "public, max-age=604800"})
     return h
+def _regimg(app, i):
+    app.router.add_get("/" + i + ".png", _img(os.path.join(HERE, i + ".png")))
+    app.router.add_get("/" + i + ".webp", _img(os.path.join(HERE, i + ".webp")))
+async def keepalive():
+    """Render bepul tarifi 15 daqiqa so'rovsiz qolsa uxlaydi (keyin sayt 30-60 soniya ochilmaydi).
+    Har 10 daqiqada o'zimizga so'rov yuborib uyg'oq turamiz. O'chirish: KEEPALIVE=0."""
+    url = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+    if not url or os.getenv("KEEPALIVE", "1") == "0": return
+    import aiohttp
+    while True:
+        await asyncio.sleep(600)
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as s:
+                async with s.get(url + "/healthz") as r: await r.read()
+        except Exception: pass
 async def main():
     app = web.Application(middlewares=[mw], client_max_size=8 * 1024 * 1024)
     app.on_response_prepare.append(_sec)
@@ -2186,21 +2205,23 @@ async def main():
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
                     web.get("/", lambda r: web.FileResponse(os.path.join(HERE, "index.html")))])
     WA.init(_rl, client_ip, bot); app.add_routes(WA.routes())
+    app.router.add_get("/healthz", lambda r: web.Response(text="ok"))
     for f in ("style.css", "app.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
         app.router.add_get("/" + f, lambda r, f=f: web.FileResponse(os.path.join(HERE, f)))
     for g in C.CATALOG["games"]:
-        app.router.add_get("/" + g["id"] + ".png", _img(os.path.join(HERE, g["id"] + ".png")))
+        _regimg(app, g["id"])
     _have = {g["id"] for g in C.CATALOG["games"]}
     for g in C.DX_GAMES:
         if g["id"] not in _have:
-            app.router.add_get("/" + g["id"] + ".png", _img(os.path.join(HERE, g["id"] + ".png")))
+            _regimg(app, g["id"])
     app.router.add_get("/ico/{g}", ico); app.router.add_get("/av/{t}", avatar)
     for x in C.PAY:
-        app.router.add_get("/" + x["id"] + ".png", _img(os.path.join(HERE, x["id"] + ".png")))
+        _regimg(app, x["id"])
     run = web.AppRunner(app); await run.setup(); await web.TCPSite(run, "0.0.0.0", C.PORT).start()
     _t = asyncio.create_task(dx_worker()); TASKS.add(_t)
     _b = asyncio.create_task(bk_worker()); TASKS.add(_b)
     _x = asyncio.create_task(xls_worker()); TASKS.add(_x)
+    _k = asyncio.create_task(keepalive()); TASKS.add(_k)
     import signal
     def _bye():
         async def fin():

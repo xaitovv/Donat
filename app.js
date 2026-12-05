@@ -23,14 +23,30 @@ const go=async v=>{S.view=v;if(v=="hist"){const r=await api("/api/history");if(r
   else if(v=="menu"&&Date.now()-(S._me||0)>20000){S._me=Date.now();await refreshMe()}
   render();scrollTo(0,0)};
 const NAV=[["menu","grid","menu"],["hist","hist","history"],["friends","users","friends"],["set","user","settings"]];
+const BK="dxboot",bootUid=()=>tg?.initDataUnsafe?.user?.id||0;
+function bootSave(){try{if(S.u&&S.u.ref!==undefined&&S.cat&&S.cat.games)localStorage.setItem(BK,JSON.stringify({uid:bootUid(),me:S.u,cat:S.cat}))}catch(e){}}
+function bootLoad(){try{const c=JSON.parse(localStorage.getItem(BK)||"null");return c&&c.uid==bootUid()&&c.me&&c.me.ref!==undefined&&c.cat&&c.cat.games?c:null}catch(e){return null}}
+const hideSplash=()=>setTimeout(()=>$("#splash").classList.add("hide"),Math.max(0,2000-(Date.now()-T0)));
+function deepLink(){const q=new URLSearchParams(location.search),gq=q.get("go");if(gq=="hist")go("hist");else if(gq=="support")go("sup").then(()=>{const id=+q.get("t");if(id)openTk(id)})}
 async function init(){
-  let [,me,cat]=await Promise.all([setLang(localStorage.getItem("lang")||"ru"),api("/api/me"),api("/api/catalog")]);
-  for(let i=0;i<3&&!S.locked&&(!me||(me.error&&me.error!="sub"&&me.error!="phone"&&me.error!="blocked"));i++){await new Promise(z=>setTimeout(z,1500));me=await api("/api/me")}
+  if(localStorage.getItem("light"))document.body.classList.add("light");
+  const bc=bootLoad(),pL=Promise.resolve(setLang(localStorage.getItem("lang")||"ru")).catch(()=>{}),pM=api("/api/me"),pC=api("/api/catalog");
+  if(bc){   // oxirgi ma'lumot bilan darrov ochamiz (2 soniyada), yangisini fonda olamiz
+    await pL;if(S.locked)return;
+    S.u=bc.me;S.cat=bc.cat;render();deepLink();hideSplash();
+    const me=await pM,cat=await pC;if(S.locked)return;
+    const a=JSON.stringify([S.u,S.cat]);
+    if(me&&!me.error){S.u=me;if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
+    if(cat)S.cat=cat;
+    if(JSON.stringify([S.u,S.cat])!=a&&S.view=="menu")render();
+    bootSave();return}
+  let me=await pM,cat=await pC;await pL;
+  for(let i=0;i<3&&!S.locked&&(!me||(me.error&&me.error!="sub"&&me.error!="phone"&&me.error!="blocked"));i++){await new Promise(z=>setTimeout(z,600));me=await api("/api/me")}
   if(S.locked)return;
   if(me&&!me.error){S.u=me;if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
   if(cat)S.cat=cat;
-  if(localStorage.getItem("light"))document.body.classList.add("light");
-  render();{const q=new URLSearchParams(location.search),gq=q.get("go");if(gq=="hist")go("hist");else if(gq=="support")go("sup").then(()=>{const id=+q.get("t");if(id)openTk(id)})}setTimeout(()=>$("#splash").classList.add("hide"),Math.max(0,1500-(Date.now()-T0)))}
+  render();deepLink();hideSplash();bootSave()}
+setInterval(bootSave,10000);
 function render(){
   if(S.locked)return;
   const v=S.view,m={menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb"].includes(v);
@@ -40,7 +56,7 @@ function render(){
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
 window.goBack=()=>go(({top:"friends",tk:"sup",admg:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm"})[S.view]||"menu");tg?.BackButton.onClick(goBack);
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
-const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.png?v=6`;
+const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.webp?v=7`;
 const gi=g=>`<img class="gimg" src="${iu(g.id)}" onerror="this.style.display='none'">`;
 function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");

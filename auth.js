@@ -135,6 +135,7 @@ async function drawSocial(){
 
 window.showLogin=function(){
   if(root)return;
+  try{localStorage.removeItem("dxboot")}catch(e){}
   onLogin=true;
   const sp=document.getElementById("splash");if(sp)sp.classList.add("hide");
   const nav=document.getElementById("nav");if(nav)nav.style.display="none";
@@ -153,6 +154,7 @@ window.webBack=function(show){
   b.classList.toggle("on",!!show);document.body.classList.toggle("hasback",!!show);
 };
 window.webLogout=async function(){
+  try{localStorage.removeItem("dxboot")}catch(e){}
   try{await fetch("/api/auth/logout",{method:"POST",headers:{"X-Web":"1"}})}catch(e){}
   location.reload();
 };
