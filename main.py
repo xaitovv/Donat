@@ -2181,6 +2181,8 @@ def _img(path):
 def _regimg(app, i):
     app.router.add_get("/" + i + ".png", _img(os.path.join(HERE, i + ".png")))
     app.router.add_get("/" + i + ".webp", _img(os.path.join(HERE, i + ".webp")))
+async def healthz(request):
+    return web.Response(text="ok")
 async def keepalive():
     """Render bepul tarifi 15 daqiqa so'rovsiz qolsa uxlaydi (keyin sayt 30-60 soniya ochilmaydi).
     Har 10 daqiqada o'zimizga so'rov yuborib uyg'oq turamiz. O'chirish: KEEPALIVE=0."""
@@ -2205,7 +2207,7 @@ async def main():
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
                     web.get("/", lambda r: web.FileResponse(os.path.join(HERE, "index.html")))])
     WA.init(_rl, client_ip, bot); app.add_routes(WA.routes())
-    app.router.add_get("/healthz", lambda r: web.Response(text="ok"))
+    app.router.add_get("/healthz", healthz)
     for f in ("style.css", "app.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
         app.router.add_get("/" + f, lambda r, f=f: web.FileResponse(os.path.join(HERE, f)))
     for g in C.CATALOG["games"]:
