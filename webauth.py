@@ -11,7 +11,7 @@ Email kodi yuborish (bittasi yetarli):
   1) Brevo HTTPS API:  BREVO_API_KEY + MAIL_FROM (Brevo'da tasdiqlangan jo'natuvchi)   <- Render bepul tarifida ham ishlaydi
   2) SMTP:             SMTP_HOST, SMTP_PORT (465 yoki 587), SMTP_USER, SMTP_PASS (+ MAIL_FROM)
 """
-import os, re, time, json, hmac, hashlib, secrets, asyncio, smtplib, ssl, logging, html as _html, urllib.request
+import os, re, time, json, hmac, hashlib, secrets, asyncio, smtplib, ssl, logging, html as _html, urllib.request, urllib.error
 from email.message import EmailMessage
 from aiohttp import web
 import config as C, database as D
@@ -164,6 +164,11 @@ def send_mail(to, subject, text, html):
         else:
             with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=12) as s: s.starttls(context=ctx); s.login(SMTP_USER, SMTP_PASS); s.send_message(msg)
         return True
+    except urllib.error.HTTPError as e:   # Brevo javobidagi sabab (masalan "Key not found") logda ko'rinsin; kod va kalit yozilmaydi
+        try: body = e.read().decode("utf-8", "replace")[:300]
+        except Exception: body = ""
+        logging.warning("email yuborilmadi: HTTP %s %s", e.code, body)
+        return False
     except Exception as e:
         logging.warning("email yuborilmadi: %s", type(e).__name__)   # kod va kalitlar logga tushmasin
         return False
