@@ -11,49 +11,36 @@ from urllib.parse import parse_qsl
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F, BaseMiddleware
 from aiogram.filters import Command, CommandStart, CommandObject
-from aiogram.types import (Message, CallbackQuery, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove,
+from aiogram.types import (Update, Message, CallbackQuery, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove,
                            InlineKeyboardButton, WebAppInfo, BufferedInputFile, FSInputFile, InputMediaDocument)
 import config as C, database as D, donatix as DX, persist
-import webauth as WA
+import tenant as TN
+import webauth as WA, platform_api as PL
 try: from aiogram.exceptions import TelegramRetryAfter
 except Exception:
     class TelegramRetryAfter(Exception): retry_after = 1
 
-# Baza tuzilmasini o'zi tekshiradi (database.py eski bo'lsa ham ishlayveradi)
-for _s in ("CREATE TABLE IF NOT EXISTS ratings(oid INTEGER PRIMARY KEY,uid INTEGER,stars INTEGER)",
-           "ALTER TABLE users ADD COLUMN lang_set INTEGER DEFAULT 0",
-           "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
-           "ALTER TABLE users ADD COLUMN username TEXT DEFAULT ''",
-           "ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0",
-           "ALTER TABLE users ADD COLUMN joined TEXT",
-           "ALTER TABLE orders ADD COLUMN game TEXT DEFAULT ''",
-           "ALTER TABLE orders ADD COLUMN item TEXT DEFAULT ''",
-           "ALTER TABLE ratings ADD COLUMN text TEXT DEFAULT ''",
-           "ALTER TABLE ratings ADD COLUMN reply TEXT DEFAULT ''",
-           "ALTER TABLE ratings ADD COLUMN ts TEXT",
-           "ALTER TABLE ratings ADD COLUMN hid INTEGER DEFAULT 0",
-           "ALTER TABLE orders ADD COLUMN dx_fields TEXT DEFAULT ''",
-           "ALTER TABLE orders ADD COLUMN qty INTEGER DEFAULT 1",
-           "CREATE TABLE IF NOT EXISTS dxcat(product_id TEXT PRIMARY KEY,game_id TEXT,region TEXT,region_title TEXT,name TEXT,tab TEXT,emoji TEXT,price_usd REAL,fields TEXT,kind TEXT,sort INTEGER,qmin INTEGER,qmax INTEGER,active INTEGER DEFAULT 1)",
-           "CREATE TABLE IF NOT EXISTS dxgames(game_id TEXT PRIMARY KEY,cat TEXT,q TEXT)",
-           "CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT)",
-           "CREATE TABLE IF NOT EXISTS catover(item_id TEXT PRIMARY KEY,name TEXT,price REAL,hidden INTEGER DEFAULT 0)",
-           "CREATE TABLE IF NOT EXISTS catcust(id INTEGER PRIMARY KEY AUTOINCREMENT,game_id TEXT,region TEXT,tab TEXT,name TEXT,price REAL,sku TEXT DEFAULT '',hidden INTEGER DEFAULT 0)",
-           "CREATE TABLE IF NOT EXISTS catregion(game_id TEXT,region TEXT,title TEXT,hidden INTEGER DEFAULT 0,PRIMARY KEY(game_id,region))",
-           "CREATE TABLE IF NOT EXISTS gamehide(game_id TEXT PRIMARY KEY)",
-           "CREATE TABLE IF NOT EXISTS rhash(h TEXT PRIMARY KEY,tid INTEGER)",
-           "CREATE TABLE IF NOT EXISTS dxmap(item_id TEXT,region TEXT,product_id TEXT,PRIMARY KEY(item_id,region))",
-           "ALTER TABLE orders ADD COLUMN dx_id TEXT DEFAULT ''",
-           "ALTER TABLE orders ADD COLUMN nick TEXT DEFAULT ''",
-           "ALTER TABLE topups ADD COLUMN method TEXT DEFAULT ''",
-           "UPDATE topups SET status='expired' WHERE status='pending' AND (method IS NULL OR method='')"):
-    try: D.q(_s)
-    except Exception: pass
 
 
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
-bot = Bot(C.BOT_TOKEN); dp = Dispatcher()
+dp = Dispatcher()
+def owner(fn):
+    """Katalog (Donatix mahsulotlari, o'yinlar, kurs, ustama) har doim platforma egasining bazasidan o'qiladi: mijozlar uni ko'radi, o'zgartira olmaydi."""
+    import functools
+    @functools.wraps(fn)
+    def w(*a, **k):
+        with TN.use(TN.OWNER): return fn(*a, **k)
+    return w
+def bot_of(t=None):
+    """Mijozning Bot obyekti (birinchi chaqiruvda yaratiladi)."""
+    t = t or TN.current()
+    if t.bot is None: t.bot = Bot(C.BOT_TOKEN if t.id == 0 else t.token)
+    return t.bot
+class _BotProxy:
+    """`bot` — joriy mijozning botiga yo'naltiruvchi proksi: eski kod `bot.send_message(...)` deb yozaveradi."""
+    def __getattr__(self, n): return getattr(bot_of(), n)
+bot = _BotProxy()
 
 # ---------- BOT ----------
 PICK = "🌐 Tilni tanlang · Выберите язык · Забонро интихоб кунед · Choose language"
@@ -69,13 +56,13 @@ def picker():
     return InlineKeyboardMarkup(inline_keyboard=[[b("🇺🇿 O'zbekcha", "uz"), b("🇹🇯 Тоҷикӣ", "tg")], [b("🇷🇺 Русский", "ru"), b("🇬🇧 English", "en")]])
 
 def _kb(w):
-    url = (C.MINIAPP_URL or "").strip(); ok = url.startswith("https://")
+    url = app_url("/"); ok = bool(url)
     rows = []
     if ok: rows.append([InlineKeyboardButton(text=w["shop"], web_app=WebAppInfo(url=url))])
     r = []
     if C.LESSONS_URL.startswith("http"): r.append(InlineKeyboardButton(text=w["les"], url=C.LESSONS_URL))
     if C.ORDERS_URL.startswith("http"): r.append(InlineKeyboardButton(text=w["ord"], url=C.ORDERS_URL))
-    elif ok: r.append(InlineKeyboardButton(text=w["ord"], web_app=WebAppInfo(url=url.rstrip("/") + "/?go=hist")))
+    elif ok: r.append(InlineKeyboardButton(text=w["ord"], web_app=WebAppInfo(url=app_url("/?go=hist"))))
     if r: rows.append(r)
     if C.CHANNEL_URL.startswith("http"): rows.append([InlineKeyboardButton(text=w["chan"], url=C.CHANNEL_URL)])
     r = [InlineKeyboardButton(text=w["lang"], callback_data="chlang")]
@@ -86,8 +73,8 @@ def _kb(w):
 async def welcome(chat_id, l):
     l = l if l in W else "ru"; w = W[l]; kb = _kb(w)
     try:
-        msg = await bot.send_photo(chat_id, FID.get(l) or FSInputFile(os.path.join(HERE, f"welcome_{l}.jpg")), caption=w["text"], parse_mode="HTML", reply_markup=kb)
-        FID[l] = msg.photo[-1].file_id
+        msg = await bot.send_photo(chat_id, FID.get((TN.current().id, l)) or FSInputFile(os.path.join(HERE, f"welcome_{l}.jpg")), caption=w["text"], parse_mode="HTML", reply_markup=kb)
+        FID[(TN.current().id, l)] = msg.photo[-1].file_id
     except Exception:
         logging.exception("welcome: photo failed")
         try:
@@ -404,9 +391,17 @@ SUP_T = {
  "tg": dict(ask="💬 <b>Дастгирӣ</b>\n\nСавол ё мушкилии худро нависед — оператор ҷавоб медиҳад.\nБекор: /cancel", sent="✅ <b>Дархости шумо қабул шуд</b> (#{no}).\nҶавоб ба ин ҷо ва ба бахши «Дастгирӣ»-и барнома меояд.", reply="💬 <b>Ҷавоби дастгирӣ</b> (#{no})\n\n{text}", write="✍️ Ҷавоб додан", open="📱 Дар барнома кушодан", rate="⏳ Шумо хеле зуд менависед. Интизор шавед.", limit="Дархостҳои кушодаи шумо хеле зиёданд. Аввал ҷавобро интизор шавед."),
 }
 TK_HITS = {}
+def app_url(path="/"):
+    """Joriy mijozning Mini App havolasi (?tn=ID avtomatik qo'shiladi)."""
+    base = (C._BASE["MINIAPP_URL"] or "").strip().rstrip("/")
+    if not base.startswith("https://"): return ""
+    u = urllib.parse.urlparse(path if path.startswith("/") else "/" + path)
+    qs = urllib.parse.parse_qsl(u.query, keep_blank_values=True)
+    if TN.current().id: qs.append(("tn", str(TN.current().id)))
+    return base + (u.path or "/") + ("?" + urllib.parse.urlencode(qs) if qs else "")
 def _miniapp(path):
-    url = (C.MINIAPP_URL or "").strip()
-    return WebAppInfo(url=url.rstrip("/") + path) if url.startswith("https://") else None
+    url = app_url(path)
+    return WebAppInfo(url=url) if url else None
 def tk_admin_kb(tid):
     rows = [[InlineKeyboardButton(text="✍️ Javob", callback_data=f"sa{tid}"), InlineKeyboardButton(text="✅ Yopish", callback_data=f"sc{tid}")],
             [InlineKeyboardButton(text="📜 Tarix", callback_data=f"sv{tid}")]]
@@ -586,6 +581,57 @@ async def dx_cmd(m: Message):
     pr = D.q("SELECT COUNT(*) c FROM orders WHERE status='processing'").fetchone()["c"]
     await m.answer(f"🤖 Donatix avto: <b>{'yoqilgan' if DXSTATE['on'] else 'to‘xtatilgan'}</b>\n💰 Balans: {bal_txt}\n🔗 Bog'langan mahsulotlar: {D.dx_count()}\n⏳ Jarayondagi buyurtmalar: {pr}\n\n/dxsync · /dxcats · /dxfind matn · /dxcat o'yin kategoriya · /dxpause · /dxresume", parse_mode="HTML")
 
+
+# ---------- PLATFORMA BOSHQARUVI (faqat sizning o'z botingizda) ----------
+def _super(m): return TN.current().id == 0 and m.from_user.id == C.ADMIN_ID
+@dp.message(Command("tn"))
+async def tn_list(m: Message):
+    """/tn — barcha mijozlar: ID, bot, holat, ulgurji balans, ustama."""
+    if not _super(m): return
+    with TN._ml: rows = TN._m.execute("SELECT * FROM tenants WHERE status!='deleted' ORDER BY id").fetchall()
+    if not rows: return await m.answer("Mijozlar hali yo'q.")
+    txt = "\n".join(f"#{r['id']} @{r['bot_username']} · {r['status']} · 💰{r['wallet']:.2f} · ustama {r['markup'] if r['markup'] is not None else 0}% · egasi {r['owner_uid']}" for r in rows)
+    await m.answer(f"<b>Mijozlar ({len(rows)})</b>\n{H.escape(txt)}\n\nStandart mijoz ustamasi (narx qo'ymaganlarga): <b>{TN.pcfg_get('tn_margin', '10')}%</b>\n"
+                   "/tnpause ID · /tnresume ID\n/tnfund ID SUMMA (manfiy ham mumkin)\n/tnmarkup ID FOIZ (ulgurji narxga qo'shimcha)\n/tnmargin FOIZ (standart sotuv ustamasi)", parse_mode="HTML")
+def _args(m, n):
+    p = (m.text or "").split()[1:]
+    try: return [float(x) for x in p[:n]] if len(p) >= n else None
+    except Exception: return None
+@dp.message(Command("tnpause"))
+async def tn_pause(m: Message):
+    a = _args(m, 1)
+    if not _super(m) or not a: return
+    t = TN.get(int(a[0]))
+    if not t: return await m.answer("Topilmadi.")
+    TN.set_status(t.id, "paused")
+    try: await bot_of(t).delete_webhook()
+    except Exception: logging.exception("tnpause")
+    await m.answer(f"⏸ #{t.id} @{t.bot_username} to'xtatildi.")
+@dp.message(Command("tnresume"))
+async def tn_resume(m: Message):
+    a = _args(m, 1)
+    if not _super(m) or not a: return
+    TN.set_status(int(a[0]), "active"); t = TN.get(int(a[0]))
+    if not t: return await m.answer("Topilmadi.")
+    await m.answer(f"▶ #{t.id} yoqildi. Webhook: {'ok' if await set_webhook(t) else 'XATO'}")
+@dp.message(Command("tnfund"))
+async def tn_fund(m: Message):
+    a = _args(m, 2)
+    if not _super(m) or not a: return
+    nb = TN.wallet_add(int(a[0]), round(a[1], 2), "admin", f"by {m.from_user.id}")
+    await m.answer("❌ Balans yetmaydi yoki mijoz yo'q." if nb is None else f"✅ #{int(a[0])} ulgurji balans: {nb:.2f}")
+@dp.message(Command("tnmarkup"))
+async def tn_markup(m: Message):
+    a = _args(m, 2)
+    if not _super(m) or not a or not (0 <= a[1] <= 300): return
+    with TN._ml: TN._m.execute("UPDATE tenants SET markup=? WHERE id=?", (a[1], int(a[0])))
+    TN.get(int(a[0])); await m.answer(f"✅ #{int(a[0])} ulgurji narxga qo'shimcha: {a[1]}%")
+@dp.message(Command("tnmargin"))
+async def tn_margin_cmd(m: Message):
+    a = _args(m, 1)
+    if not _super(m) or not a or not (0 <= a[0] <= 300): return
+    TN.pcfg_set("tn_margin", a[0]); await m.answer(f"✅ Standart sotuv ustamasi: {a[0]}%")
+
 @dp.message(Command("dxpause"))
 async def dx_pause(m: Message):
     if m.from_user.id == C.ADMIN_ID: DXSTATE["on"] = False; await m.answer("⏸ Avto to'xtatildi: hamma buyurtma qo'lda keladi. /dxresume bilan yoqing.")
@@ -700,25 +746,26 @@ async def dx_raw(m: Message, command: CommandObject):
     st, d = await DX.call("GET", "/" + p)
     await m.answer(H.escape(f"HTTP {st}\n" + json.dumps(d, ensure_ascii=False)[:3500]), parse_mode="HTML")
 
-BK = {"changes": -1, "t": 0.0, "mid": None}
+BK = {}   # mijoz ID -> zaxira holati
 async def backup_db(force=False):
     """Baza o'zgargan bo'lsa (kamida 45 soniyada bir marta) nusxasini admin chatidagi qadalgan xabarga yangilaydi."""
+    bk = BK.setdefault(TN.current().id, {"changes": -1, "t": 0.0, "mid": None})
     ch = D.db.total_changes
-    if BK.get("blocked") and not force: return False
-    if not force and (ch == BK["changes"] or time.time() - BK["t"] < 8): return False
-    path = "/tmp/diavex-backup.db"; D.snapshot(path)
+    if bk.get("blocked") and not force: return False
+    if not force and (ch == bk["changes"] or time.time() - bk["t"] < 8): return False
+    path = f"/tmp/diavex-backup-t{TN.current().id}.db"; D.snapshot(path)
     try: os.chmod(path, 0o600)
     except Exception: pass
     name = "diavex-backup-" + datetime.now(timezone(timedelta(hours=C.TZ_HOURS))).strftime("%Y%m%d-%H%M") + ".db"
     cap = "💾 Baza zaxirasi. O'chirmang va qadalgan holda qoldiring: server qayta ishga tushganda balans va buyurtmalar shundan tiklanadi."
-    mid = BK["mid"]
+    mid = bk["mid"]
     if not mid:
         try:
             pm = getattr(await bot.get_chat(C.ADMIN_ID), "pinned_message", None)
             if pm and pm.document and str(pm.document.file_name or "").startswith("diavex-backup"): mid = pm.message_id
         except Exception: logging.warning("backup: qadalgan xabar topilmadi")
-        if mid and not force and D.q("SELECT COUNT(*) c FROM users").fetchone()["c"] <= 1 and "TIKLANDI" not in str(persist.STATUS) and "bor" not in str(persist.STATUS):
-            BK["blocked"] = True   # baza bo'sh, zaxira esa bor: ustidan yozib yubormaymiz
+        if mid and not force and D.q("SELECT COUNT(*) c FROM users").fetchone()["c"] <= 1 and "TIKLANDI" not in str(persist.STATUSES.get(TN.current().id, "")) and "bor" not in str(persist.STATUSES.get(TN.current().id, "")):
+            bk["blocked"] = True   # baza bo'sh, zaxira esa bor: ustidan yozib yubormaymiz
             try: await bot.send_message(C.ADMIN_ID, "⚠️ Baza bo'sh ishga tushdi va zaxira tiklanmadi. Eski zaxira o'chirilmadi. Qadalgan zaxira xabarini o'chirmang va Render'da servisni qayta ishga tushiring (Manual Deploy). Kerak bo'lsa /backup bilan majburan yangilang.")
             except Exception: pass
             return False
@@ -734,11 +781,13 @@ async def backup_db(force=False):
         try: await bot.pin_chat_message(C.ADMIN_ID, msg.message_id, disable_notification=True)
         except Exception: logging.exception("backup: qadab bo'lmadi")
         sent = msg.message_id
-    BK.update(changes=ch, t=time.time(), mid=sent); return True
+    bk.update(changes=ch, t=time.time(), mid=sent); return True
 async def bk_worker():
     while True:
-        try: await backup_db()
-        except Exception: logging.exception("bk_worker")
+        for t in TN.active():
+            try:
+                async with TN.use(t): await backup_db()
+            except Exception: logging.exception("bk_worker t%s", t.id)
         await asyncio.sleep(10)
 
 @dp.message(Command("backup"))
@@ -746,6 +795,14 @@ async def backup_cmd(m: Message):
     if m.from_user.id != C.ADMIN_ID: return
     try: await backup_db(force=True); await m.answer("✅ Zaxira yangilandi (qadalgan xabarga qarang).")
     except Exception as e: await m.answer(f"❌ Zaxira xatosi: {H.escape(repr(e))[:300]}")
+
+class SuperOnlyMW(BaseMiddleware):
+    """/dx... buyruqlari platforma egasining Donatix kaliti bilan ishlaydi: mijozlar (tenant) ularni ishlata olmaydi."""
+    async def __call__(self, handler, event, data):
+        tx = (getattr(event, "text", None) or "").lstrip()
+        if TN.current().id != 0 and re.match(r"^/dx", tx, re.I): return None
+        return await handler(event, data)
+dp.message.outer_middleware(SuperOnlyMW())
 
 async def on_error(event):
     logging.exception("bot error: %s", getattr(event, "exception", event)); return True
@@ -807,8 +864,23 @@ async def guarded(req, handler):
         if key: IDEM.pop(key, None)
         raise
     finally: BUSY.discard(uid)
+def req_tenant(req):
+    """So'rov qaysi mijozga tegishli: X-Tenant sarlavhasi → ?tn= → (rasm so'rovlari uchun) Referer ichidagi ?tn=. Bo'lmasa 0 (platforma egasi)."""
+    tn = req.headers.get("X-Tenant") or req.query.get("tn") or ""
+    if not tn:
+        try: tn = urllib.parse.parse_qs(urllib.parse.urlparse(req.headers.get("Referer", "")).query).get("tn", [""])[0]
+        except Exception: tn = ""
+    tn = tn.strip()
+    if not tn or tn == "0": return TN.OWNER
+    return TN.get(int(tn)) if tn.isdigit() and len(tn) < 9 else None
 @web.middleware
 async def mw(req, handler):
+    t = req_tenant(req)
+    if t is None or t.status != "active": return web.json_response({"error": "tenant"}, status=404)
+    tok = TN.CUR.set(t)
+    try: return await _mw(req, handler)
+    finally: TN.CUR.reset(tok)
+async def _mw(req, handler):
     try:
         if req.method == "OPTIONS": r = web.Response()
         else:
@@ -856,16 +928,17 @@ async def _sec(req, resp):
     if req.path == "/" or req.path.endswith((".html", ".js", ".css")): h["Cache-Control"] = "no-cache"   # brauzer eski app.js/auth.js ni ushlab qolmasin (har safar yangilikni tekshiradi)
     if req.path.startswith("/api/"): h["Cache-Control"] = "no-store"   # balans va shaxsiy ma'lumotlar keshda qolmasin
 
-_CAT_CACHE = {"t": 0, "v": None}
+_CAT_CACHE = {}   # mijoz ID -> {"t":..., "v":...}
 async def catalog(r):
-    if time.time() - _CAT_CACHE["t"] > 3:   # 3 soniya kesh: ro'yxatdan o'tmagan oqim bazani va Telegram API'ni har safar urmasin
-        _CAT_CACHE["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
-        _CAT_CACHE["t"] = time.time()
-    return web.json_response(_CAT_CACHE["v"])
+    cc = _CAT_CACHE.setdefault(TN.current().id, {"t": 0, "v": None})
+    if time.time() - cc["t"] > 3:   # 3 soniya kesh: ro'yxatdan o'tmagan oqim bazani va Telegram API'ni har safar urmasin
+        cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
+        cc["t"] = time.time()
+    return web.json_response(cc["v"])
 async def me(r):
     u = r["u"]; n = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=?", (u["id"],)).fetchone()["c"]
     b = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=? AND paid=1", (u["id"],)).fetchone()["c"]
-    return web.json_response({"balance": round(u["balance"], 2), "spent": round(u["spent"], 2), "lang": u["lang"], "ref": u["ref"], "refs": n, "reward": reward_info(u["id"]), "buyers": b, "bonus": round(u["bonus"], 2), "rating": rstats(), "admin": u["id"] == C.ADMIN_ID,
+    return web.json_response({"balance": round(u["balance"], 2), "spent": round(u["spent"], 2), "lang": u["lang"], "ref": u["ref"], "refs": n, "reward": reward_info(u["id"]), "buyers": b, "bonus": round(u["bonus"], 2), "rating": rstats(), "admin": u["id"] == C.ADMIN_ID, "tenant": TN.current().id, "wallet": (round(TN.get(TN.current().id).row["wallet"], 2) if (TN.current().id and u["id"] == C.ADMIN_ID) else None),
                               "sup_unread": D.tk_unread_admin() if u["id"] == C.ADMIN_ID else D.tk_unread_user(u["id"]),
                               "web": bool(r.get("web")), "name": u["name"] or "", "email": WA.email_of(u["id"]) if r.get("web") else ""})
 def reward_item(fg):
@@ -882,7 +955,7 @@ def reward_item(fg):
     return min(cand, key=lambda i: ((i.get("region") or "").upper() != C.REWARD_REGION, i.get("price") or 0))
 def reward_info(uid):
     """Do'stlar aksiyasi holati (Mini App uchun). Mahsulot katalogda bo'lmasa aksiya yashiriladi."""
-    if not C.REWARD_ON: return None
+    if not C.REWARD_ON or TN.current().id: return None
     try:
         fg = next((x for x in final_catalog() if x["id"] == C.REWARD_GAME), None)
         it = reward_item(fg)
@@ -1062,12 +1135,15 @@ def order_kb(oid, postpone=False):
     rows = [[InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"od{oid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"or{oid}")]]
     if postpone: rows.append([InlineKeyboardButton(text="⏳ Keyinga qoldirish", callback_data=f"ow{oid}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+WALLET_LOW = float(os.getenv("WALLET_LOW", "50") or 50); WALLET_WARN = {}
 DXSTATE = {"on": True}; DX_RETRY = (5, 15); TASKS = set(); DX_WARNED = set()
 TEMP_CODES = {"rate_limited", "not_available", "temporarily_unavailable", "supplier_unavailable"}
+@owner
 def dx_resolve(item_id, region):
     """Mahsulot Donatix'ga bog'langan va avto yoqilgan bo'lsa product_id, aks holda None (qo'lda)."""
     if not (DX.enabled() and DXSTATE["on"]): return None
     return D.dx_get(item_id, region or "") or D.dx_get(item_id, "")
+@owner
 def dx_sku_any(g, region):
     for items in g["tabs"].values():
         for it in items:
@@ -1104,6 +1180,13 @@ def order_row_caption(oid):
 async def dx_manual(oid, reason):
     """Avto bo'lmadi: buyurtma 'pending' qoladi, admin qo'lda bajaradi yoki rad etadi."""
     o, cap = order_row_caption(oid)
+    if TN.current().id and o and o["status"] == "pending":   # mijoz boti: tannarx sizda, qo'lda bajarib bo'lmaydi
+        tid, uname = TN.current().id, TN.current().bot_username
+        if D.cancel_order(oid):
+            await tell(o["uid"], "ordrej", no=oid, amt=f"{o['price']:.2f}")
+            await admin_say(f"❌ Buyurtma #{oid} avto yetkazilmadi. Pul mijozga qaytarildi, ulgurji balans ham qaytdi.")
+            async with TN.use(TN.OWNER): await admin_say(f"⚠️ Mijoz #{tid} (@{H.escape(uname)}) buyurtma #{oid} avto yuborilmadi: {H.escape(str(reason))[:300]}")
+        return
     if o and o["status"] == "pending":
         await admin_say(cap + f"\n\n⚠ <b>Avto yuborilmadi:</b> {H.escape(str(reason))}\n👉 Qo'lda bajaring yoki rad eting.", order_kb(oid, postpone="insufficient" in str(reason).lower()))
 CH_T = {
@@ -1164,15 +1247,17 @@ async def dx_fail(oid, why):
     if o:
         await tell(o["uid"], "ordrej", no=oid, amt=f"{o['price']:.2f}")
         await admin_say(f"❌ Buyurtma #{oid} bajarilmadi: {H.escape(str(why))}\n💰 Pul mijozga qaytarildi.")
+@owner
 def cfg_rate():
     try:
         v = D.set_get("usd_tjs"); return float(v) if v not in (None, "") else C.USD_TJS
     except Exception: return C.USD_TJS
+@owner
 def cfg_markup():
     try:
         v = D.set_get("markup"); return float(v) / 100.0 if v not in (None, "") else C.DX_MARKUP
     except Exception: return C.DX_MARKUP
-def final_catalog(include_hidden=False):
+def _final_owner(include_hidden=False):
     """Mini App ko'radigan katalog = Donatix/catalog.json + admin o'zgartirishlari (narx, nom, yashirish, qo'shilgan mahsulot va region)."""
     ov = {r["item_id"]: r for r in D.ov_all()}; cust = D.cust_all(); regs = D.reg_all(); gh = D.ghide_all(); out = []
     tmv = D.tabmv_all(); tren = D.tabren_all()
@@ -1225,16 +1310,38 @@ def final_catalog(include_hidden=False):
         if not include_hidden: g["tabs"] = {k: v for k, v in g["tabs"].items() if v} or ({"⭐": []} if g.get("stars") else {})
         out.append(g)
     return out
+def _up(x, nd=2): return math.ceil(x * 10 ** nd - 1e-9) / 10 ** nd
+def tn_margin(): return float(TN.pcfg_get("tn_margin", "10") or 10) / 100.0   # mijoz narx qo'ymagan mahsulotlarga standart ustama
+def final_catalog(include_hidden=False):
+    """Joriy mijoz uchun katalog. Platforma egasi: o'zining katalogi. Mijoz: egasining katalogi (= ulgurji narx) + mijozning o'z sotuv narxi (kamida ulgurji)."""
+    t = TN.current()
+    if t.id == 0: return _final_owner(include_hidden)
+    with TN.use(TN.OWNER): base = _final_owner(False)   # egasi yashirgan narsa mijozga ham ko'rinmaydi
+    extra = float((t.row["markup"] if t.row is not None and t.row["markup"] is not None else 0) or 0) / 100.0
+    mg = tn_margin(); ov = {r["item_id"]: r for r in D.ov_all()}   # mijoz bazasidagi narx o'zgartirishlari
+    def sale(iid, w, nd):
+        o = ov.get(iid); mine = o["price"] if o and o["price"] is not None else None
+        return (max(mine, w) if mine is not None else max(w, _up(w * (1 + mg), 1 if nd == 2 else 4))), mine is not None
+    for g in base:
+        g["hidden"] = False; g["hidden_regions"] = []
+        if g.get("stars"):
+            s = g["stars"]; w = _up(s["unit"] * (1 + extra), 4); s["auto"] = w; s["unit"], s["ov"] = sale(s["id"], w, 4); s["hidden"] = False
+        for items in g["tabs"].values():
+            for it in items:
+                w = _up(it["price"] * (1 + extra)); it["wholesale"] = w; it["auto"] = w
+                it["price"], it["ov"] = sale(it["id"], w, 2); it["hidden"] = False
+    return base
+@owner
 def info_list(gid): return [{"img": (f"/gi/{gid}/{b['pos']}?v={b['ver']}" if b["has"] else ""), "txt": b["txt"] or ""} for b in D.info_get(gid)]
 def public_catalog():
     gs = final_catalog()
     for g in gs:
         for k in ("hidden", "hidden_regions", "tabmap"): g.pop(k, None)
-        if g.get("stars"): g["stars"].pop("auto", None); g["stars"].pop("hidden", None)
+        if g.get("stars"): g["stars"].pop("auto", None); g["stars"].pop("hidden", None); g["stars"].pop("ov", None)
         if g.get("infoblocks"): g["info"] = info_list(g["id"])
         for items in g["tabs"].values():
             for it in items:
-                for k in ("src", "auto", "ov", "hidden", "sku", "tab0"): it.pop(k, None)
+                for k in ("src", "auto", "ov", "hidden", "sku", "tab0", "wholesale"): it.pop(k, None)
     return gs
 def _admin(r): return r["u"]["id"] == C.ADMIN_ID
 def admin_game_view(gid):
@@ -1255,14 +1362,32 @@ async def admin_games(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     games = [{"id": g["id"], "name": g["name"], "icon": g.get("icon", ""), "color": g.get("color", "#334"), "hidden": g["hidden"],
               "count": sum(len(v) for v in g["tabs"].values()) + (1 if g.get("stars") else 0)} for g in final_catalog(True)]
-    return web.json_response({"ok": True, "games": games, "settings": {"markup": round(cfg_markup() * 100, 2), "usd_tjs": cfg_rate()}})
+    return web.json_response({"ok": True, "games": games, "settings": ({"markup": 0, "usd_tjs": 0} if TN.current().id else {"markup": round(cfg_markup() * 100, 2), "usd_tjs": cfg_rate()}), "tenant": TN.current().id})
 async def admin_game_api(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     g = admin_game_view(str(r.query.get("id", "")))
     return web.json_response({"ok": True, "game": g}) if g else web.json_response({"error": "bad"})
+async def tn_admin_save(d):
+    """Mijoz boti: faqat sotuv narxini o'zgartiradi (kamida ulgurji narx). Nom, yashirish, yangi mahsulot, region, rasm — yo'q."""
+    gid = str(d.get("game") or ""); view = admin_game_view(gid)
+    if not view: return web.json_response({"error": "bad"})
+    known = {i["id"]: i for i in view["items"]}; edits = []
+    for e in (d.get("edits") or [])[:500]:
+        iid = str(e.get("id") or ""); it = known.get(iid)
+        if not it: continue
+        if e.get("reset"): edits.append((iid, None)); continue
+        if "price" not in e: continue
+        try: p = round(float(e["price"]), 4)
+        except Exception: return web.json_response({"error": "bad", "msg": f"Narx noto'g'ri: {it['name']}"})
+        w = float(it["auto"] or 0)
+        if not (0 < p <= 100000) or p + 1e-9 < w: return web.json_response({"error": "bad", "msg": f"{it['name']}: narx ulgurji narxdan ({w:g}) past bo'lmasin"})
+        edits.append((iid, p))
+    D.tn_price_apply(edits)
+    return web.json_response({"ok": True})
 async def admin_save(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     d = await r.json(); gid = str(d.get("game") or "")
+    if TN.current().id: return await tn_admin_save(d)
     if gid and d.get("del_game"):   # o'yinni o'chirish (Donatix'dan qo'shilgan bo'lsa butunlay, asosiy bo'lsa yashiriladi)
         if D.auto_get(gid): D.auto_ban(gid); return web.json_response({"ok": True, "deleted": True})
         D.admin_apply(gid, [], [], [], [], True, {}); return web.json_response({"ok": True, "deleted": False})
@@ -1346,6 +1471,7 @@ def tab_for(name, emo, kind):
         return f"{emo or '💎'} {unit}".strip()
     return "📑 Pass"
 PALETTE = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#0f766e", "#4f46e5", "#b45309", "#0e7490"]
+@owner
 def all_games():
     """config.py dagi o'yinlar + /dximport bilan Donatix'dan qo'shilganlar."""
     base = list(C.DX_GAMES); ids = {g["id"] for g in base}; out = []
@@ -1488,7 +1614,7 @@ def _dl_icon(url, path):
     os.makedirs(ICO_DIR, exist_ok=True)
     open(path, "wb").write(data); open(path + ".ct", "w").write(ct)
 async def ico(r):
-    gid = re.sub(r"[^a-z0-9_]", "", r.match_info["g"].lower()); u = D.icon_get(gid)
+    gid = re.sub(r"[^a-z0-9_]", "", r.match_info["g"].lower()); u = owner(D.icon_get)(gid)
     nz = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())
     gm = next((x for x in all_games() if x["id"] == gid), None)
     want = {nz(gid), nz(gid[2:] if gid.startswith("g_") else gid)} | ({nz(gm["name"])} if gm else set())
@@ -1578,6 +1704,7 @@ async def dx_sync(only=None):
         except Exception as e:
             logging.exception("dx_sync"); rep[gm["id"]] = f"xato: {e}"
     return rep
+@owner
 def dx_catalog():
     """Mini App uchun o'yinlar: Donatix'dan sinxronlanganlar (bo'lsa), qolganlari catalog.json dan."""
     dyn = {}
@@ -1605,6 +1732,7 @@ def dx_catalog():
     cfg_ids = {x["id"] for x in C.DX_GAMES}
     return ([dyn[x["id"]] for x in all_games() if x["id"] in dyn and x["id"] in cfg_ids] + [x for x in C.CATALOG["games"] if x["id"] not in dyn]
             + [dyn[x["id"]] for x in all_games() if x["id"] in dyn and x["id"] not in cfg_ids])
+@owner
 def dx_find(gid, iid):
     gm = next((x for x in all_games() if x["id"] == gid), None); r = D.dxcat_get(str(iid or ""))
     return (gm, r) if gm and r and r["game_id"] == gid and cfg_rate() else None
@@ -1622,7 +1750,7 @@ def parse_fields(raw, keys):
         out[k] = v
     return out
 async def dx_check_fields(gid, sku, fields):
-    key = (gid, sku, json.dumps(fields, sort_keys=True)); now = time.time(); c = CHK.get(key)
+    key = (TN.current().id, gid, sku, json.dumps(fields, sort_keys=True)); now = time.time(); c = CHK.get(key)
     if c and now - c[0] < 600: return c[1], c[2]
     res = await DX.account_check(sku, fields)
     if res[0] != "unv":
@@ -1668,23 +1796,27 @@ async def dx_poll_once():
             if s == "failed": await dx_fail(o["id"], od.get("error") or "Donatix: failed"); continue
         try: age = (datetime.now(timezone.utc) - datetime.strptime(o["ts"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)).total_seconds()
         except Exception: age = 0
-        if age > 1800 and o["id"] not in DX_WARNED:
-            DX_WARNED.add(o["id"]); await admin_say(f"⏰ Buyurtma #{o['id']} 30 daqiqadan beri Donatix'da bajarilmayapti (<code>{H.escape(str(o['dx_id']))}</code>). Panelda tekshiring.")
+        if age > 1800 and (TN.current().id, o["id"]) not in DX_WARNED:
+            DX_WARNED.add((TN.current().id, o["id"])); await admin_say(f"⏰ Buyurtma #{o['id']} 30 daqiqadan beri Donatix'da bajarilmayapti (<code>{H.escape(str(o['dx_id']))}</code>). Panelda tekshiring.")
 async def dx_worker():
     last_bal = 0; warned = 0; last_sync = time.time()
     while True:
         try:
             if DX.enabled():
-                await dx_poll_once()
-                if time.time() - last_sync > 1800:   # katalog va narxlar har 30 daqiqada yangilanadi
-                    last_sync = time.time()
-                    for gid in D.dxcat_game_ids():
-                        if not gid.startswith("g_"): await dx_sync(gid)
-                    await dx_import(create=False)
-                if time.time() - last_bal > 600:
-                    last_bal = time.time(); b = await DX.balance()
-                    if b is not None and b < C.DX_MIN_BALANCE and time.time() - warned > 6 * 3600:
-                        warned = time.time(); await admin_say(f"⚠ Donatix balansi kam: ${b:.2f}. To'ldiring, aks holda buyurtmalar qo'lda keladi.")
+                for t in TN.active():   # har bir mijozning "jarayonda" buyurtmalari kuzatiladi
+                    try:
+                        async with TN.use(t): await dx_poll_once()
+                    except Exception: logging.exception("dx_poll t%s", t.id)
+                async with TN.use(TN.OWNER):   # katalog va Donatix balansi faqat platforma egasiniki
+                    if time.time() - last_sync > 1800:   # katalog va narxlar har 30 daqiqada yangilanadi
+                        last_sync = time.time()
+                        for gid in D.dxcat_game_ids():
+                            if not gid.startswith("g_"): await dx_sync(gid)
+                        await dx_import(create=False)
+                    if time.time() - last_bal > 600:
+                        last_bal = time.time(); b = await DX.balance()
+                        if b is not None and b < C.DX_MIN_BALANCE and time.time() - warned > 6 * 3600:
+                            warned = time.time(); await admin_say(f"⚠ Donatix balansi kam: ${b:.2f}. To'ldiring, aks holda buyurtmalar qo'lda keladi.")
         except Exception: logging.exception("dx_worker")
         await asyncio.sleep(8)
 async def order(r):
@@ -1692,7 +1824,7 @@ async def order(r):
     gid = str(d.get("game") or ""); iid = str(d.get("item") or "")
     rw = bool(d.get("reward"))   # do'stlar aksiyasi: bepul 110 💎
     if rw:
-        if not C.REWARD_ON: return web.json_response({"error": "bad"})
+        if not C.REWARD_ON or TN.current().id: return web.json_response({"error": "bad"})   # aksiya faqat platforma egasida (mijozda tannarx ulgurji balansdan ketadi)
         gid = C.REWARD_GAME   # mahsulot faqat serverdan (mijoz almashtira olmaydi)
     fg = next((x for x in final_catalog() if x["id"] == gid), None)   # admin o'zgartirishlari bilan (narx, yashirin mahsulot)
     if not fg: return web.json_response({"error": "bad"})
@@ -1750,11 +1882,29 @@ async def order(r):
     if rw:
         if stars or fg.get("clan"): return web.json_response({"error": "bad"})
         price = 0.0; iname = "🎁 " + iname; product = "🎁 " + product
+    wc = 0.0
+    if TN.current().id:   # mijoz boti: faqat avto-yetkaziladigan mahsulot, ulgurji narx mijozning ulgurji balansidan yechiladi
+        if not sku: return web.json_response({"error": "closed"})
+        if stars: wc = _up(fg["stars"]["auto"] * qty)
+        else:
+            wc = it.get("wholesale") or 0
+            if not wc: return web.json_response({"error": "bad"})
+        if wc > price + 1e-9: return web.json_response({"error": "bad"})   # sotuv narxi ulgurjidan past bo'lmasin (himoya)
     oid = D.buy(uid, f"{gname} {product}", pid, price, gname, iname, fj, qty, reward=((C.REWARD_NEED, C.REWARD_NEED_PAID, C.REWARD_REPEAT) if rw else None))  # narx serverdan olinadi
     if oid == -1: return web.json_response({"error": "pending"})
     if oid == -3: return web.json_response({"error": "noreward"})   # sovg'a yo'q yoki allaqachon olingan
     if oid == -2: return web.json_response({"error": "busy"})   # takroriy so'rov: birinchisi allaqachon o'tgan
     if not oid: return web.json_response({"error": "funds", "need": price, "balance": round(D.user(uid)["balance"], 2)})
+    if wc:
+        nb = TN.wallet_add(TN.current().id, -wc, "order", str(oid))
+        if nb is None:   # ulgurji balans yetmadi: mijozning puli qaytariladi, buyurtma bekor
+            D.cancel_order(oid)
+            asyncio.create_task(admin_say(f"⚠️ <b>Ulgurji balans yetarli emas</b>: buyurtma #{oid} bekor qilindi, mijozning puli qaytarildi.\nBalansni to'ldiring: Admin panel → Ulgurji balans."))
+            return web.json_response({"error": "closed"})
+        D.q("UPDATE orders SET wcost=? WHERE id=?", (wc, oid))
+        if nb < WALLET_LOW and time.time() - WALLET_WARN.get(TN.current().id, 0) > 6 * 3600:
+            WALLET_WARN[TN.current().id] = time.time()
+            asyncio.create_task(admin_say(f"⚠️ Ulgurji balansingiz kam: <b>{nb:.2f}</b> somoni. Tugasa, mijozlar buyurtma bera olmaydi."))
     if nick: D.q("UPDATE orders SET nick=? WHERE id=?", (nick, oid))
     full = f"{tg.get('first_name', '')} {tg.get('last_name', '')}".strip() or "—"
     un = f"@{tg['username']}" if tg.get("username") else "—"
@@ -1994,12 +2144,14 @@ async def xls_worker():
         if ahead == 0 and now.hour >= 9: ahead = 7
         nxt = now.replace(hour=9, minute=0, second=0, microsecond=0) + timedelta(days=ahead)
         await asyncio.sleep(max(60, (nxt - now).total_seconds()))
-        try:
-            data, n, total = build_orders_xlsx(7)
-            fname = f"haftalik_hisobot_{datetime.now().strftime('%Y%m%d')}.xlsx"
-            await bot.send_document(C.ADMIN_ID, BufferedInputFile(data, fname),
-                                     caption=f"📊 <b>Haftalik hisobot</b>\n🧾 Bajarilgan buyurtmalar: {n}\n💰 Jami: {total:.2f} somoni", parse_mode="HTML")
-        except Exception: logging.exception("xls_worker")
+        for t in TN.active():
+            try:
+                async with TN.use(t):
+                    data, n, total = build_orders_xlsx(7)
+                    fname = f"haftalik_hisobot_{datetime.now().strftime('%Y%m%d')}.xlsx"
+                    await bot.send_document(C.ADMIN_ID, BufferedInputFile(data, fname),
+                                             caption=f"📊 <b>Haftalik hisobot</b>\n🧾 Bajarilgan buyurtmalar: {n}\n💰 Jami: {total:.2f} somoni", parse_mode="HTML")
+            except Exception: logging.exception("xls_worker t%s", t.id)
 @dp.message(Command("excel"))
 async def excel_cmd(m: Message, command: CommandObject):
     if m.from_user.id != C.ADMIN_ID: return
@@ -2147,7 +2299,7 @@ async def history(r):
     return web.json_response({"orders": o, "fin": n, "ids": _saved_payload(uid)})
 
 async def admin_info_save(r):
-    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    if not _admin(r) or TN.current().id: return web.json_response({"error": "forbidden"}, status=403)
     d = await r.json(); gid = str(d.get("game") or "")
     if not any(x["id"] == gid and x.get("infoblocks") for x in C.CATALOG["games"]): return web.json_response({"error": "bad", "msg": "Bu o'yinda rasm/tavsif yo'q"})
     old = {b["pos"]: D.info_img(gid, b["pos"]) for b in D.info_get(gid)}; out = []
@@ -2166,7 +2318,7 @@ async def admin_info_save(r):
     D.info_set(gid, out)
     return web.json_response({"ok": True})
 async def info_img(r):
-    try: row = D.info_img(r.match_info["g"], int(r.match_info["p"]))
+    try: row = owner(D.info_img)(r.match_info["g"], int(r.match_info["p"]))
     except Exception: return web.Response(status=404)
     if not row or not row[0]: return web.Response(status=404)
     b = row[0]; ct = "image/jpeg" if b[:3] == b"\xff\xd8\xff" else "image/png" if b[:4] == b"\x89PNG" else "image/webp"
@@ -2181,6 +2333,42 @@ def _img(path):
 def _regimg(app, i):
     app.router.add_get("/" + i + ".png", _img(os.path.join(HERE, i + ".png")))
     app.router.add_get("/" + i + ".webp", _img(os.path.join(HERE, i + ".webp")))
+async def webhook(r):
+    """Mijoz botlari uchun Telegram webhook: /wh/<mijoz_id>/<maxfiy>. Har bir yangilanish shu mijoz kontekstida bajariladi."""
+    t = TN.get(r.match_info["tid"]) if r.match_info["tid"].isdigit() else None
+    if not t or t.id == 0 or t.status != "active": return web.Response(status=404)
+    if not (hmac.compare_digest(r.match_info["sec"], t.secret) and hmac.compare_digest(r.headers.get("X-Telegram-Bot-Api-Secret-Token", ""), t.secret)):
+        return web.Response(status=403)
+    try: data = await r.json()
+    except Exception: return web.Response(status=400)
+    tk = asyncio.create_task(_feed(t, data)); TASKS.add(tk); tk.add_done_callback(TASKS.discard)
+    return web.Response(text="ok")
+async def _feed(t, data):
+    async with TN.use(t):
+        try:
+            b = bot_of(t)
+            await dp.feed_update(b, Update.model_validate(data, context={"bot": b}))
+        except Exception: logging.exception("webhook update (mijoz %s)", t.id)
+def public_base():
+    return (os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or C._BASE["MINIAPP_URL"] or "").strip().rstrip("/")
+async def set_webhook(t):
+    """Mijoz botiga webhook o'rnatadi. True/False."""
+    base = public_base()
+    if not base.startswith("https://"): logging.error("webhook: PUBLIC_URL yoki MINIAPP_URL (https) kerak"); return False
+    try:
+        await bot_of(t).set_webhook(f"{base}/wh/{t.id}/{t.secret}", secret_token=t.secret, allowed_updates=["message", "callback_query", "edited_message"], drop_pending_updates=False)
+        return True
+    except Exception: logging.exception("set_webhook t%s", t.id); return False
+async def tenants_boot():
+    """Server ishga tushganda barcha faol mijozlarning webhook'ini tiklaydi."""
+    for t in TN.active():
+        if t.id == 0: continue
+        try:
+            async with TN.use(t):
+                D.conn(t.id)   # baza yaratiladi (kerak bo'lsa zaxiradan tiklanadi)
+                await set_webhook(t)
+        except Exception: logging.exception("tenants_boot t%s", t.id)
+
 async def healthz(request):
     return web.Response(text="ok")
 async def keepalive():
@@ -2207,8 +2395,10 @@ async def main():
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
                     web.get("/", lambda r: web.FileResponse(os.path.join(HERE, "index.html")))])
     WA.init(_rl, client_ip, bot); app.add_routes(WA.routes())
+    PL.init(_rl, set_webhook, lambda: bot_of(TN.OWNER)); app.add_routes(PL.routes())
     app.router.add_get("/healthz", healthz)
-    for f in ("style.css", "app.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
+    app.router.add_post("/wh/{tid}/{sec}", webhook)
+    for f in ("style.css", "app.js", "platform.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
         app.router.add_get("/" + f, lambda r, f=f: web.FileResponse(os.path.join(HERE, f)))
     for g in C.CATALOG["games"]:
         _regimg(app, g["id"])
@@ -2220,6 +2410,7 @@ async def main():
     for x in C.PAY:
         _regimg(app, x["id"])
     run = web.AppRunner(app); await run.setup(); await web.TCPSite(run, "0.0.0.0", C.PORT).start()
+    await tenants_boot()
     _t = asyncio.create_task(dx_worker()); TASKS.add(_t)
     _b = asyncio.create_task(bk_worker()); TASKS.add(_b)
     _x = asyncio.create_task(xls_worker()); TASKS.add(_x)
@@ -2233,6 +2424,6 @@ async def main():
         asyncio.get_running_loop().create_task(fin())
     try: asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, _bye)
     except Exception: pass
-    await dp.start_polling(bot)
+    await dp.start_polling(bot_of(TN.OWNER))   # platforma egasining o'z boti polling'da qoladi (avvalgidek)
 if __name__ == "__main__":
     asyncio.run(main())

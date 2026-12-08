@@ -1,7 +1,7 @@
 """Render bepul rejasida fayllar har deploy va uyquda tozalanadi. Shuning uchun baza nusxasi admin chatida (qadalgan xabar sifatida)
 saqlanadi va server yangidan ishga tushganda shu yerdan tiklanadi."""
 import json, os, sqlite3, urllib.request
-import config as C
+import config as C, tenant as T
 
 API = "https://api.telegram.org"
 
@@ -10,10 +10,10 @@ def _call(method, params):
                                  headers={"content-type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read().decode())
 
-STATUS = ""
+STATUS = ""; STATUSES = {}   # STATUSES: mijoz ID -> oxirgi tiklash natijasi
 def restore(path):
     global STATUS
-    STATUS = _restore(path); return STATUS
+    STATUS = _restore(path); STATUSES[T.current().id] = STATUS; return STATUS
 
 def _restore(path):
     """Baza fayli yo'q bo'lsa (yangi deploy), qadalgan zaxiradan tiklaydi. Qaytaradi: log uchun matn."""

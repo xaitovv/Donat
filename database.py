@@ -1,21 +1,28 @@
-import sqlite3, secrets, threading, hashlib, time
+import sqlite3, secrets, threading, hashlib, time, os
+import logging, persist, tenant as T
 _l = threading.Lock()
-import logging, persist
-logging.warning("baza: %s", persist.restore("data.db"))   # yangi deploydan keyin zaxiradan tiklaydi
-db = sqlite3.connect("data.db", check_same_thread=False, isolation_level=None)
-db.row_factory = sqlite3.Row
-db.execute("CREATE TABLE IF NOT EXISTS adminlock(id INTEGER PRIMARY KEY CHECK(id=1), pin_hash TEXT, salt TEXT, fails INTEGER DEFAULT 0, lock_until REAL DEFAULT 0)")
-db.execute("CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, kind TEXT, detail TEXT, ts DATETIME DEFAULT CURRENT_TIMESTAMP, seen INTEGER DEFAULT 0)")
-db.execute("CREATE TABLE IF NOT EXISTS savedids(uid INTEGER, game_id TEXT, pid TEXT, fields TEXT, region TEXT DEFAULT '', nick TEXT DEFAULT '', ts REAL, PRIMARY KEY(uid,game_id,pid))")
-db.execute("CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, closed INTEGER DEFAULT 0, ts REAL, upd REAL, last_from TEXT DEFAULT 'u', u_unread INTEGER DEFAULT 0, a_unread INTEGER DEFAULT 0)")
-db.execute("CREATE TABLE IF NOT EXISTS tmsgs(id INTEGER PRIMARY KEY AUTOINCREMENT, tid INTEGER, frm TEXT, text TEXT, ts REAL)")
-db.execute("CREATE INDEX IF NOT EXISTS ix_tmsgs ON tmsgs(tid,id)")
-db.execute("CREATE INDEX IF NOT EXISTS ix_tickets_uid ON tickets(uid)")
-db.execute("CREATE TABLE IF NOT EXISTS rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, oid INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
-for _p in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL", "PRAGMA busy_timeout=5000"):
-    try: db.execute(_p)
-    except sqlite3.Error: pass
-db.executescript("""
+_cl = threading.Lock()   # ulanish ochish uchun alohida qulf (q() ichidan chaqirilganda _l bilan to'qnashmasligi uchun)
+_INIT_HOOKS = []
+def add_init(fn):
+    """Boshqa modul (masalan webauth) o'z jadvallarini har bir mijoz bazasida yaratishi uchun."""
+    _INIT_HOOKS.append(fn)
+    for c in _CONNS.values(): fn(c)
+_CONNS = {}   # tenant id -> sqlite ulanish
+
+def _init(db):
+    """Bitta mijoz bazasining tuzilmasini yaratadi/yangilaydi (har ulanishda)."""
+    db.execute("CREATE TABLE IF NOT EXISTS adminlock(id INTEGER PRIMARY KEY CHECK(id=1), pin_hash TEXT, salt TEXT, fails INTEGER DEFAULT 0, lock_until REAL DEFAULT 0)")
+    db.execute("CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, kind TEXT, detail TEXT, ts DATETIME DEFAULT CURRENT_TIMESTAMP, seen INTEGER DEFAULT 0)")
+    db.execute("CREATE TABLE IF NOT EXISTS savedids(uid INTEGER, game_id TEXT, pid TEXT, fields TEXT, region TEXT DEFAULT '', nick TEXT DEFAULT '', ts REAL, PRIMARY KEY(uid,game_id,pid))")
+    db.execute("CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, closed INTEGER DEFAULT 0, ts REAL, upd REAL, last_from TEXT DEFAULT 'u', u_unread INTEGER DEFAULT 0, a_unread INTEGER DEFAULT 0)")
+    db.execute("CREATE TABLE IF NOT EXISTS tmsgs(id INTEGER PRIMARY KEY AUTOINCREMENT, tid INTEGER, frm TEXT, text TEXT, ts REAL)")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_tmsgs ON tmsgs(tid,id)")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_tickets_uid ON tickets(uid)")
+    db.execute("CREATE TABLE IF NOT EXISTS rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, oid INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
+    for _p in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL", "PRAGMA busy_timeout=5000"):
+        try: db.execute(_p)
+        except sqlite3.Error: pass
+    db.executescript("""
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,lang TEXT DEFAULT 'ru',balance REAL DEFAULT 0,spent REAL DEFAULT 0,ref TEXT,invited_by INTEGER,paid INTEGER DEFAULT 0,bonus REAL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,title TEXT,pid TEXT,price REAL,status TEXT DEFAULT 'pending',ts DATETIME DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS topups(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,amount REAL,status TEXT DEFAULT 'pending',ts DATETIME DEFAULT CURRENT_TIMESTAMP);
@@ -36,24 +43,83 @@ CREATE TABLE IF NOT EXISTS cattabname(game_id TEXT,old TEXT,new TEXT,PRIMARY KEY
 CREATE TABLE IF NOT EXISTS gameicon(game_id TEXT PRIMARY KEY,url TEXT);
 CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,title TEXT,amount REAL,ts DATETIME DEFAULT CURRENT_TIMESTAMP);
 """)
-for _c in ("game", "item", "nick", "dx_id", "dx_fields"):
-    try: db.execute(f"ALTER TABLE orders ADD COLUMN {_c} TEXT DEFAULT ''")
+    for _c in ("game", "item", "nick", "dx_id", "dx_fields"):
+        try: db.execute(f"ALTER TABLE orders ADD COLUMN {_c} TEXT DEFAULT ''")
+        except sqlite3.OperationalError: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN lang_set INTEGER DEFAULT 0")
     except sqlite3.OperationalError: pass
-try: db.execute("ALTER TABLE users ADD COLUMN lang_set INTEGER DEFAULT 0")
-except sqlite3.OperationalError: pass
-try: db.execute("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''")
-except sqlite3.OperationalError: pass
-for _c, _t in (("username", "TEXT DEFAULT ''"), ("blocked", "INTEGER DEFAULT 0"), ("joined", "TEXT")):
-    try: db.execute(f"ALTER TABLE users ADD COLUMN {_c} {_t}")
+    try: db.execute("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''")
     except sqlite3.OperationalError: pass
-for _c, _t in (("text", "TEXT DEFAULT ''"), ("reply", "TEXT DEFAULT ''"), ("ts", "TEXT")):
-    try: db.execute(f"ALTER TABLE ratings ADD COLUMN {_c} {_t}")
+    for _c, _t in (("username", "TEXT DEFAULT ''"), ("blocked", "INTEGER DEFAULT 0"), ("joined", "TEXT")):
+        try: db.execute(f"ALTER TABLE users ADD COLUMN {_c} {_t}")
+        except sqlite3.OperationalError: pass
+    for _c, _t in (("text", "TEXT DEFAULT ''"), ("reply", "TEXT DEFAULT ''"), ("ts", "TEXT")):
+        try: db.execute(f"ALTER TABLE ratings ADD COLUMN {_c} {_t}")
+        except sqlite3.OperationalError: pass
+    try: db.execute("ALTER TABLE topups ADD COLUMN method TEXT DEFAULT ''")
     except sqlite3.OperationalError: pass
-try: db.execute("ALTER TABLE topups ADD COLUMN method TEXT DEFAULT ''")
-except sqlite3.OperationalError: pass
-db.execute("UPDATE topups SET status='expired' WHERE status='pending' AND (method IS NULL OR method='')")
-try: db.execute("ALTER TABLE orders ADD COLUMN qty INTEGER DEFAULT 1")
-except sqlite3.OperationalError: pass
+    db.execute("UPDATE topups SET status='expired' WHERE status='pending' AND (method IS NULL OR method='')")
+    try: db.execute("ALTER TABLE orders ADD COLUMN qty INTEGER DEFAULT 1")
+    except sqlite3.OperationalError: pass
+
+    db.execute("CREATE TABLE IF NOT EXISTS promos(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, amount REAL, max_uses INTEGER, used INTEGER DEFAULT 0, expires REAL, active INTEGER DEFAULT 1, created REAL)")
+    db.execute("CREATE TABLE IF NOT EXISTS promo_uses(id INTEGER PRIMARY KEY AUTOINCREMENT, promo_id INTEGER, uid INTEGER, amount REAL, ts REAL, UNIQUE(promo_id, uid))")
+    for _s in ("CREATE TABLE IF NOT EXISTS ratings(oid INTEGER PRIMARY KEY,uid INTEGER,stars INTEGER)",
+               "ALTER TABLE users ADD COLUMN lang_set INTEGER DEFAULT 0",
+               "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
+               "ALTER TABLE users ADD COLUMN username TEXT DEFAULT ''",
+               "ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0",
+               "ALTER TABLE users ADD COLUMN joined TEXT",
+               "ALTER TABLE orders ADD COLUMN game TEXT DEFAULT ''",
+               "ALTER TABLE orders ADD COLUMN item TEXT DEFAULT ''",
+               "ALTER TABLE ratings ADD COLUMN text TEXT DEFAULT ''",
+               "ALTER TABLE ratings ADD COLUMN reply TEXT DEFAULT ''",
+               "ALTER TABLE ratings ADD COLUMN ts TEXT",
+               "ALTER TABLE ratings ADD COLUMN hid INTEGER DEFAULT 0",
+               "ALTER TABLE orders ADD COLUMN dx_fields TEXT DEFAULT ''",
+               "ALTER TABLE orders ADD COLUMN qty INTEGER DEFAULT 1",
+           "ALTER TABLE orders ADD COLUMN wcost REAL DEFAULT 0",
+               "CREATE TABLE IF NOT EXISTS dxcat(product_id TEXT PRIMARY KEY,game_id TEXT,region TEXT,region_title TEXT,name TEXT,tab TEXT,emoji TEXT,price_usd REAL,fields TEXT,kind TEXT,sort INTEGER,qmin INTEGER,qmax INTEGER,active INTEGER DEFAULT 1)",
+               "CREATE TABLE IF NOT EXISTS dxgames(game_id TEXT PRIMARY KEY,cat TEXT,q TEXT)",
+               "CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT)",
+               "CREATE TABLE IF NOT EXISTS catover(item_id TEXT PRIMARY KEY,name TEXT,price REAL,hidden INTEGER DEFAULT 0)",
+               "CREATE TABLE IF NOT EXISTS catcust(id INTEGER PRIMARY KEY AUTOINCREMENT,game_id TEXT,region TEXT,tab TEXT,name TEXT,price REAL,sku TEXT DEFAULT '',hidden INTEGER DEFAULT 0)",
+               "CREATE TABLE IF NOT EXISTS catregion(game_id TEXT,region TEXT,title TEXT,hidden INTEGER DEFAULT 0,PRIMARY KEY(game_id,region))",
+               "CREATE TABLE IF NOT EXISTS gamehide(game_id TEXT PRIMARY KEY)",
+               "CREATE TABLE IF NOT EXISTS rhash(h TEXT PRIMARY KEY,tid INTEGER)",
+               "CREATE TABLE IF NOT EXISTS dxmap(item_id TEXT,region TEXT,product_id TEXT,PRIMARY KEY(item_id,region))",
+               "ALTER TABLE orders ADD COLUMN dx_id TEXT DEFAULT ''",
+               "ALTER TABLE orders ADD COLUMN nick TEXT DEFAULT ''",
+               "ALTER TABLE topups ADD COLUMN method TEXT DEFAULT ''",
+               "UPDATE topups SET status='expired' WHERE status='pending' AND (method IS NULL OR method='')"):
+        try: db.execute(_s)
+        except sqlite3.Error: pass
+    for _fn in _INIT_HOOKS: _fn(db)
+
+def _path(tid):
+    if tid == 0: return os.path.join(T.DATA_DIR, "data.db")   # platforma egasining eski bazasi (o'zgarmaydi)
+    os.makedirs(T.TENANT_DIR, exist_ok=True)
+    return os.path.join(T.TENANT_DIR, f"t{int(tid)}.db")
+def conn(tid=None):
+    """Mijozning baza ulanishi (birinchi chaqiruvda ochiladi va tuzilma yaratiladi)."""
+    tid = T.current().id if tid is None else int(tid)
+    c = _CONNS.get(tid)
+    if c is not None: return c
+    with _cl:
+        c = _CONNS.get(tid)
+        if c is not None: return c
+        path = _path(tid)
+        with T.use(T.get(tid) or T.OWNER):   # yangi deploydan keyin zaxiradan tiklaydi (mijozning o'z boti va admin chati orqali)
+            logging.warning("baza t%s: %s", tid, persist.restore(path))
+        c = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        c.row_factory = sqlite3.Row
+        _init(c)
+        _CONNS[tid] = c
+        return c
+class _DB:
+    """`D.db` — joriy mijozning ulanishiga yo'naltiruvchi proksi (eski kod o'zgarmasdan ishlaydi)."""
+    def __getattr__(self, name): return getattr(conn(), name)
+db = _DB()
 def q(sql, a=()):
     with _l: return db.execute(sql, a)
 def user(uid, name="", inviter=None):
@@ -110,7 +176,12 @@ def cancel_order(oid):
         db.execute("UPDATE orders SET status='cancelled' WHERE id=?", (oid,))
         db.execute("UPDATE users SET balance=balance+?, spent=MAX(spent-?,0) WHERE id=?", (o["price"], o["price"], o["uid"]))
         if o["price"]: db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (o["uid"], "Refund", o["price"]))
-        db.execute("COMMIT"); return o
+        db.execute("COMMIT")
+        try:   # mijoz (tenant) buyurtmasi: yechilgan ulgurji summa ulgurji balansga qaytadi (bir buyurtma bir marta bekor bo'ladi)
+            wc = (o["wcost"] if "wcost" in o.keys() else 0) or 0
+            if wc and T.current().id: T.wallet_add(T.current().id, wc, "refund", str(oid))
+        except Exception: logging.exception("ulgurji qaytarish xatosi: buyurtma %s", oid)
+        return o
 def approve_topup(tid, pct):
     """Faqat 'pending' bo'lsa — bitta to'lov ikki marta qabul qilinmaydi."""
     with _l:
@@ -389,8 +460,6 @@ def tk_get(tid, uid=None):
 # ---------- PROMOKODLAR ----------
 # Admin yaratadi: kod, necha marta ishlatilishi (max_uses), muddati (expires) va nima berishi (amount, somoni balansga).
 # Mijoz faqat kodni yozadi. Bir mijoz bitta kodni faqat bir marta ishlata oladi.
-db.execute("CREATE TABLE IF NOT EXISTS promos(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, amount REAL, max_uses INTEGER, used INTEGER DEFAULT 0, expires REAL, active INTEGER DEFAULT 1, created REAL)")
-db.execute("CREATE TABLE IF NOT EXISTS promo_uses(id INTEGER PRIMARY KEY AUTOINCREMENT, promo_id INTEGER, uid INTEGER, amount REAL, ts REAL, UNIQUE(promo_id, uid))")
 def promo_create(code, amount, max_uses, expires):
     """None = bu kod allaqachon bor, aks holda promokod raqami."""
     with _l:
@@ -427,3 +496,15 @@ def promo_redeem(uid, code):
             try: db.execute("ROLLBACK")
             except Exception: pass
             raise
+
+def tn_price_apply(edits):
+    """Mijozning sotuv narxlari: [(mahsulot_id, narx yoki None=standartga qaytarish)]. Atomik."""
+    with _l:
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            for iid, p in edits:
+                if p is None: db.execute("DELETE FROM catover WHERE item_id=?", (iid,))
+                else: db.execute("INSERT OR REPLACE INTO catover(item_id,name,price,hidden) VALUES(?,NULL,?,0)", (iid, p))
+            db.execute("COMMIT")
+        except Exception:
+            db.execute("ROLLBACK"); raise

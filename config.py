@@ -111,3 +111,37 @@ REWARD_REPEAT = os.getenv("REWARD_REPEAT", "1") != "0"              # 1: har 10 
 REWARD_NEED_PAID = os.getenv("REWARD_NEED_PAID", "1") != "0"        # 1: faqat kamida bir marta to'lov qilgan do'stlar hisoblanadi (soxta akkauntlardan himoya)
 PROXY_HOPS = max(1, int(os.getenv("PROXY_HOPS", "1") or 1))          # serveringiz oldidagi proksilar soni (Render: 1). IP X-Forwarded-For ning OXIRIDAN olinadi (soxtalashtirib bo'lmaydi)
 TOP_MASK = os.getenv("TOP_MASK", "1") != "0"                         # 1: "Eng yaxshilar" ro'yxatida ism yashiriladi (Al***). 0: to'liq ism
+
+
+# ================= KO'P MIJOZLI REJIM =================
+# Quyidagi sozlamalar har bir mijozda (tenant) o'zgacha. ID=0 (platforma egasi) uchun avvalgidek Render env'dan olinadi.
+# Eski kod `C.ADMIN_ID`, `C.PAY`... deb yozaveradi: qiymat joriy mijoz kontekstiga qarab qaytadi (PEP 562).
+import tenant as _T
+_TKEYS = ("BOT_TOKEN", "ADMIN_ID", "MINIAPP_URL", "CARD", "HOLDER", "SUPPORT", "PAY", "DCITY_PHONE", "DCITY_HOLDER",
+          "CHANNEL_URL", "LESSONS_URL", "ORDERS_CHANNEL", "ORDERS_URL", "REQ_CHANNELS")
+_BASE = {k: globals().pop(k) for k in _TKEYS}
+
+def _t_pay(t):
+    v = t.cfg("pay_value").strip()
+    if not v: return []
+    typ = t.cfg("pay_type") or ("card" if len("".join(c for c in v if c.isdigit())) >= 16 else "phone")
+    return [{"id": "dc", "name": t.cfg("pay_name") or "Dushanbe City", "type": typ, "value": v, "holder": t.cfg("pay_holder"),
+             "cur": "TJS", "color": "#0b5fd1", "icon": "DC"}]
+def _t_miniapp(t):
+    u = (_BASE["MINIAPP_URL"] or "").strip()
+    if not u: return ""
+    if "?" not in u and u.count("/") < 3: u += "/"
+    return u + ("&" if "?" in u else "?") + f"tn={t.id}"
+_TV = {
+    "BOT_TOKEN": lambda t: t.token, "ADMIN_ID": lambda t: t.owner_uid, "MINIAPP_URL": _t_miniapp,
+    "CARD": lambda t: t.cfg("pay_value"), "HOLDER": lambda t: t.cfg("pay_holder"), "SUPPORT": lambda t: t.cfg("support"),
+    "PAY": _t_pay, "DCITY_PHONE": lambda t: t.cfg("pay_value"), "DCITY_HOLDER": lambda t: t.cfg("pay_holder"),
+    "CHANNEL_URL": lambda t: _url(t.cfg("channel_url")), "LESSONS_URL": lambda t: _url(t.cfg("lessons_url")),
+    "ORDERS_CHANNEL": lambda t: t.cfg("orders_channel"), "ORDERS_URL": lambda t: _url(t.cfg("orders_channel")) if t.cfg("orders_channel").startswith("@") else "",
+    "REQ_CHANNELS": lambda t: [],   # majburiy obuna mijozlarda yo'q (keyingi bosqichda sozlanadigan qilinadi)
+}
+def __getattr__(name):
+    if name in _TV:
+        t = _T.CUR.get()
+        return _TV[name](t) if (t is not None and t.id != 0) else _BASE[name]
+    raise AttributeError(name)

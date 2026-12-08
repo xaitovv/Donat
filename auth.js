@@ -42,7 +42,7 @@ let CFG=null,step="email",busy=false,err="",email="",resendAt=0,tick=null,root=n
 
 async function post(path,body){
   try{
-    const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Web":"1"},body:JSON.stringify(body)});
+    const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Web":"1","X-Tenant":window.TN||"0"},body:JSON.stringify(body)});
     return await r.json();
   }catch(e){return{error:"net"}}
 }
@@ -116,7 +116,7 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 async function drawSocial(){
   const box=document.getElementById("au-soc"),or=document.getElementById("au-or"),form=document.getElementById("au-form");
   if(!box)return;
-  if(!CFG){try{CFG=await (await fetch("/api/auth/config",{headers:{"X-Web":"1"}})).json()}catch(e){CFG={}}}
+  if(!CFG){try{CFG=await (await fetch("/api/auth/config",{headers:{"X-Web":"1","X-Tenant":window.TN||"0"}})).json()}catch(e){CFG={}}}
   if(!document.getElementById("au-soc"))return;
   const hasT=!!(CFG.tg&&CFG.tg_id),hasE=!!CFG.email;
   if(!hasE&&form){form.remove();if(or)or.remove()}          // email xizmati sozlanmagan bo'lsa, faqat Telegram
@@ -155,7 +155,7 @@ window.webBack=function(show){
 };
 window.webLogout=async function(){
   try{localStorage.removeItem("dxboot")}catch(e){}
-  try{await fetch("/api/auth/logout",{method:"POST",headers:{"X-Web":"1"}})}catch(e){}
+  try{await fetch("/api/auth/logout",{method:"POST",headers:{"X-Web":"1","X-Tenant":window.TN||"0"}})}catch(e){}
   location.reload();
 };
 })();

@@ -35,13 +35,15 @@ LOCK_SEC = 900
 def mail_ready():
     return bool(MAIL_FROM and (BREVO_KEY or (SMTP_HOST and SMTP_USER and SMTP_PASS)))
 
-D.db.executescript("""
+def _schema(db):
+    db.executescript("""
 CREATE TABLE IF NOT EXISTS webident(provider TEXT, subject TEXT, uid INTEGER NOT NULL, email TEXT DEFAULT '', pw TEXT DEFAULT '', ts REAL, PRIMARY KEY(provider, subject));
 CREATE INDEX IF NOT EXISTS ix_webident_uid ON webident(uid);
 CREATE TABLE IF NOT EXISTS websess(h TEXT PRIMARY KEY, uid INTEGER NOT NULL, prov TEXT, exp REAL);
 CREATE INDEX IF NOT EXISTS ix_websess_uid ON websess(uid);
 CREATE TABLE IF NOT EXISTS emailcode(email TEXT PRIMARY KEY, h TEXT, exp REAL, tries INTEGER DEFAULT 0, ts REAL);
 """)
+D.add_init(_schema)   # har bir mijoz bazasida yaratiladi
 
 def is_web(uid):
     """Telegram'da chat ID'si yo'q (email) foydalanuvchi: unga bot orqali xabar yuborib bo'lmaydi."""
