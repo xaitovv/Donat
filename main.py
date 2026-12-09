@@ -1105,8 +1105,8 @@ async def checkid(r):
     if raw is None and q.get("id"): raw = {"player_id": q.get("id")}
     if _rl(chk_hits, r["u"]["id"], 10): return web.json_response({"error": "rate"}, status=429)
     gm = next((x for x in all_games() if x["id"] == gid), None)
-    if gm and D.dxcat_items(gid):   # Donatix'dan olingan o'yin
-        row = D.dxcat_any(gid, region)
+    if gm and owner(D.dxcat_items)(gid):   # Donatix'dan olingan o'yin (katalog har doim platforma egasining bazasida)
+        row = owner(D.dxcat_any)(gid, region)
         if not row: return web.json_response({"error": "bad"})
         if gm["kind"].startswith("telegram"): return web.json_response({"ok": True, "nick": None})
         keys = [f.get("key") for f in json.loads(row["fields"] or "[]") if f.get("key")] or ["player_id"]
