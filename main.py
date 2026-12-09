@@ -1322,6 +1322,20 @@ def final_catalog(include_hidden=False):
     def sale(iid, w, nd):
         o = ov.get(iid); mine = o["price"] if o and o["price"] is not None else None
         return (max(mine, w) if mine is not None else max(w, _up(w * (1 + mg), 1 if nd == 2 else 4))), mine is not None
+    auto_on = DX.enabled() and DXSTATE["on"]
+    def auto_ok(g, it):   # mijoz faqat avto yetkaziladigan mahsulotni sota oladi (qo'lda bajariladiganlar sizning botingizda qoladi)
+        if not auto_on: return False
+        if it["src"] == "dx": return True
+        if it["src"] == "cust": return bool(it.get("sku"))
+        return any(dx_resolve(it["id"], r) for r in (list(g.get("regions") or []) + [""]))
+    keep = []
+    for g in base:
+        for tab in list(g["tabs"]):
+            g["tabs"][tab] = [it for it in g["tabs"][tab] if auto_ok(g, it)]
+            if not g["tabs"][tab]: del g["tabs"][tab]
+        if g.get("stars") and not auto_on: g["stars"] = None
+        if g["tabs"] or g.get("stars"): keep.append(g)
+    base = keep
     for g in base:
         g["hidden"] = False; g["hidden_regions"] = []
         if g.get("stars"):
