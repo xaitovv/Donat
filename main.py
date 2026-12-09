@@ -1782,7 +1782,7 @@ async def dx_place(oid, price, sku, fields, qty=None):
             except Exception: cost = None
             if cost is not None and price > 0 and cost > price:   # bepul (aksiya) buyurtmada tannarx tekshirilmaydi
                 return await dx_manual(oid, f"tannarx {cost:.2f} somoni sotuv narxidan ({price:g}) yuqori")
-        key = f"diavex-{oid}"   # bir xil kalit: qayta urinishda pul ikki marta yechilmaydi
+        key = f"diavex-t{TN.current().id}-{oid}" if TN.current().id else f"diavex-{oid}"   # bir xil kalit: qayta urinishda pul ikki marta yechilmaydi (mijozlarning buyurtma raqamlari to'qnashmasligi uchun mijoz ID si qo'shiladi)
         for n in range(len(DX_RETRY) + 1):
             st, d = await DX.create_order(sku, fields, key, qty); code = DX.err_code(d)
             if st in (200, 201) and d and d.get("ok"):
