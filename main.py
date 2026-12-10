@@ -357,7 +357,6 @@ async def notify(uid, kind, o, nick=""):
 async def done(c: CallbackQuery):
     if c.from_user.id != C.ADMIN_ID: return await c.answer()
     oid = int(c.data[4:])
-    if (TN.current().id, oid) in INFLIGHT: return await c.answer(BUSY_MSG, show_alert=True)
     if D.q("UPDATE orders SET status='done' WHERE id=? AND status='pending'", (oid,)).rowcount:
         o = D.q("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
         await notify(o["uid"], "done", o); await post_channel(o["id"])
@@ -534,7 +533,6 @@ async def text_in(m: Message):
 async def order_decide(c: CallbackQuery):
     if c.from_user.id != C.ADMIN_ID: return await c.answer()
     oid = int(c.data[2:]); okay = c.data.startswith("od"); wait = c.data.startswith("ow"); done = False
-    if (TN.current().id, oid) in INFLIGHT: return await c.answer(BUSY_MSG, show_alert=True)
     if wait:   # keyinga qoldirish: pul qaytadi, mijozga "5 daqiqadan so'ng qayta buyurtma qiling"
         o = D.cancel_order(oid)
         if o: done = True; await tell(o["uid"], "ordwait", no=oid, amt=f"{o['price']:.2f}")
@@ -558,7 +556,6 @@ async def pending_cmd(m: Message):
     pr = D.q("SELECT COUNT(*) c FROM orders WHERE status='processing'").fetchone()["c"]
     await m.answer(f"⏳ Kutilayotgan buyurtmalar: {len(rows)}\n🤖 Avto jarayonda: {pr}\n⏳ Kutilayotgan to'lovlar: {n} (ularning cheki o'z xabarida, tugmalari bilan)")
     for o in rows:
-        if (TN.current().id, o["id"]) in INFLIGHT: continue
         prod = (o["title"] or "")[len(o["game"] or ""):].strip() or (o["item"] or "")
         await m.answer(order_caption(o["id"], o["game"] or "", prod, o["pid"], o["price"], o["uid"], o["uname"] or "—", "—", to_local(o["ts"]), o["nick"] or ""), parse_mode="HTML", reply_markup=order_kb(o["id"]))
 
@@ -795,11 +792,6 @@ async def bk_worker():
             except Exception: logging.exception("bk_worker t%s", t.id)
         await asyncio.sleep(10)
 
-async def cloud_worker():
-    while True:
-        await asyncio.to_thread(D.cloud_sync)
-        await asyncio.sleep(30)
-
 @dp.message(Command("backup"))
 async def backup_cmd(m: Message):
     if m.from_user.id != C.ADMIN_ID: return
@@ -848,7 +840,7 @@ def _rl(store, k, lim):
     return len(store[k]) > lim
 
 # ---------- IKKI MARTA O'TISHDAN HIMOYA (ikki marta bosish, VPN/tarmoq takrori) ----------
-GUARD = ("/api/order", "/api/topup", "/api/receipt")
+GUARD = ("/api/order", "/api/topup", "/api/receipt", "/api/promo")
 BUSY = set(); IDEM = {}   # BUSY: hozir buyurtma/to'lov bajarilayotgan mijozlar; IDEM: (uid, yo'l, X-Rid) -> [vaqt, javob, status]
 async def guarded(req, handler):
     uid = req["u"]["id"]; now = time.time(); rid = req.headers.get("X-Rid", "")[:64]
@@ -1147,8 +1139,6 @@ def order_kb(oid, postpone=False):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 WALLET_LOW = float(os.getenv("WALLET_LOW", "50") or 50); WALLET_WARN = {}
 DXSTATE = {"on": True}; DX_RETRY = (5, 15); TASKS = set(); DX_WARNED = set()
-INFLIGHT = set()   # (mijoz ID, buyurtma): hozir Donatix'ga yuborilayotganlar, admin qo'lda yopa olmaydi
-BUSY_MSG = "⏳ Buyurtma Donatix'ga yuborilmoqda. Biroz kuting."
 TEMP_CODES = {"rate_limited", "not_available", "temporarily_unavailable", "supplier_unavailable"}
 @owner
 def dx_resolve(item_id, region):
@@ -1784,10 +1774,6 @@ async def dx_check_fields(gid, sku, fields):
         CHK[key] = (now, *res)
     return res
 async def dx_place(oid, price, sku, fields, qty=None):
-    key_ = (TN.current().id, oid); INFLIGHT.add(key_)
-    try: await _dx_place(oid, price, sku, fields, qty)
-    finally: INFLIGHT.discard(key_)
-async def _dx_place(oid, price, sku, fields, qty=None):
     try:
         prod = await DX.product(sku)
         if not prod: return await dx_manual(oid, "Donatix mahsuloti topilmadi")
@@ -2137,6 +2123,73 @@ async def admin_block(r):
     D.q("UPDATE users SET blocked=? WHERE id=?", (val, uid))
     return web.json_response({"ok": True, "blocked": bool(val)})
 
+# ---------- PROMOKODLAR ----------
+# Mijoz kodni yozadi -> balansga summa qo'shiladi. Admin panelda yaratiladi (kod, summa, necha kishi, necha kun).
+PROMO_RE = re.compile(r"^[A-Z0-9_-]{3,32}$")
+PROMO_FAILS = {}   # (mijoz id, uid) va ("ip", ip) -> xato urinishlar vaqti (1 soat ichida)
+def _pcode(v): return str(v or "").strip().upper()
+def _pf_locked(k, lim):
+    now = time.time(); v = [x for x in PROMO_FAILS.get(k, []) if now - x < 3600]
+    if v: PROMO_FAILS[k] = v
+    else: PROMO_FAILS.pop(k, None)
+    return len(v) >= lim
+def _pf_add(k):
+    if len(PROMO_FAILS) > 20000: PROMO_FAILS.clear()
+    PROMO_FAILS.setdefault(k, []).append(time.time())
+async def promo_api(r):
+    uid = r["u"]["id"]; tid = TN.current().id; ip = client_ip(r)
+    ku, ki = (tid, uid), ("ip", tid, ip)
+    try: d = await r.json(); code = _pcode(d.get("code"))
+    except Exception: return web.json_response({"ok": False, "error": "bad"})
+    if _pf_locked(ku, 5) or _pf_locked(ki, 25): return web.json_response({"ok": False, "error": "locked"}, status=429)   # 5 xato / soat (mijoz), 25 xato / soat (IP)
+    if not PROMO_RE.match(code):
+        _pf_add(ku); _pf_add(ki); return web.json_response({"ok": False, "error": "notfound"})
+    st, amt = D.promo_redeem(uid, code)
+    if st == "off": st = "notfound"   # o'chirilgan kod mavjudligini bildirmaymiz
+    if st == "notfound":
+        _pf_add(ku); _pf_add(ki); return web.json_response({"ok": False, "error": "notfound"})
+    if st != "ok": return web.json_response({"ok": False, "error": st})
+    bal = D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()["balance"]
+    return web.json_response({"ok": True, "amount": round(amt, 2), "balance": round(bal, 2)})
+def _pdate(ts): return time.strftime("%d.%m.%Y %H:%M", time.gmtime(float(ts) + C.TZ_HOURS * 3600)) if ts else ""
+def _promo_item(p):
+    return {"id": p["id"], "code": p["code"], "amount": p["amount"], "max": p["max_uses"], "used": p["used"], "active": bool(p["active"]),
+            "expired": bool(p["expires"] and time.time() > p["expires"]), "expires": _pdate(p["expires"])}
+async def adm_promos(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    return web.json_response({"ok": True, "items": [_promo_item(p) for p in D.promo_list()]})
+async def adm_promo_create(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: d = await r.json()
+    except Exception: return web.json_response({"ok": False, "msg": "Noto'g'ri so'rov"})
+    code = _pcode(d.get("code"))
+    if not code:
+        import secrets as _sec; code = "".join(_sec.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))   # 0/O, 1/I chalkashmasin
+    if not PROMO_RE.match(code): return web.json_response({"ok": False, "msg": "Kod: 3-32 belgi, faqat A-Z, 0-9, _ va -"})
+    try: amount = round(float(d.get("amount")), 2); mx = int(d.get("max")); days = int(d.get("days") or 0)
+    except (TypeError, ValueError): return web.json_response({"ok": False, "msg": "Summa va soni raqam bo'lishi kerak"})
+    if not (math.isfinite(amount) and 0.01 <= amount <= 100000): return web.json_response({"ok": False, "msg": "Summa 0.01 dan 100000 gacha bo'lsin"})
+    if not 1 <= mx <= 1000000: return web.json_response({"ok": False, "msg": "Necha kishi ishlata oladi: 1 dan 1 000 000 gacha"})
+    if not 0 <= days <= 3650: return web.json_response({"ok": False, "msg": "Muddat: 0 (cheksiz) dan 3650 kungacha"})
+    pid = D.promo_create(code, amount, mx, time.time() + days * 86400 if days else None)
+    if pid is None: return web.json_response({"ok": False, "msg": "Bunday kod allaqachon bor"})
+    return web.json_response({"ok": True, "id": pid, "code": code})
+async def adm_promo_toggle(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: d = await r.json(); pid = int(d.get("id"))
+    except Exception: return web.json_response({"ok": False})
+    return web.json_response({"ok": bool(D.promo_toggle(pid, bool(d.get("active"))))})
+async def adm_promo_delete(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: d = await r.json(); pid = int(d.get("id"))
+    except Exception: return web.json_response({"ok": False})
+    return web.json_response({"ok": bool(D.promo_delete(pid))})
+async def adm_promo_users(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: pid = int(r.query.get("id"))
+    except (TypeError, ValueError): return web.json_response({"ok": False})
+    return web.json_response({"ok": True, "items": [{"uid": x["uid"], "name": x["name"] or "", "username": x["username"] or "", "amount": x["amount"], "date": _pdate(x["ts"])} for x in D.promo_users(pid)]})
+
 # ---------- ADMIN PANEL: STATISTIKA ----------
 async def admin_stats(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
@@ -2453,7 +2506,7 @@ async def main():
     app.add_routes([web.get("/api/catalog", catalog), web.get("/api/me", me), web.get("/api/saved", saved_api), web.post("/api/saved/del", saved_del),
                     web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),
-                    web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block),
+                    web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.post("/api/promo", promo_api), web.get("/api/admin/promos", adm_promos), web.post("/api/admin/promo/create", adm_promo_create), web.post("/api/admin/promo/toggle", adm_promo_toggle), web.post("/api/admin/promo/delete", adm_promo_delete), web.get("/api/admin/promo/users", adm_promo_users), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block),
                     web.get("/api/admin/stats", admin_stats), web.post("/api/admin/export", admin_export),
                     web.get("/api/admin/alerts", admin_alerts), web.post("/api/admin/alerts/seen", admin_alert_seen),
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
@@ -2478,15 +2531,12 @@ async def main():
     _t = asyncio.create_task(dx_worker()); TASKS.add(_t)
     _b = asyncio.create_task(bk_worker()); TASKS.add(_b)
     _x = asyncio.create_task(xls_worker()); TASKS.add(_x)
-    _c = asyncio.create_task(cloud_worker()); TASKS.add(_c)
     _k = asyncio.create_task(keepalive()); TASKS.add(_k)
     import signal
     def _bye():
         async def fin():
             try: await asyncio.wait_for(backup_db(), 8)
             except Exception: logging.exception("yakuniy zaxira")
-            try: await asyncio.wait_for(asyncio.to_thread(D.cloud_sync), 15)
-            except Exception: logging.exception("yakuniy bulut zaxirasi")
             os._exit(0)
         asyncio.get_running_loop().create_task(fin())
     try: asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, _bye)
