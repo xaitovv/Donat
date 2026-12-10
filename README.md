@@ -80,8 +80,8 @@ Mini App mijozni `?tn=<ID>` havolasi va `X-Tenant` sarlavhasi bilan aniqlaydi; `
 
 ### 3–5-bosqich: katalog, narxlar, mijoz paneli
 - **Narx qavatlari:** sizning narxingiz = mijozga **ulgurji**. Mijoz sotuv narxini qo'yadi, lekin ulgurjidan past bo'lmaydi (server tekshiradi). Narx qo'ymasa: ulgurji + standart ustama (`/tnmargin`, boshlang'ich 10%).
-- **Buyurtma:** xaridor mijozning kartasiga to'laydi, balansi to'ladi; buyurtmada ulgurji summa mijozning ulgurji balansidan yechiladi, avto yetkazish sizning Donatix kalitingiz bilan. Bekor bo'lsa ikkala tomonga pul qaytadi. Mijoz faqat avto yetkaziladigan mahsulotlarni sota oladi.
+- **Buyurtma:** xaridor mijozning kartasiga to'laydi, balansi to'ladi. Xaridor buyurtma berganda DIAVEX SHOP'da **oddiy buyurtma** yoziladi (egasi: mijozning DIAVEX SHOP hisobi), ulgurji narx mijozning DIAVEX SHOP balansidan yechiladi, sizga odatdagi buyurtma xabari keladi va Donatix'ga shu yerdan ketadi. Bajarilsa/bekor bo'lsa natija mijoz botidagi xaridorga o'zi uzatiladi (bekor bo'lsa ikkala tomonga pul qaytadi). Mijoz balansini asosiy botda odatdagi «Hisobni to'ldirish» bilan to'ldiradi. Mijoz faqat avto yetkaziladigan mahsulotlarni sota oladi.
 - **Mijoz ulash:** asosiy bot Mini App → Sozlamalar → «🤖 O'z botingiz» (token, karta raqami, ulgurji balansni to'ldirish — platformadagi balansdan).
 - **Mijoz admin paneli:** faqat narx, karta/qo'llab-quvvatlash va ulgurji balans. Nom, yashirish, yangi mahsulot, Donatix kodi, rasm — yo'q.
-- **Sizning buyruqlaringiz** (faqat o'z botingizda): `/tn`, `/tnpause`, `/tnresume`, `/tnfund ID SUMMA`, `/tnmarkup ID FOIZ`, `/tnmargin FOIZ`.
+- **Sizning buyruqlaringiz** (faqat o'z botingizda): `/tn`, `/tnpause`, `/tnresume`, `/tnfund ID SUMMA` (mijoz egasining DIAVEX SHOP balansiga), `/tnmarkup ID FOIZ`, `/tnmargin FOIZ`.
 - Majburiy obuna, do'stlar aksiyasi (bepul mahsulot) va `/dx...` buyruqlari mijoz botlarida o'chirilgan.

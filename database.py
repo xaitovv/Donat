@@ -79,6 +79,9 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
                "ALTER TABLE orders ADD COLUMN dx_fields TEXT DEFAULT ''",
                "ALTER TABLE orders ADD COLUMN qty INTEGER DEFAULT 1",
            "ALTER TABLE orders ADD COLUMN wcost REAL DEFAULT 0",
+           "ALTER TABLE orders ADD COLUMN src_tid INTEGER DEFAULT 0",
+           "ALTER TABLE orders ADD COLUMN src_oid INTEGER DEFAULT 0",
+           "ALTER TABLE orders ADD COLUMN src_sync INTEGER DEFAULT 0",
                "CREATE TABLE IF NOT EXISTS dxcat(product_id TEXT PRIMARY KEY,game_id TEXT,region TEXT,region_title TEXT,name TEXT,tab TEXT,emoji TEXT,price_usd REAL,fields TEXT,kind TEXT,sort INTEGER,qmin INTEGER,qmax INTEGER,active INTEGER DEFAULT 1)",
                "CREATE TABLE IF NOT EXISTS dxgames(game_id TEXT PRIMARY KEY,cat TEXT,q TEXT)",
                "CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT)",
@@ -177,10 +180,6 @@ def cancel_order(oid):
         db.execute("UPDATE users SET balance=balance+?, spent=MAX(spent-?,0) WHERE id=?", (o["price"], o["price"], o["uid"]))
         if o["price"]: db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (o["uid"], "Refund", o["price"]))
         db.execute("COMMIT")
-        try:   # mijoz (tenant) buyurtmasi: yechilgan ulgurji summa ulgurji balansga qaytadi (bir buyurtma bir marta bekor bo'ladi)
-            wc = (o["wcost"] if "wcost" in o.keys() else 0) or 0
-            if wc and T.current().id: T.wallet_add(T.current().id, wc, "refund", str(oid))
-        except Exception: logging.exception("ulgurji qaytarish xatosi: buyurtma %s", oid)
         return o
 def approve_topup(tid, pct):
     """Faqat 'pending' bo'lsa — bitta to'lov ikki marta qabul qilinmaydi."""
@@ -508,3 +507,29 @@ def tn_price_apply(edits):
             db.execute("COMMIT")
         except Exception:
             db.execute("ROLLBACK"); raise
+
+def buy_wholesale(uid, title, pid, price, game, item, fields, qty, src_tid, src_oid):
+    """Mijoz (tenant) buyurtmasi platforma egasi bazasida oddiy xarid kabi yoziladi: mijozning DIAVEX SHOP balansidan yechiladi.
+    Javob: buyurtma raqami yoki None (mablag' yetmaydi). Navbat chegarasi va takror himoyasi yo'q: bitta mijozda ko'p xaridorlar bor."""
+    with _l:
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            if db.execute("UPDATE users SET balance=balance-?,spent=spent+? WHERE id=? AND balance>=?", (price, price, uid, price)).rowcount == 0:
+                db.execute("ROLLBACK"); return None
+            oid = db.execute("INSERT INTO orders(uid,title,pid,price,game,item,dx_fields,qty,src_tid,src_oid) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                             (uid, title, pid, price, game, item, fields, qty, src_tid, src_oid)).lastrowid
+            if price: db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, title, -price))
+            db.execute("COMMIT"); return oid
+        except BaseException:
+            try: db.execute("ROLLBACK")
+            except Exception: pass
+            raise
+def credit(uid, amount, title):
+    """Foydalanuvchi balansiga qo'shadi/ayiradi (atomik). Yangi balans yoki None (yetmaydi / foydalanuvchi yo'q)."""
+    with _l:
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute("UPDATE users SET balance=balance+? WHERE id=? AND balance+?>=0", (amount, uid, amount)).rowcount == 0:
+            db.execute("ROLLBACK"); return None
+        db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, title, amount))
+        nb = db.execute("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()[0]
+        db.execute("COMMIT"); return nb

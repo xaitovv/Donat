@@ -15,11 +15,16 @@ _deps = {}
 def init(rl, set_webhook, bot_of_owner):
     _deps.update(rl=rl, set_webhook=set_webhook, owner_bot=bot_of_owner)
 
+def _bal(uid):
+    """Mijozning platforma (DIAVEX SHOP) botidagi balansi: ulgurji xaridlar shundan yechiladi."""
+    r = D.conn(0).execute("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()
+    return round(r[0], 2) if r else 0.0
+
 def _forbid_tenant():
     return web.json_response({"error": "forbidden"}, status=403) if TN.current().id else None
 
 def _view(t):
-    return {"id": t.id, "bot": t.bot_username, "status": t.status, "wallet": round(TN.get(t.id).row["wallet"], 2),
+    return {"id": t.id, "bot": t.bot_username, "status": t.status, "wallet": _bal(t.owner_uid),
             "cfg": {k: t.cfg(k) for k in TN.CFG_KEYS}, "url": f"https://t.me/{t.bot_username}" if t.bot_username else ""}
 
 async def mine(r):
@@ -89,34 +94,14 @@ async def tn_get(r):
     row = TN.get(t.id).row
     try: plat = (await _deps["owner_bot"]().me()).username or ""
     except Exception: plat = ""
-    return web.json_response({"ok": True, "wallet": round(row["wallet"], 2), "cfg": {k: t.cfg(k) for k in TN.CFG_KEYS}, "plat_bot": plat,
-                              "log": [{"amount": x["amount"], "kind": x["kind"], "ref": x["ref"], "ts": x["ts"]} for x in TN.wallet_log(t.id, 20)]})
+    return web.json_response({"ok": True, "wallet": _bal(t.owner_uid), "cfg": {k: t.cfg(k) for k in TN.CFG_KEYS}, "plat_bot": plat,
+                              "log": []})
 async def tn_set(r):
     t = _tn_admin(r)
     if not t: return web.json_response({"error": "forbidden"}, status=403)
     kw, err = _clean_cfg(await r.json())
     if err: return web.json_response({"error": "bad", "msg": err})
     TN.set_cfg(t.id, **kw); return web.json_response({"ok": True})
-
-async def fund(r):
-    """Ulgurji balansni to'ldirish: mijozning platformadagi balansidan o'tkaziladi (atomik, ikki tomonlama yozuv)."""
-    if (x := _forbid_tenant()): return x
-    d = await r.json(); t = _own(r, d)
-    try: a = round(float(d.get("amount")), 2)
-    except Exception: a = 0
-    if not t or not (MIN_FUND <= a <= MAX_FUND): return web.json_response({"error": "bad"})
-    uid = r["u"]["id"]
-    with D._l:
-        ok = D.db.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?", (a, uid, a)).rowcount == 1
-        if ok: D.db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, f"Wholesale wallet #{t.id}", -a))
-    if not ok: return web.json_response({"error": "funds", "balance": round(D.user(uid)["balance"], 2)})   # qulfdan tashqarida (D.user ham qulf oladi)
-    try: nb = TN.wallet_add(t.id, a, "fund", str(uid))
-    except Exception:
-        nb = None; logging.exception("fund: wallet_add")
-    if nb is None:   # yozib bo'lmadi: pul qaytariladi
-        with D._l: D.db.execute("UPDATE users SET balance=balance+? WHERE id=?", (a, uid))
-        return web.json_response({"error": "server"}, status=500)
-    return web.json_response({"ok": True, "wallet": round(nb, 2), "my_balance": round(D.user(uid)["balance"], 2)})
 
 async def wallet_log(r):
     if (x := _forbid_tenant()): return x
@@ -128,12 +113,11 @@ async def disconnect(r):
     if (x := _forbid_tenant()): return x
     d = await r.json(); t = _own(r, d)
     if not t: return web.json_response({"error": "bad"})
-    if round(TN.get(t.id).row["wallet"], 2) > 0 and not d.get("confirm"): return web.json_response({"error": "wallet", "wallet": round(TN.get(t.id).row["wallet"], 2)})
     try: await t.bot.delete_webhook() if t.bot else None
     except Exception: logging.exception("disconnect: delete_webhook")
     TN.set_status(t.id, "paused"); return web.json_response({"ok": True})
 
 def routes():
     return [web.get("/api/platform/mine", mine), web.post("/api/platform/connect", connect), web.post("/api/platform/settings", settings),
-            web.post("/api/platform/fund", fund), web.get("/api/platform/wallet", wallet_log), web.post("/api/platform/disconnect", disconnect),
+            web.get("/api/platform/wallet", wallet_log), web.post("/api/platform/disconnect", disconnect),
             web.get("/api/admin/tn", tn_get), web.post("/api/admin/tn", tn_set)]

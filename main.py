@@ -590,9 +590,9 @@ async def tn_list(m: Message):
     if not _super(m): return
     with TN._ml: rows = TN._m.execute("SELECT * FROM tenants WHERE status!='deleted' ORDER BY id").fetchall()
     if not rows: return await m.answer("Mijozlar hali yo'q.")
-    txt = "\n".join(f"#{r['id']} @{r['bot_username']} · {r['status']} · 💰{r['wallet']:.2f} · ustama {r['markup'] if r['markup'] is not None else 0}% · egasi {r['owner_uid']}" for r in rows)
+    txt = "\n".join(f"#{r['id']} @{r['bot_username']} · {r['status']} · 💰{diavex_balance(r['owner_uid']):.2f} · ustama {r['markup'] if r['markup'] is not None else 0}% · egasi {r['owner_uid']}" for r in rows)
     await m.answer(f"<b>Mijozlar ({len(rows)})</b>\n{H.escape(txt)}\n\nStandart mijoz ustamasi (narx qo'ymaganlarga): <b>{TN.pcfg_get('tn_margin', '10')}%</b>\n"
-                   "/tnpause ID · /tnresume ID\n/tnfund ID SUMMA (manfiy ham mumkin)\n/tnmarkup ID FOIZ (ulgurji narxga qo'shimcha)\n/tnmargin FOIZ (standart sotuv ustamasi)", parse_mode="HTML")
+                   "/tnpause ID · /tnresume ID\n/tnfund ID SUMMA (mijoz egasining DIAVEX SHOP balansiga qo'shadi, manfiy ham mumkin)\n/tnmarkup ID FOIZ (ulgurji narxga qo'shimcha)\n/tnmargin FOIZ (standart sotuv ustamasi)", parse_mode="HTML")
 def _args(m, n):
     p = (m.text or "").split()[1:]
     try: return [float(x) for x in p[:n]] if len(p) >= n else None
@@ -618,8 +618,10 @@ async def tn_resume(m: Message):
 async def tn_fund(m: Message):
     a = _args(m, 2)
     if not _super(m) or not a: return
-    nb = TN.wallet_add(int(a[0]), round(a[1], 2), "admin", f"by {m.from_user.id}")
-    await m.answer("❌ Balans yetmaydi yoki mijoz yo'q." if nb is None else f"✅ #{int(a[0])} ulgurji balans: {nb:.2f}")
+    t = TN.get(int(a[0]))
+    if not t: return await m.answer("❌ Mijoz topilmadi.")
+    with TN.use(TN.OWNER): D.user(t.owner_uid, ""); nb = D.credit(t.owner_uid, round(a[1], 2), "Admin adjustment")
+    await m.answer("❌ Balans yetmaydi." if nb is None else f"✅ #{t.id} (egasi {t.owner_uid}) DIAVEX SHOP balansi: {nb:.2f}")
 @dp.message(Command("tnmarkup"))
 async def tn_markup(m: Message):
     a = _args(m, 2)
@@ -938,7 +940,7 @@ async def catalog(r):
 async def me(r):
     u = r["u"]; n = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=?", (u["id"],)).fetchone()["c"]
     b = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=? AND paid=1", (u["id"],)).fetchone()["c"]
-    return web.json_response({"balance": round(u["balance"], 2), "spent": round(u["spent"], 2), "lang": u["lang"], "ref": u["ref"], "refs": n, "reward": reward_info(u["id"]), "buyers": b, "bonus": round(u["bonus"], 2), "rating": rstats(), "admin": u["id"] == C.ADMIN_ID, "tenant": TN.current().id, "wallet": (round(TN.get(TN.current().id).row["wallet"], 2) if (TN.current().id and u["id"] == C.ADMIN_ID) else None),
+    return web.json_response({"balance": round(u["balance"], 2), "spent": round(u["spent"], 2), "lang": u["lang"], "ref": u["ref"], "refs": n, "reward": reward_info(u["id"]), "buyers": b, "bonus": round(u["bonus"], 2), "rating": rstats(), "admin": u["id"] == C.ADMIN_ID, "tenant": TN.current().id, "wallet": (diavex_balance(u["id"]) if (TN.current().id and u["id"] == C.ADMIN_ID) else None),
                               "sup_unread": D.tk_unread_admin() if u["id"] == C.ADMIN_ID else D.tk_unread_user(u["id"]),
                               "web": bool(r.get("web")), "name": u["name"] or "", "email": WA.email_of(u["id"]) if r.get("web") else ""})
 def reward_item(fg):
@@ -1240,12 +1242,12 @@ async def ch_test(m: Message):
 async def dx_done(oid):
     if D.order_finish(oid):
         o = D.q("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
-        await notify(o["uid"], "done", o); await post_channel(o["id"])
+        if not o["src_tid"]: await notify(o["uid"], "done", o); await post_channel(o["id"])   # mijoz buyurtmasi: kartani xaridor oladi, kanalga chiqmaydi
         await admin_say(f"✅ Buyurtma #{oid} Donatix orqali avto bajarildi.")
 async def dx_fail(oid, why):
     o = D.cancel_order(oid)   # pul mijozga qaytadi
     if o:
-        await tell(o["uid"], "ordrej", no=oid, amt=f"{o['price']:.2f}")
+        if not o["src_tid"]: await tell(o["uid"], "ordrej", no=oid, amt=f"{o['price']:.2f}")
         await admin_say(f"❌ Buyurtma #{oid} bajarilmadi: {H.escape(str(why))}\n💰 Pul mijozga qaytarildi.")
 @owner
 def cfg_rate():
@@ -1831,8 +1833,40 @@ async def dx_worker():
                         last_bal = time.time(); b = await DX.balance()
                         if b is not None and b < C.DX_MIN_BALANCE and time.time() - warned > 6 * 3600:
                             warned = time.time(); await admin_say(f"⚠ Donatix balansi kam: ${b:.2f}. To'ldiring, aks holda buyurtmalar qo'lda keladi.")
+            async with TN.use(TN.OWNER): await mirror_sync()
         except Exception: logging.exception("dx_worker")
         await asyncio.sleep(8)
+def diavex_balance(uid):
+    """Mijozning platforma (DIAVEX SHOP) botidagi balansi."""
+    try:
+        with TN.use(TN.OWNER): r = D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()
+        return round(r[0], 2) if r else 0.0
+    except Exception: return 0.0
+async def wholesale_place(t, oid, gname, product, pid, wc, fj, qty, iname, nick, fields, sku, stars):
+    """Mijoz buyurtmasi platforma egasida oddiy buyurtma bo'lib yoziladi, egasiga odatdagi xabar boradi va Donatix'ga yuboriladi. None = balans yetmadi."""
+    async with TN.use(TN.OWNER):
+        D.user(t.owner_uid, "")
+        woid = D.buy_wholesale(t.owner_uid, f"{gname} {product} 🏪@{t.bot_username}", pid, wc, gname, iname, fj, qty, t.id, oid)
+        if not woid: return None
+        if nick: D.q("UPDATE orders SET nick=? WHERE id=?", (nick, woid))
+        try:
+            cap = order_caption(woid, gname, product, pid, wc, t.owner_uid, f"🏪 @{t.bot_username} (mijoz #{t.id})", "—", now_s(), nick)
+            await bot.send_message(C.ADMIN_ID, cap + "\n\n🤖 <i>Donatix orqali avto yuborilmoqda...</i>", parse_mode="HTML")
+        except Exception: logging.exception("wholesale_place: egaga xabar yuborilmadi")
+        tk = asyncio.create_task(dx_place(woid, wc, sku, fields, qty if stars else None)); TASKS.add(tk); tk.add_done_callback(TASKS.discard)   # OWNER kontekstida ishlaydi
+        return woid
+async def mirror_sync():
+    """Platforma egasidagi buyurtma tugagach (bajarildi/bekor), natijani mijoz botidagi xaridor buyurtmasiga uzatadi. Qayta ishga tushganda ham yo'qolmaydi."""
+    rows = D.q("SELECT id, src_tid, src_oid, status FROM orders WHERE src_tid>0 AND src_sync=0 AND status IN ('done','cancelled') ORDER BY id LIMIT 30").fetchall()
+    for r in rows:
+        t = TN.get(r["src_tid"])
+        try:
+            if t is not None:
+                async with TN.use(t):
+                    if r["status"] == "done": await dx_done(r["src_oid"])
+                    else: await dx_fail(r["src_oid"], "yetkazib berish bekor qilindi")
+            D.q("UPDATE orders SET src_sync=1 WHERE id=?", (r["id"],))
+        except Exception: logging.exception("mirror_sync buyurtma %s", r["id"])
 async def order(r):
     d = await r.json(); uid = r["u"]["id"]; tg = r["tg"]
     gid = str(d.get("game") or ""); iid = str(d.get("item") or "")
@@ -1909,16 +1943,18 @@ async def order(r):
     if oid == -3: return web.json_response({"error": "noreward"})   # sovg'a yo'q yoki allaqachon olingan
     if oid == -2: return web.json_response({"error": "busy"})   # takroriy so'rov: birinchisi allaqachon o'tgan
     if not oid: return web.json_response({"error": "funds", "need": price, "balance": round(D.user(uid)["balance"], 2)})
-    if wc:
-        nb = TN.wallet_add(TN.current().id, -wc, "order", str(oid))
-        if nb is None:   # ulgurji balans yetmadi: mijozning puli qaytariladi, buyurtma bekor
+    if wc:   # mijoz botida: buyurtma DIAVEX SHOP'dan oddiy xarid kabi qilinadi (mijozning DIAVEX SHOP balansidan yechiladi, Donatix'ga shu yerdan ketadi)
+        wo = await wholesale_place(TN.current(), oid, gname, product, pid, wc, fj, qty, iname, nick, fields, sku, stars)
+        if wo is None:   # DIAVEX SHOP'dagi balans yetmadi: xaridorning puli qaytariladi
             D.cancel_order(oid)
-            asyncio.create_task(admin_say(f"⚠️ <b>Ulgurji balans yetarli emas</b>: buyurtma #{oid} bekor qilindi, mijozning puli qaytarildi.\nBalansni to'ldiring: Admin panel → Ulgurji balans."))
+            bal = diavex_balance(TN.current().owner_uid)
+            asyncio.create_task(admin_say(f"⚠️ <b>DIAVEX SHOP balansingizda mablag' yetarli emas</b> ({bal:.2f} somoni, kerak {wc:.2f}). Buyurtma #{oid} bekor qilindi, xaridorning puli qaytarildi.\nBalansni asosiy botda «Hisobni to'ldirish» orqali to'ldiring."))
             return web.json_response({"error": "closed"})
         D.q("UPDATE orders SET wcost=? WHERE id=?", (wc, oid))
+        nb = diavex_balance(TN.current().owner_uid)
         if nb < WALLET_LOW and time.time() - WALLET_WARN.get(TN.current().id, 0) > 6 * 3600:
             WALLET_WARN[TN.current().id] = time.time()
-            asyncio.create_task(admin_say(f"⚠️ Ulgurji balansingiz kam: <b>{nb:.2f}</b> somoni. Tugasa, mijozlar buyurtma bera olmaydi."))
+            asyncio.create_task(admin_say(f"⚠️ DIAVEX SHOP balansingiz kam: <b>{nb:.2f}</b> somoni. Tugasa, xaridorlar buyurtma bera olmaydi."))
     if nick: D.q("UPDATE orders SET nick=? WHERE id=?", (nick, oid))
     full = f"{tg.get('first_name', '')} {tg.get('last_name', '')}".strip() or "—"
     un = f"@{tg['username']}" if tg.get("username") else "—"
@@ -1933,7 +1969,7 @@ async def order(r):
     except Exception: logging.exception("save_id failed")
     await notify(uid, "acc", D.q("SELECT * FROM orders WHERE id=?", (oid,)).fetchone())
     asyncio.create_task(check_sus_order(uid, price))
-    if sku:
+    if sku and not wc:   # mijoz buyurtmasi Donatix'ga DIAVEX SHOP buyurtmasi orqali ketadi (wholesale_place)
         t = asyncio.create_task(dx_place(oid, price, sku, fields, qty if stars else None)); TASKS.add(t); t.add_done_callback(TASKS.discard)
     return web.json_response({"ok": True, "balance": round(D.user(uid)["balance"], 2), "price": price, "game": gname, "item": iname, "nick": nick, "reward": rw})
 
