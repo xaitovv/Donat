@@ -9,6 +9,7 @@ database.py (db, q), config.py (BOT_TOKEN, ADMIN_ID, PAY...) va main.py (bot) sh
 Platforma ma'lumotlari (mijozlar ro'yxati, ulgurji balans, yozuvlar) alohida master.db da turadi.
 """
 import base64, contextvars, hashlib, json, os, secrets, sqlite3, threading, time
+import cloud
 
 CUR = contextvars.ContextVar("tenant", default=None)
 _ml = threading.Lock()
@@ -17,6 +18,7 @@ if DATA_DIR: os.makedirs(DATA_DIR, exist_ok=True)
 MASTER_PATH = os.getenv("MASTER_DB", os.path.join(DATA_DIR, "master.db"))
 TENANT_DIR = os.getenv("TENANT_DIR", os.path.join(DATA_DIR, "tenants"))
 
+cloud.restore(MASTER_PATH)
 _m = sqlite3.connect(MASTER_PATH, check_same_thread=False, isolation_level=None)
 _m.row_factory = sqlite3.Row
 for _p in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL", "PRAGMA busy_timeout=5000"):

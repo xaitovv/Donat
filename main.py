@@ -357,6 +357,7 @@ async def notify(uid, kind, o, nick=""):
 async def done(c: CallbackQuery):
     if c.from_user.id != C.ADMIN_ID: return await c.answer()
     oid = int(c.data[4:])
+    if (TN.current().id, oid) in INFLIGHT: return await c.answer(BUSY_MSG, show_alert=True)
     if D.q("UPDATE orders SET status='done' WHERE id=? AND status='pending'", (oid,)).rowcount:
         o = D.q("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
         await notify(o["uid"], "done", o); await post_channel(o["id"])
@@ -533,6 +534,7 @@ async def text_in(m: Message):
 async def order_decide(c: CallbackQuery):
     if c.from_user.id != C.ADMIN_ID: return await c.answer()
     oid = int(c.data[2:]); okay = c.data.startswith("od"); wait = c.data.startswith("ow"); done = False
+    if (TN.current().id, oid) in INFLIGHT: return await c.answer(BUSY_MSG, show_alert=True)
     if wait:   # keyinga qoldirish: pul qaytadi, mijozga "5 daqiqadan so'ng qayta buyurtma qiling"
         o = D.cancel_order(oid)
         if o: done = True; await tell(o["uid"], "ordwait", no=oid, amt=f"{o['price']:.2f}")
@@ -556,6 +558,7 @@ async def pending_cmd(m: Message):
     pr = D.q("SELECT COUNT(*) c FROM orders WHERE status='processing'").fetchone()["c"]
     await m.answer(f"⏳ Kutilayotgan buyurtmalar: {len(rows)}\n🤖 Avto jarayonda: {pr}\n⏳ Kutilayotgan to'lovlar: {n} (ularning cheki o'z xabarida, tugmalari bilan)")
     for o in rows:
+        if (TN.current().id, o["id"]) in INFLIGHT: continue
         prod = (o["title"] or "")[len(o["game"] or ""):].strip() or (o["item"] or "")
         await m.answer(order_caption(o["id"], o["game"] or "", prod, o["pid"], o["price"], o["uid"], o["uname"] or "—", "—", to_local(o["ts"]), o["nick"] or ""), parse_mode="HTML", reply_markup=order_kb(o["id"]))
 
@@ -791,6 +794,11 @@ async def bk_worker():
                 async with TN.use(t): await backup_db()
             except Exception: logging.exception("bk_worker t%s", t.id)
         await asyncio.sleep(10)
+
+async def cloud_worker():
+    while True:
+        await asyncio.to_thread(D.cloud_sync)
+        await asyncio.sleep(30)
 
 @dp.message(Command("backup"))
 async def backup_cmd(m: Message):
@@ -1139,6 +1147,8 @@ def order_kb(oid, postpone=False):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 WALLET_LOW = float(os.getenv("WALLET_LOW", "50") or 50); WALLET_WARN = {}
 DXSTATE = {"on": True}; DX_RETRY = (5, 15); TASKS = set(); DX_WARNED = set()
+INFLIGHT = set()   # (mijoz ID, buyurtma): hozir Donatix'ga yuborilayotganlar, admin qo'lda yopa olmaydi
+BUSY_MSG = "⏳ Buyurtma Donatix'ga yuborilmoqda. Biroz kuting."
 TEMP_CODES = {"rate_limited", "not_available", "temporarily_unavailable", "supplier_unavailable"}
 @owner
 def dx_resolve(item_id, region):
@@ -1774,6 +1784,10 @@ async def dx_check_fields(gid, sku, fields):
         CHK[key] = (now, *res)
     return res
 async def dx_place(oid, price, sku, fields, qty=None):
+    key_ = (TN.current().id, oid); INFLIGHT.add(key_)
+    try: await _dx_place(oid, price, sku, fields, qty)
+    finally: INFLIGHT.discard(key_)
+async def _dx_place(oid, price, sku, fields, qty=None):
     try:
         prod = await DX.product(sku)
         if not prod: return await dx_manual(oid, "Donatix mahsuloti topilmadi")
@@ -2464,12 +2478,15 @@ async def main():
     _t = asyncio.create_task(dx_worker()); TASKS.add(_t)
     _b = asyncio.create_task(bk_worker()); TASKS.add(_b)
     _x = asyncio.create_task(xls_worker()); TASKS.add(_x)
+    _c = asyncio.create_task(cloud_worker()); TASKS.add(_c)
     _k = asyncio.create_task(keepalive()); TASKS.add(_k)
     import signal
     def _bye():
         async def fin():
             try: await asyncio.wait_for(backup_db(), 8)
             except Exception: logging.exception("yakuniy zaxira")
+            try: await asyncio.wait_for(asyncio.to_thread(D.cloud_sync), 15)
+            except Exception: logging.exception("yakuniy bulut zaxirasi")
             os._exit(0)
         asyncio.get_running_loop().create_task(fin())
     try: asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, _bye)

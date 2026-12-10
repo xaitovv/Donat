@@ -1,5 +1,5 @@
 import sqlite3, secrets, threading, hashlib, time, os
-import logging, persist, tenant as T
+import logging, persist, cloud, tenant as T
 _l = threading.Lock()
 _cl = threading.Lock()   # ulanish ochish uchun alohida qulf (q() ichidan chaqirilganda _l bilan to'qnashmasligi uchun)
 _INIT_HOOKS = []
@@ -112,6 +112,7 @@ def conn(tid=None):
         c = _CONNS.get(tid)
         if c is not None: return c
         path = _path(tid)
+        cloud.restore(path)
         with T.use(T.get(tid) or T.OWNER):   # yangi deploydan keyin zaxiradan tiklaydi (mijozning o'z boti va admin chati orqali)
             logging.warning("baza t%s: %s", tid, persist.restore(path))
         c = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
@@ -137,7 +138,7 @@ MAX_TOPUPS = 1   # javob berilmagan balans to'ldirish so'rovlari chegarasi
 MAX_ORDERS = 3   # javob berilmagan buyurtmalar chegarasi
 def _pending(uid, kind):
     """kind='topup' yoki 'order': mijozda javob berilmagan so'rovlar soni. Eski to'lovlar 12 soatdan keyin o'zi yopiladi."""
-    db.execute("UPDATE topups SET status='expired' WHERE status='pending' AND ts < datetime('now','-12 hours')")
+    db.execute("UPDATE topups SET status='expired' WHERE status='pending' AND ts < datetime('now','-12 hours') AND id NOT IN (SELECT tid FROM rhash)")   # cheki yuborilgan to'lov admin qarorigacha yopilmaydi
     if kind == "topup": return db.execute("SELECT COUNT(*) FROM topups WHERE uid=? AND status='pending'", (uid,)).fetchone()[0]
     return db.execute("SELECT COUNT(*) FROM orders WHERE uid=? AND status IN ('pending','processing')", (uid,)).fetchone()[0]
 def has_pending(uid, kind="topup"):
@@ -247,6 +248,13 @@ def snapshot(path):
         dst = sqlite3.connect(path)
         try: db.backup(dst)
         finally: dst.close()
+
+def cloud_sync():
+    """master.db va barcha ochilgan bazalarni bulutga yuklaydi (o'zgarganlarini)."""
+    items = [(os.path.basename(T.MASTER_PATH), T._m, T._ml)] + [(os.path.basename(_path(i)), c, _l) for i, c in list(_CONNS.items())]
+    for name, c, lock in items:
+        try: cloud.push(name, c, lock)
+        except Exception: logging.exception("cloud push %s", name)
 
 def set_get(k, default=None):
     r = q("SELECT v FROM settings WHERE k=?", (k,)).fetchone()

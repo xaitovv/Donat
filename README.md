@@ -31,10 +31,8 @@ Render -> Environment: REQUIRED_CHANNELS = @kanal1,@kanal2
 Yopiq kanal: -1001234567890|https://t.me/+InviteKod|Kanal nomi  (vergul bilan ajrating)
 Bot HAR BIR kanalda admin bo'lishi shart. Oqim: /start -> til -> obuna -> «Tekshirish» -> menyu. Obunasiz Mini App ham ochilmaydi (API 403).
 
-## Admin panel qulfi (PIN / Face ID / Touch ID)
-Sozlash shart emas — birinchi marta admin panelga kirganda ilovaning o'zi PIN o'rnatishni so'raydi (4-8 raqam).
-Telefon Face ID/Touch ID'ni qo'llab-quvvatlasa, shu PIN unga bog'lanadi va keyingi safar biometrika bilan ochish mumkin.
-5 marta noto'g'ri PIN -> 5 daqiqaga qulflanadi. PIN'ni unutsangiz yoki qurilma almashsangiz, botga yuboring: /setpin 123456
+## Admin panel qulfi (PIN / Face ID)
+Hali ulanmagan: bazada funksiyalar bor, lekin server va ilova ulardan foydalanmaydi.
 
 ## Excel eksport va statistika
 Admin panel -> Statistika: bugungi/haftalik/oylik daromad, kutilayotgan buyurtma-to'lovlar, eng ko'p sotilgan o'yinlar, Excel yuklab olish tugmalari.
@@ -85,3 +83,13 @@ Mini App mijozni `?tn=<ID>` havolasi va `X-Tenant` sarlavhasi bilan aniqlaydi; `
 - **Mijoz admin paneli:** faqat narx, karta/qo'llab-quvvatlash va ulgurji balans. Nom, yashirish, yangi mahsulot, Donatix kodi, rasm — yo'q.
 - **Sizning buyruqlaringiz** (faqat o'z botingizda): `/tn`, `/tnpause`, `/tnresume`, `/tnfund ID SUMMA` (mijoz egasining DIAVEX SHOP balansiga), `/tnmarkup ID FOIZ`, `/tnmargin FOIZ`.
 - Majburiy obuna, do'stlar aksiyasi (bepul mahsulot) va `/dx...` buyruqlari mijoz botlarida o'chirilgan.
+
+
+## Bepul bulut zaxirasi (Supabase Storage)
+1. supabase.com da loyiha oching, Storage -> New bucket: `backup` (Public EMAS).
+2. Render Environment: `SUPABASE_URL` (Project URL), `SUPABASE_KEY` (secret yoki service_role kalit, GitHub'ga yozmang).
+3. Deploy. Baza o'zgarsa 30 soniya ichida yuklanadi, yangi serverda o'zi tiklanadi.
+Eslatma: deploy paytidagi buyurtmalar yo'qolishi mumkin, shuning uchun faol buyurtma yo'q paytda deploy qiling.
+
+## Google Drive zaxirasi
+gdrive.gs faylidagi ko'rsatmaga qarang. Render: `GDRIVE_URL`, `GDRIVE_KEY`.
