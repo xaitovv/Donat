@@ -13,7 +13,7 @@ from aiogram import Bot, Dispatcher, F, BaseMiddleware
 from aiogram.filters import Command, CommandStart, CommandObject
 from aiogram.types import (Update, Message, CallbackQuery, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove,
                            InlineKeyboardButton, WebAppInfo, BufferedInputFile, FSInputFile, InputMediaDocument)
-import config as C, database as D, donatix as DX, persist
+import config as C, database as D, donatix as DX, persist, gdrive as GD
 import tenant as TN
 import webauth as WA, platform_api as PL
 try: from aiogram.exceptions import TelegramRetryAfter
@@ -784,18 +784,44 @@ async def backup_db(force=False):
         except Exception: logging.exception("backup: qadab bo'lmadi")
         sent = msg.message_id
     bk.update(changes=ch, t=time.time(), mid=sent); return True
+GD_ERR = {"t": 0.0}
+async def gd_backup(force=False):
+    """Google Drive zaxirasi (sozlangan bo'lsa): baza o'zgargan bo'lsa, kamida 60 soniyada bir marta. Qaytaradi: None (kerak emas) | 'ok' | xato matni."""
+    if not GD.enabled(): return None
+    bk = BK.setdefault(TN.current().id, {"changes": -1, "t": 0.0, "mid": None})
+    ch = D.db.total_changes
+    if not force and (ch == bk.get("gch") or time.time() - bk.get("gt", 0.0) < 60 or bk.get("blocked")): return None
+    st = str(persist.STATUSES.get(TN.current().id, ""))
+    if not force and D.q("SELECT COUNT(*) c FROM users").fetchone()["c"] <= 1 and "TIKLANDI" not in st and "bor" not in st:
+        return None   # baza bo'sh: Drive'dagi eski zaxira ustidan yozib yubormaymiz
+    path = f"/tmp/diavex-gd-t{TN.current().id}.db"; D.snapshot(path)
+    try: os.chmod(path, 0o600)
+    except Exception: pass
+    try:
+        await asyncio.to_thread(GD.upload, f"diavex-backup-t{TN.current().id}.db", path)
+        bk.update(gch=ch, gt=time.time()); return "ok"
+    except Exception as e:
+        bk["gt"] = time.time()
+        logging.warning("gdrive zaxira xatosi: %r", e)
+        if time.time() - GD_ERR["t"] > 21600 and TN.current().id == 0:   # 6 soatda bir marta ogohlantiradi
+            GD_ERR["t"] = time.time()
+            try: await bot.send_message(C.ADMIN_ID, f"⚠️ Google Drive zaxirasi ishlamadi: {H.escape(repr(e))[:300]}\nTelegram zaxirasi ishlashda davom etadi. Agar xato 'invalid_grant' bo'lsa, GDRIVE_REFRESH_TOKEN ni yangidan oling.")
+            except Exception: pass
+        return repr(e)
 async def bk_worker():
     while True:
         for t in TN.active():
             try:
-                async with TN.use(t): await backup_db()
+                async with TN.use(t): await backup_db(); await gd_backup()
             except Exception: logging.exception("bk_worker t%s", t.id)
         await asyncio.sleep(10)
 
 @dp.message(Command("backup"))
 async def backup_cmd(m: Message):
     if m.from_user.id != C.ADMIN_ID: return
-    try: await backup_db(force=True); await m.answer("✅ Zaxira yangilandi (qadalgan xabarga qarang).")
+    try:
+        await backup_db(force=True); g = await gd_backup(force=True)
+        await m.answer("✅ Zaxira yangilandi (qadalgan xabarga qarang)." + ("" if g is None else (" Google Drive ✅" if g == "ok" else f" Google Drive ❌ {H.escape(g)[:200]}")))
     except Exception as e: await m.answer(f"❌ Zaxira xatosi: {H.escape(repr(e))[:300]}")
 
 class SuperOnlyMW(BaseMiddleware):
