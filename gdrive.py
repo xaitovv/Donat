@@ -1,7 +1,7 @@
 """Google Drive zaxirasi (qo'shimcha, Telegram zaxirasi bilan birga ishlaydi). Yangi kutubxona kerak emas.
 Render -> Environment: GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN.
 Scope: drive.file (faqat shu ilova yaratgan fayllarni ko'radi, Drive'ingizdagi boshqa fayllarga tegmaydi)."""
-import json, os, time, uuid, urllib.request, urllib.parse
+import json, os, time, uuid, urllib.error, urllib.request, urllib.parse
 
 CID = os.getenv("GDRIVE_CLIENT_ID", "").strip()
 SEC = os.getenv("GDRIVE_CLIENT_SECRET", "").strip()
@@ -12,7 +12,10 @@ _tok = {"v": "", "exp": 0.0}
 def _token():
     if _tok["v"] and time.time() < _tok["exp"] - 60: return _tok["v"]
     data = urllib.parse.urlencode({"client_id": CID, "client_secret": SEC, "refresh_token": RT, "grant_type": "refresh_token"}).encode()
-    with urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token", data=data), timeout=20) as r: j = json.loads(r.read().decode())
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token", data=data), timeout=20) as r: j = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("token olinmadi: " + e.read().decode("utf-8", "ignore")[:300].replace("\n", " "))
     _tok.update(v=j["access_token"], exp=time.time() + int(j.get("expires_in", 3000)))
     return _tok["v"]
 def _req(url, method="GET", data=None, headers=None, timeout=60):

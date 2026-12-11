@@ -805,7 +805,7 @@ async def gd_backup(force=False):
         logging.warning("gdrive zaxira xatosi: %r", e)
         if time.time() - GD_ERR["t"] > 21600 and TN.current().id == 0:   # 6 soatda bir marta ogohlantiradi
             GD_ERR["t"] = time.time()
-            try: await bot.send_message(C.ADMIN_ID, f"⚠️ Google Drive zaxirasi ishlamadi: {H.escape(repr(e))[:300]}\nTelegram zaxirasi ishlashda davom etadi. Agar xato 'invalid_grant' bo'lsa, GDRIVE_REFRESH_TOKEN ni yangidan oling.")
+            try: await bot.send_message(C.ADMIN_ID, f"⚠️ Google Drive zaxirasi ishlamadi: {e}"[:400] + "\nTelegram zaxirasi ishlashda davom etadi. Agar xato 'invalid_grant' bo'lsa, GDRIVE_REFRESH_TOKEN ni yangidan oling.")
             except Exception: pass
         return repr(e)
 async def bk_worker():
@@ -821,7 +821,7 @@ async def backup_cmd(m: Message):
     if m.from_user.id != C.ADMIN_ID: return
     try:
         await backup_db(force=True); g = await gd_backup(force=True)
-        await m.answer("✅ Zaxira yangilandi (qadalgan xabarga qarang)." + ("" if g is None else (" Google Drive ✅" if g == "ok" else f" Google Drive ❌ {H.escape(g)[:200]}")))
+        await m.answer("✅ Zaxira yangilandi (qadalgan xabarga qarang)." + ("" if g is None else (" Google Drive ✅" if g == "ok" else f" Google Drive ❌ {g[:300]}")))
     except Exception as e: await m.answer(f"❌ Zaxira xatosi: {H.escape(repr(e))[:300]}")
 
 class SuperOnlyMW(BaseMiddleware):
