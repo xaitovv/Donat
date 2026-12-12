@@ -51,6 +51,7 @@ function render(){
   if(S.locked)return;
   const v=S.view,m={menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=m[v]();
+  const hc=document.body.classList.contains("light")?"#f5f7fb":"#07070d";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   $("#nav").style.display=v=="res"?"none":"";
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${v==k||(k=="menu"&&sub)||(k=="friends"&&v=="top")||(k=="set"&&(v=="plat"||v=="adm"||v=="admg"||v=="adu"||v=="adus"||v=="ads"||v=="ada"||v=="adb"||v=="adp"))?"on":""}" onclick="go('${k}')">${I(i)}<span>${t(n)}</span></a>`).join("");
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
@@ -71,10 +72,10 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
   const body=S.tab=="acc"?(accs||`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`):`<div class="grid3">${games}</div>`;
-  return `<div class="tbar"><button class="tb flat" onclick="go('set')" aria-label="${t("settings")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
-  <button class="tb flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
-  <button class="tb" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
-  <button class="tb" onclick="go('sup')" aria-label="${t("support")}">${sbd(u.sup_unread)}${hi('<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H6a2 2 0 0 1-2-2zM20 14h-3v5h1a2 2 0 0 0 2-2zM17 19c0 1.500-2 2-5 2"/>')}</button></div>
+  return `<div class="tbar"><button class="hbtn flat" onclick="go('set')" aria-label="${t("settings")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
+  <button class="hbtn flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
+  <button class="hbtn" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
+  <button class="hbtn" onclick="go('sup')" aria-label="${t("support")}">${sbd(u.sup_unread)}${hi('<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H6a2 2 0 0 1-2-2zM20 14h-3v5h1a2 2 0 0 0 2-2zM17 19c0 1.500-2 2-5 2"/>')}</button></div>
   <div class="wrow"><div class="wcard${S.balLoad?" loading":""}"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
   <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button>
   <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
@@ -467,7 +468,7 @@ function friends(){const l=`https://t.me/${S.cat.bot}?start=${S.u.ref}`,c=(a,b)=
   return `<div class="hero"><small>+ ${t("bonus")}</small><h1>${t("invite")}</h1><p>${t("invsub")}</p></div>
   <div class="row3" style="margin-bottom:14px">${c(S.u.refs,t("invited"))}${c(S.u.buyers||0,t("buyers"))}${c(fmt(S.u.bonus),t("bonus"))}</div>
   ${rewardCard()}<div class="row3" style="grid-template-columns:1fr 1fr;margin-bottom:14px">${tl("trophy","#33290f","#facc15","top_donors","openTop('donors')")}${tl("wallet","#12302a","#22c993","top_topups","openTop('topups')")}</div>
-  <div class="card"><div class="lbl">${t("mylink")}</div><div class="card" style="background:var(--bg);color:var(--mut);word-break:break-all;padding:14px">${l}</div><div class="flex"><button class="btn" onclick="tg&&tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${l}'))">${t("send")}</button><button class="btn" style="background:var(--card2)" onclick="navigator.clipboard.writeText('${l}')">${t("copy")}</button></div></div>
+  <div class="card"><div class="lbl">${t("mylink")}</div><div class="card" style="background:var(--bg);color:var(--mut);word-break:break-all;padding:14px">${l}</div><div class="flex"><button class="btn" onclick="tg&&tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${l}'))">${t("send")}</button><button class="btn sec" style="background:var(--card2)" onclick="navigator.clipboard.writeText('${l}')">${t("copy")}</button></div></div>
   <div class="card"><b>${t("rule")}</b> <span style="float:right;background:var(--ok);color:#fff;padding:4px 12px;border-radius:20px">2%</span></div>`}
 
 const note=()=>modal(t("notif"),t("notif_body"),t("gotit"));
