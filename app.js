@@ -66,11 +66,11 @@ async function reloadBal(){if(S.balLoad)return;S.balLoad=true;render();
  const [r]=await Promise.all([api("/api/me"),new Promise(z=>setTimeout(z,900))]);
  S.balLoad=false;if(r&&!r.error){Object.assign(S.u,r);S.balAt=new Date()}else toast(t("err"));
  if(S.view=="menu")render()}
+function buyAcc(n){const x=S.cat.accounts[n];modal(esc(x.title),t("acc_ask"),t("support"),()=>{navigator.clipboard?.writeText(`${x.title} — ${x.price} TJS (${x.id})`);go("sup")})}
 function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
-  const gifts=(S.cat.gifts||[]).map(g=>`<div class="li"><div><b>${esc(g.name)}</b><br><small style="color:var(--mut)">${esc(g.sub)}</small></div>›</div>`).join("");
-  const ai=(S.cat.ai||[]).map(g=>`<div class="pk"><b>${esc(g.name)}</b><span>${esc(g.price)} c.</span></div>`).join("");
-  const body=S.tab=="games"?`<div class="grid3">${games}</div>`:S.tab=="gift"?`<div class="card">${gifts}</div>`:`<div class="grid3" style="grid-template-columns:1fr 1fr">${ai}</div>`;
+  const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
+  const body=S.tab=="acc"?(accs||`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`):`<div class="grid3">${games}</div>`;
   return `<div class="tbar"><button class="tb flat" onclick="go('set')" aria-label="${t("settings")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
   <button class="tb flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
   <button class="tb" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
@@ -82,7 +82,7 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   <button class="wadd" onclick="go('topup')">${I("wallet",30)}<span>${t("btn_topup")}</span></button></div>
   ${rwBanner()}
   <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av" style="background:#3a3320;border-radius:14px;font-size:26px">⭐</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> <span style="color:#facc15">★★★★★</span> <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
-  <div class="seg"><a class="${S.tab=="games"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="gift"?"on":""}" onclick="S.tab='gift';render()">Gift Code</a><a class="${S.tab=="ai"?"on":""}" onclick="S.tab='ai';render()">🤖 AI</a></div>${body}`}
+  <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render()">${t("accounts")}</a></div>${body}`}
 const gfields=g=>(g.fields&&g.fields.length)?g.fields:[{key:"player_id",label:""}];
 const flabel=f=>f.key=="player_id"?t("enterid"):f.key=="telegram_username"?"Telegram @username":(f.label||f.key);
 const gregs=g=>g.regions||[];
