@@ -62,8 +62,9 @@ const hi=(p,w=24)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="no
 S.hideBal=!!localStorage.getItem("hidebal");
 const balTime=()=>{const d=S.balAt;if(!d)return"";const p=n=>String(n).padStart(2,"0");return `${p(d.getDate())}.${p(d.getMonth()+1)}.${p(d.getFullYear()%100)} - ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
 function toggleBal(){S.hideBal=!S.hideBal;S.hideBal?localStorage.setItem("hidebal","1"):localStorage.removeItem("hidebal");render()}
-async function reloadBal(){const b=$("#wref");if(!b||b.disabled)return;b.disabled=true;b.classList.add("spin");
- const r=await api("/api/me");if(r&&!r.error){Object.assign(S.u,r);S.balAt=new Date()}else toast(t("err"));
+async function reloadBal(){if(S.balLoad)return;S.balLoad=true;render();
+ const [r]=await Promise.all([api("/api/me"),new Promise(z=>setTimeout(z,900))]);
+ S.balLoad=false;if(r&&!r.error){Object.assign(S.u,r);S.balAt=new Date()}else toast(t("err"));
  if(S.view=="menu")render()}
 function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
@@ -74,7 +75,7 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   <button class="tb flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
   <button class="tb" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
   <button class="tb" onclick="go('sup')" aria-label="${t("support")}">${sbd(u.sup_unread)}${hi('<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H6a2 2 0 0 1-2-2zM20 14h-3v5h1a2 2 0 0 0 2-2zM17 19c0 1.500-2 2-5 2"/>')}</button></div>
-  <div class="wrow"><div class="wcard"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
+  <div class="wrow"><div class="wcard${S.balLoad?" loading":""}"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
   <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button>
   <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
   <div class="wfoot"><small id="wtime">${balTime()}</small><a onclick="openPromo()">${t("btn_bonus")} ›</a></div></div>
