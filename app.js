@@ -36,14 +36,14 @@ async function init(){
     S.u=bc.me;S.cat=bc.cat;render();deepLink();hideSplash();
     const me=await pM,cat=await pC;if(S.locked)return;
     const a=JSON.stringify([S.u,S.cat]);
-    if(me&&!me.error){S.u=me;if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
+    if(me&&!me.error){S.u=me;S.balAt=new Date();const w=$("#wtime");if(w)w.textContent=balTime();if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
     if(cat)S.cat=cat;
     if(JSON.stringify([S.u,S.cat])!=a&&S.view=="menu")render();
     bootSave();return}
   let me=await pM,cat=await pC;await pL;
   for(let i=0;i<3&&!S.locked&&(!me||(me.error&&me.error!="sub"&&me.error!="phone"&&me.error!="blocked"));i++){await new Promise(z=>setTimeout(z,600));me=await api("/api/me")}
   if(S.locked)return;
-  if(me&&!me.error){S.u=me;if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
+  if(me&&!me.error){S.u=me;S.balAt=new Date();if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
   if(cat)S.cat=cat;
   render();deepLink();hideSplash();bootSave()}
 setInterval(bootSave,10000);
@@ -58,14 +58,27 @@ window.goBack=()=>go(({plat:"set",top:"friends",tk:"sup",admg:"adm",adm:"set",ad
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
 const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.webp?v=7`;
 const gi=g=>`<img class="gimg" src="${iu(g.id)}" onerror="this.style.display='none'">`;
+const hi=(p,w=24)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+S.hideBal=!!localStorage.getItem("hidebal");
+const balTime=()=>{const d=S.balAt;if(!d)return"";const p=n=>String(n).padStart(2,"0");return `${p(d.getDate())}.${p(d.getMonth()+1)}.${p(d.getFullYear()%100)} - ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
+function toggleBal(){S.hideBal=!S.hideBal;S.hideBal?localStorage.setItem("hidebal","1"):localStorage.removeItem("hidebal");render()}
+async function reloadBal(){const b=$("#wref");if(!b||b.disabled)return;b.disabled=true;b.classList.add("spin");
+ const r=await api("/api/me");if(r&&!r.error){Object.assign(S.u,r);S.balAt=new Date()}else toast(t("err"));
+ if(S.view=="menu")render()}
 function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const gifts=(S.cat.gifts||[]).map(g=>`<div class="li"><div><b>${esc(g.name)}</b><br><small style="color:var(--mut)">${esc(g.sub)}</small></div>›</div>`).join("");
   const ai=(S.cat.ai||[]).map(g=>`<div class="pk"><b>${esc(g.name)}</b><span>${esc(g.price)} c.</span></div>`).join("");
   const body=S.tab=="games"?`<div class="grid3">${games}</div>`:S.tab=="gift"?`<div class="card">${gifts}</div>`:`<div class="grid3" style="grid-template-columns:1fr 1fr">${ai}</div>`;
-  return `<div class="top"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:esc((tgu.first_name||"?")[0])}</div><div><b>${esc(tgu.first_name||"")}</b><br><small style="color:var(--mut)">${tgu.username?"@"+esc(tgu.username):""}</small></div></div>
-  <div class="bal"><small>${t("balance")}</small><h2>${fmt(u.balance)} <span>${t("cur")}</span></h2>
-  <div class="row3"><div class="glass" onclick="go('topup')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M16 13.5h2"/></svg><span>${t("btn_topup")}</span></div><div class="glass" onclick="openPromo()"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg><span>${t("btn_bonus")}</span></div><div class="glass" style="position:relative" onclick="go('sup')">${sbd(u.sup_unread)}<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>${t("support")}</span></div></div></div>
+  return `<div class="tbar"><button class="tb flat" onclick="go('set')" aria-label="${t("settings")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
+  <button class="tb flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
+  <button class="tb" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
+  <button class="tb" onclick="go('sup')" aria-label="${t("support")}">${sbd(u.sup_unread)}${hi('<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H6a2 2 0 0 1-2-2zM20 14h-3v5h1a2 2 0 0 0 2-2zM17 19c0 1.500-2 2-5 2"/>')}</button></div>
+  <div class="wrow"><div class="wcard"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
+  <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button>
+  <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
+  <div class="wfoot"><small id="wtime">${balTime()}</small><a onclick="openPromo()">${t("btn_bonus")} ›</a></div></div>
+  <button class="wadd" onclick="go('topup')">${I("wallet",30)}<span>${t("btn_topup")}</span></button></div>
   ${rwBanner()}
   <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av" style="background:#3a3320;border-radius:14px;font-size:26px">⭐</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> <span style="color:#facc15">★★★★★</span> <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
   <div class="seg"><a class="${S.tab=="games"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="gift"?"on":""}" onclick="S.tab='gift';render()">Gift Code</a><a class="${S.tab=="ai"?"on":""}" onclick="S.tab='ai';render()">🤖 AI</a></div>${body}`}
