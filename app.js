@@ -18,22 +18,27 @@ function lockBlocked(m){S.locked=true;$("#splash").classList.add("hide");$("#nav
 function openCh(u){if(tg&&u.includes("t.me"))tg.openTelegramLink(u);else window.open(u,"_blank")}
 async function unlock(){const s=SUBT[LANG]||SUBT.ru;const r=await api("/api/me");if(r&&!r.error){S.locked=false;$("#nav").style.display="";init()}else if(r&&r.error=="sub"){lock(r.channels);(tg?.showAlert?tg.showAlert(s[3]):alert(s[3]))}else if(r&&r.error=="phone"){const p=PHT[LANG]||PHT.ru;lockPhone();(tg?.showAlert?tg.showAlert(p[4]):alert(p[4]))}}
 const fmt=n=>(+n).toLocaleString("ru",{maximumFractionDigits:2});
-const go=async v=>{S.view=v;if(v=="hist"){const r=await api("/api/history");if(r)S.hist=r}
-  if(v=="sup"){const r=await api(S.u.admin?"/api/admin/tickets":"/api/tickets");if(r&&r.items)S.sup=r;S._me=Date.now();await refreshMe()}
-  else if(v=="menu"&&Date.now()-(S._me||0)>20000){S._me=Date.now();await refreshMe()}
-  render();scrollTo(0,0)};
+// Sahifa darrov ochiladi, serverdagi yangi ma'lumot fonda olinadi va o'zgargan bo'lsagina qayta chiziladi
+const HAVE={},URLS={hist:()=>"/api/history",sup:()=>S.u.admin?"/api/admin/tickets":"/api/tickets",rev:()=>"/api/reviews"},KEY={hist:"hist",sup:"sup",rev:"rv"};
+async function pull(v){const r=await api(URLS[v]());if(!r||r.error||(v!="hist"&&!r.items))return false;const ch=!HAVE[v]||JSON.stringify(S[KEY[v]])!=JSON.stringify(r);S[KEY[v]]=r;HAVE[v]=1;return ch}
+function redraw(v){if(S.view!=v||document.activeElement?.matches("input,textarea"))return;const y=scrollY;render();scrollTo(0,y)}
+async function freshMe(v){S._me=Date.now();const a=JSON.stringify(S.u);await refreshMe();if(JSON.stringify(S.u)!=a)redraw(v)}
+async function go(v){S.view=v;render();scrollTo(0,0);
+  if(URLS[v]){const first=!HAVE[v];const ch=await pull(v);if(first)HAVE[v]=1;if(ch||first)redraw(v)}
+  if(v=="sup"||(v=="menu"&&Date.now()-(S._me||0)>20000))await freshMe(v)}
+function prefetch(){setTimeout(()=>{if(!S.locked)Object.keys(URLS).forEach(v=>{if(!HAVE[v])pull(v)})},300)}
 const NAV=[["menu","grid","menu"],["games","pad","all_games"],["sup","chat","chat"],["friends","pct","discounts"],["hist","hist","history"]];
 const BK="dxboot"+(window.TN&&window.TN!="0"?window.TN:""),bootUid=()=>tg?.initDataUnsafe?.user?.id||0;
 function bootSave(){try{if(S.u&&S.u.ref!==undefined&&S.cat&&S.cat.games)localStorage.setItem(BK,JSON.stringify({uid:bootUid(),me:S.u,cat:S.cat}))}catch(e){}}
 function bootLoad(){try{const c=JSON.parse(localStorage.getItem(BK)||"null");return c&&c.uid==bootUid()&&c.me&&c.me.ref!==undefined&&c.cat&&c.cat.games?c:null}catch(e){return null}}
-const hideSplash=()=>setTimeout(()=>$("#splash").classList.add("hide"),Math.max(0,2000-(Date.now()-T0)));
+const hideSplash=()=>setTimeout(()=>$("#splash").classList.add("hide"),Math.max(0,300-(Date.now()-T0)));
 function deepLink(){const q=new URLSearchParams(location.search),gq=q.get("go");if(gq=="hist")go("hist");else if(gq=="support")go("sup").then(()=>{const id=+q.get("t");if(id)openTk(id)})}
 async function init(){
   if(localStorage.getItem("light"))document.body.classList.add("light");
   const bc=bootLoad(),pL=Promise.resolve(setLang(localStorage.getItem("lang")||"ru")).catch(()=>{}),pM=api("/api/me"),pC=api("/api/catalog");
   if(bc){   // oxirgi ma'lumot bilan darrov ochamiz (2 soniyada), yangisini fonda olamiz
     await pL;if(S.locked)return;
-    S.u=bc.me;S.cat=bc.cat;render();deepLink();hideSplash();
+    S.u=bc.me;S.cat=bc.cat;render();deepLink();hideSplash();prefetch();
     const me=await pM,cat=await pC;if(S.locked)return;
     const a=JSON.stringify([S.u,S.cat]);
     if(me&&!me.error){S.u=me;S.balAt=new Date();const w=$("#wtime");if(w)w.textContent=balTime();if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
@@ -45,12 +50,12 @@ async function init(){
   if(S.locked)return;
   if(me&&!me.error){S.u=me;S.balAt=new Date();if(me.lang&&me.lang!==LANG)await setLang(me.lang)}
   if(cat)S.cat=cat;
-  render();deepLink();hideSplash();bootSave()}
+  render();deepLink();hideSplash();prefetch();bootSave()}
 setInterval(bootSave,10000);
 function render(){
   if(S.locked)return;
   const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
-  $("#app").innerHTML=m[v]();
+  $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
   const hc=document.body.classList.contains("light")?"#f5f7fb":"#07070d";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   $("#nav").style.display=v=="res"?"none":"";
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","admg","adu","adus","ads","ada","adb","adp"].includes(v)?"":sub?"menu":v;
@@ -231,7 +236,7 @@ async function sendRc(){const b=document.querySelector(".btn");b.disabled=true;
     if(r?.error=="busy")return;
     if(r?.ok){const p=S.pay||{};S.file=null;S.amt=0;showRes({head:t("res_wait")+" ⏳",title:t("rcpt_title"),body:t("rcpt_sent").replace("{a}","<b>"+p.amount+" "+t("cur")+"</b>"),rows:`<div class="lbl" style="text-align:center">${t("paymethod_l")}</div><b style="font-size:20px">${esc(p.name||"")}</b><div style="color:#8b7bff;font-weight:700;margin-top:6px">${p.amount} ${t("cur")}</div>`})}else if(r?.error=="pending"){pendModal();b.disabled=false}else if(r?.error=="dup"){alert(t("dup_rcpt"));b.disabled=false}else{alert(t("err"));b.disabled=false}}catch(e){alert(t("err"));b.disabled=false}}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function openReviews(){const r=await api("/api/reviews");if(r&&r.items)S.rv=r;S.rf={s:0,g:"",o:"new"};go("rev")}
+function openReviews(){S.rf={s:0,g:"",o:"new"};go("rev")}
 let _rh=null,_rx=0,_ry=0,_rt=0;
 function rvHold(e,id){if(!S.u.admin)return;if(e.type=="mousedown"&&Date.now()-_rt<1200)return;if(e.type=="touchstart")_rt=Date.now();rvCancel();const p=(e.touches&&e.touches[0])||e,el=e.currentTarget;_rx=p.clientX;_ry=p.clientY;el.classList.add("hold");_rh={el,t:setTimeout(()=>{_rh=null;el.classList.remove("hold");tg?.HapticFeedback?.notificationOccurred("warning");rvDel(id)},3000)}}
 function rvMove(e){if(!_rh)return;const p=(e.touches&&e.touches[0])||e;if(Math.abs(p.clientX-_rx)>12||Math.abs(p.clientY-_ry)>12)rvCancel()}
@@ -291,8 +296,8 @@ const ST={done:"st_done",pending:"st_wait",processing:"st_wait",cancelled:"st_ca
 function setH(k,v){S[k]=v;render()}
 async function refreshHist(){const r=await api("/api/history");if(r){S.hist=r;render()}}
 const admBack=(to,title)=>`<div class="flex" style="align-items:center;gap:14px;margin:6px 0 16px"><div class="av" style="background:var(--card);border:1px solid var(--line);color:var(--tx);width:48px;height:48px" onclick="go('${to}')">${I("back",22)}</div><h1 style="font-size:24px">${title}</h1></div>`;
-async function admOpen(stay){const r=await api("/api/admin/games");if(!(r&&r.ok))return alert(t("err"));S.adm=r;if(S.u.tenant)tnLoad();
-  if(!stay)return go("adm");if(S.view=="adm"){const y=scrollY;render();scrollTo(0,y)}}   // stay: foydalanuvchi boshqa sahifaga o'tib ketgan bo'lsa, uni qaytarib olib kirmaymiz
+async function admOpen(stay){const had=!!S.adm;if(!stay&&had)go("adm");const r=await api("/api/admin/games");if(!(r&&r.ok))return alert(t("err"));S.adm=r;if(S.u.tenant)tnLoad();
+  if(!stay&&!had)return go("adm");if(S.view=="adm"){const y=scrollY;render();scrollTo(0,y)}}   // stay: foydalanuvchi boshqa sahifaga o'tib ketgan bo'lsa, uni qaytarib olib kirmaymiz
 function adm(){const A=S.adm||{games:[],settings:{}};
   const row=(g,i)=>`<div class="card gr" style="${g.hidden?"opacity:.55":""}" onclick="admGame(${i})"><div class="av" style="width:64px;height:64px;background:${esc(g.color)};border-radius:16px;position:relative;flex:none">${esc(g.icon)}${pi(g.id)}</div><div style="flex:1;min-width:0"><b style="font-size:18px">${esc(g.name)}</b><br><small style="color:var(--mut);font-size:14px">${g.count} ta mahsulot · ${g.hidden?"<span style=\"color:#f87171\">mijozga ko'rinmaydi</span>":"<span style=\"color:#22c993\">mijozga ko'rinadi</span>"}</small></div>${S.u.tenant?"":`<div class="sw ${g.hidden?"off":""}" onclick="event.stopPropagation();admVis(${i})" title="Mijozga ko'rsatish / yashirish"></div>`}</div>`;
   const all=A.games.map((g,i)=>[g,i]),vis=all.filter(x=>!x[0].hidden),hid=all.filter(x=>x[0].hidden);
@@ -488,12 +493,14 @@ function set(){const u=S.u,tu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""
   <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="document.body.classList.toggle('light');localStorage.setItem('light',document.body.classList.contains('light')?1:'');render()"><div class="ti" style="background:#1d2347;color:#8b7bff">${I("moon",22)}</div><b>${t("night")}</b><div class="sw ${light?"off":""}"></div></div></div>
   <div class="card" style="padding:0">${rows}</div>
   ${u.web?`<div class="card" style="padding:0"><div class="mr" style="border:0" onclick="webLogout()"><div class="ti" style="background:#3a1a22;color:#ff6b6b">🚪</div><b>${window.authT?authT("logout"):"Log out"}</b></div></div>`:""}`}
-async function openTop(k){S.tk=k;S.tp="week";await loadTop()}
-async function loadTop(){const r=await api(`/api/top?kind=${S.tk}&period=${S.tp}`);S.top=(r&&r.items)||[];go("top")}
+const TOPC={};
+function openTop(k){S.tk=k;S.tp="week";loadTop()}
+async function loadTop(){const key=S.tk+S.tp;S.top=TOPC[key]||[];S.topWait=!TOPC[key];go("top");
+  const r=await api(`/api/top?kind=${S.tk}&period=${S.tp}`);if(S.tk+S.tp!=key)return;S.topWait=false;if(r&&r.items)S.top=TOPC[key]=r.items;redraw("top")}
 function topv(){const T=S.top||[],tp=S.tp||"week";
   const rows=T.map((x,i)=>{const m=["🥇","🥈","🥉"][i];return `<div class="rk ${i<3?"gold":""}"><span style="width:34px;text-align:center;font-size:${m?22:16}px;color:var(--mut);font-weight:700">${m||i+1}</span><div class="av" style="position:relative;width:52px;height:52px;background:hsl(${((x.name||"?").charCodeAt(0)||0)*37%360} 55% 42%)">${ini(x.name)}${avi(x.av)}</div><b class="tr" style="flex:1">${esc(x.name)}</b><b style="flex:none">${fmt(x.total)} TJS</b></div>`}).join("");
   return `<div class="flex" style="align-items:center;gap:14px;margin:8px 0 18px"><div class="av" style="background:var(--card);border:1px solid var(--line);color:var(--tx);width:48px;height:48px" onclick="go('friends')">${I("back",22)}</div><h1>${t(S.tk=="donors"?"top_donors":"top_topups")}</h1></div>
-  <div class="seg" style="margin:0 0 16px">${[["week","week"],["month","month"],["all","alltime"]].map(([k,n])=>`<a class="${tp==k?"on":""}" onclick="S.tp='${k}';loadTop()">${t(n)}</a>`).join("")}</div>${rows||`<p style="color:var(--mut);text-align:center;margin-top:40px">${t("no_data")}</p>`}`}
+  <div class="seg" style="margin:0 0 16px">${[["week","week"],["month","month"],["all","alltime"]].map(([k,n])=>`<a class="${tp==k?"on":""}" onclick="S.tp='${k}';loadTop()">${t(n)}</a>`).join("")}</div>${rows||(S.topWait?'<div class="ld"></div>':`<p style="color:var(--mut);text-align:center;margin-top:40px">${t("no_data")}</p>`)}`}
 async function chLang(l){await setLang(l);api("/api/lang",{lang:l});render()}
 init();
 setInterval(async()=>{if(S.view!="friends"||!S.u||document.hidden)return;const o=(S.u.refs||0)+"/"+((S.u.reward||{}).prog||0);await refreshMe();if(S.view=="friends"&&o!=(S.u.refs||0)+"/"+((S.u.reward||{}).prog||0))render()},15000);
