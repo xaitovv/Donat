@@ -20,11 +20,11 @@ async function unlock(){const s=SUBT[LANG]||SUBT.ru;const r=await api("/api/me")
 const fmt=n=>(+n).toLocaleString("ru",{maximumFractionDigits:2});
 // Sahifa darrov ochiladi, serverdagi yangi ma'lumot fonda olinadi va o'zgargan bo'lsagina qayta chiziladi
 const HAVE={},URLS={hist:()=>"/api/history",sup:()=>S.u.admin?"/api/admin/tickets":"/api/tickets",rev:()=>"/api/reviews"},KEY={hist:"hist",sup:"sup",rev:"rv"};
-async function pull(v){const r=await api(URLS[v]());if(!r||r.error||(v!="hist"&&!r.items))return false;const ch=!HAVE[v]||JSON.stringify(S[KEY[v]])!=JSON.stringify(r);S[KEY[v]]=r;HAVE[v]=1;return ch}
+async function pull(v){const r=await api(URLS[v]());if(!r||r.error||(v!="hist"&&!r.items))return false;const ch=!HAVE[v]||JSON.stringify(S[KEY[v]])!=JSON.stringify(r);S[KEY[v]]=r;HAVE[v]=1;if(v=="hist")S.histAt=new Date();return ch}
 function redraw(v){if(S.view!=v||document.activeElement?.matches("input,textarea"))return;const y=scrollY;render();scrollTo(0,y)}
 async function freshMe(v){S._me=Date.now();const a=JSON.stringify(S.u);await refreshMe();if(JSON.stringify(S.u)!=a)redraw(v)}
 async function go(v){S.view=v;render();scrollTo(0,0);
-  if(URLS[v]){const first=!HAVE[v];const ch=await pull(v);if(first)HAVE[v]=1;if(ch||first)redraw(v)}
+  if(URLS[v]){const first=!HAVE[v];const ch=await pull(v);if(first)HAVE[v]=1;if(ch||first||v=="hist")redraw(v)}
   if(v=="sup"||(v=="menu"&&Date.now()-(S._me||0)>20000))await freshMe(v)}
 function prefetch(){setTimeout(()=>{if(!S.locked)Object.keys(URLS).forEach(v=>{if(!HAVE[v])pull(v)})},300)}
 const NAV=[["menu","grid","menu"],["games","pad","all_games"],["sup","chat","chat"],["friends","pct","discounts"],["hist","hist","history"]];
@@ -294,7 +294,7 @@ const avi=(u,i)=>u?`<img class="gimg" src="${u}" onerror="this.remove()">`:"";
 const gid=n=>{const g=(S.cat.games||[]).find(x=>x.name==n);return g?g.id:""};
 const ST={done:"st_done",pending:"st_wait",processing:"st_wait",cancelled:"st_cancel"};
 function setH(k,v){S[k]=v;render()}
-async function refreshHist(){const r=await api("/api/history");if(r){S.hist=r;render()}}
+async function refreshHist(){const r=await api("/api/history");if(r&&!r.error){S.hist=r;S.histAt=new Date();render()}else toast(t("err"))}
 const admBack=(to,title)=>`<div class="flex" style="align-items:center;gap:14px;margin:6px 0 16px"><div class="av" style="background:var(--card);border:1px solid var(--line);color:var(--tx);width:48px;height:48px" onclick="go('${to}')">${I("back",22)}</div><h1 style="font-size:24px">${title}</h1></div>`;
 async function admOpen(stay){const had=!!S.adm;if(!stay&&had)go("adm");const r=await api("/api/admin/games");if(!(r&&r.ok))return alert(t("err"));S.adm=r;if(S.u.tenant)tnLoad();
   if(!stay&&!had)return go("adm");if(S.view=="adm"){const y=scrollY;render();scrollTo(0,y)}}   // stay: foydalanuvchi boshqa sahifaga o'tib ketgan bo'lsa, uni qaytarib olib kirmaymiz
@@ -459,20 +459,22 @@ async function admSave(){const a=S.ad,b=$("#a_save");if(b)b.disabled=true;
   const regions=admRegs().filter(r=>r.fresh||a.rg[r.region]).map(r=>({region:r.region,title:r.title||"",hidden:!!r.hidden}));
   const r=await api("/api/admin/save",{game:a.id,edits,adds,dels:a.dels.map(x=>x.slice(1)),regions,hide_game:!!a.hide});
   if(r&&r.ok){toast("Saqlandi ✓");S.cat=(await api("/api/catalog"))||S.cat;admLoad(a.id,a.cur,true)}else{if(b)b.disabled=false;alert((r&&r.msg)||t("err"))}}
-function hist(){const H=S.hist,tab=S.htab||"orders";
-  const head=`<div class="flex" style="align-items:center;justify-content:space-between;margin:10px 0 18px"><h1>${t("history")}</h1><div class="av" style="background:var(--card);border:1px solid var(--line);color:var(--tx)" onclick="refreshHist()">${I("refresh",22)}</div></div>
-  <div class="seg" style="margin:0 0 16px"><a class="${tab=="orders"?"on":""}" onclick="setH('htab','orders')">${t("orders")}</a><a class="${tab=="fin"?"on":""}" onclick="setH('htab','fin')">${t("finance")}</a><a class="${tab=="ids"?"on":""}" onclick="setH('htab','ids')">${t("ids_tab")}</a></div>`;
-  const chips=(arr,key,cur)=>`<div class="reg chips" style="margin:0 0 14px">${arr.map(([k,n])=>`<a class="${cur==k?"on":""}" onclick="setH('${key}','${k}')">${t(n)}</a>`).join("")}</div>`;
-  const none=`<p style="color:var(--mut);text-align:center;margin-top:40px">—</p>`;
-  if(tab=="ids"){const a=H.ids||[];return head+`<div class="sm" style="margin:-4px 0 12px;color:var(--mut)">${t("hist_title")}</div>`+(a.length?a.map((x,i)=>idRow(x,`useHid(${i})`,"",true)).join(""):`<p class="hem">${t("hist_empty")}</p>`)}
-  if(tab=="orders"){const f=S.hf||"all";
-    const rows=H.orders.filter(x=>f=="all"||x.status==f||(f=="pending"&&x.status=="processing")).map(x=>{const g=gid(x.game);return `<div class="oc"><div class="oi">${g?pi(g):""}${x.game?ini(x.game):"🛒"}</div><div style="flex:1;min-width:0"><b class="tr">${esc(x.item||x.title)}</b><div class="sm">${esc(x.game||"")} · ${x.date}</div><div class="sm2">#${x.id}</div></div><div style="text-align:right;flex:none"><b>${fmt(x.price)} ${t("cur")}</b><br><span class="bd ${x.status}">${t(ST[x.status]||"st_wait")}</span></div></div>`}).join("");
-    return head+chips([["all","st_all"],["done","st_done"],["pending","st_wait"],["cancelled","st_cancel"]],"hf",f)+(rows||none)}
-  const inc=H.fin.filter(x=>x.amount>0).reduce((a,x)=>a+x.amount,0),exp=H.fin.filter(x=>x.amount<0).reduce((a,x)=>a-x.amount,0),f=S.ff||"all";
-  const sum=(ic,col,lb,val,sg)=>`<div class="card" style="margin:0"><div class="sm" style="color:${col};display:flex;gap:6px;align-items:center;margin:0">${I(ic,18)}${t(lb)}</div><div style="font-size:28px;font-weight:800;color:${col};margin:10px 0 2px">${sg}${fmt(val)}</div><small style="color:var(--mut)">${t("cur")}</small></div>`;
-  const rows=H.fin.filter(x=>f=="all"||(f=="in"?x.amount>0:x.amount<0)).map(x=>{const pos=x.amount>0,ti=x.title=="Top up"?t("fin_topup"):x.title=="Referral bonus"?t("fin_ref"):x.title=="Refund"?t("fin_refund"):x.title.startsWith("Promo ")?t("promo_title")+" "+x.title.slice(6):x.title;
-    return `<div class="oc" style="border-left-width:1px"><div class="oi" style="background:${pos?"#10302a":"#321a1f"};color:${pos?"var(--ok)":"var(--bad)"}">${I(pos?"down":"up",24)}</div><div style="flex:1;min-width:0"><b class="tr">${esc(ti)}</b><div class="sm">${x.date}</div></div><b class="${pos?"ok":"bad"}" style="flex:none">${pos?"+":""}${fmt(x.amount)} ${t("cur")}</b></div>`}).join("");
-  return head+`<div class="row3" style="grid-template-columns:1fr 1fr;margin-bottom:16px">${sum("tup","var(--ok)","total_income",inc,"+")}${sum("tdn","var(--bad)","total_expense",exp,"-")}</div>`+chips([["all","st_all"],["in","income"],["out","expense"]],"ff",f)+(rows||none)}
+const stamp=(d,day)=>{const p=n=>String(n).padStart(2,"0"),x=`${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()}`;return day?x:`${x} - ${p(d.getHours())}:${p(d.getMinutes())}`};
+function hist(){const H=S.hist,tab=S.htab=="fin"?"fin":"orders",f=(tab=="fin"?S.ff:S.hf)||"all";
+  const head=`<div class="htabs">${[["orders","orders"],["fin","balance"]].map(([k,n])=>`<a class="${tab==k?"on":""}" onclick="setH('htab','${k}')">${t(n)}</a>`).join("")}</div>
+  <div class="hupd" onclick="refreshHist()">${t("updated")}: ${S.histAt?stamp(S.histAt):""} ${I("refresh",16)}</div>`;
+  const chips=(arr,key)=>`<div class="reg chips" style="margin:0 0 14px">${arr.map(([k,n])=>`<a class="${f==k?"on":""}" onclick="setH('${key}','${k}')">${t(n)}</a>`).join("")}</div>`;
+  // sana bo'yicha guruhlash: har bir kun — bitta oq karta
+  const days=(list,row)=>{const g=new Map();list.forEach(x=>{const d=String(x.date).slice(0,10);if(!g.has(d))g.set(d,[]);g.get(d).push(row(x,String(x.date).slice(11)))});
+    const today=stamp(new Date(),true);return [...g].map(([d,r])=>`<div class="hday">${d==today?t("today"):esc(d)}</div><div class="hbox">${r.join("")}</div>`).join("")||`<p class="hem">—</p>`};
+  const line=(top,main,sub,right,mark,time)=>`<div class="hline"><small>${top}</small><div><b class="hm">${main}</b><b class="hv">${right}${mark}</b></div><div><span>${sub}</span><span>${time}</span></div></div>`;
+  const mark=(k,p)=>`<i class="hk ${k}">${hi(p,14)}</i>`,OK=mark("ok",'<path d="M5 12.500l4.500 4.500L19 7.500"/>'),NO=mark("no",'<path d="M7 7l10 10M17 7L7 17"/>'),WAIT=mark("wait",'<path d="M12 7v5l3 2"/>');
+  if(tab=="orders"){const list=(H.orders||[]).filter(x=>f=="all"||x.status==f||(f=="pending"&&x.status=="processing"));
+    return head+chips([["all","st_all"],["done","st_done"],["pending","st_wait"],["cancelled","st_cancel"]],"hf")+days(list,(x,time)=>line(`${esc(x.game||"")} · #${x.id}`,esc(x.item||x.title),`<em class="st-${x.status}">${t(ST[x.status]||"st_wait")}</em>`,`${fmt(x.price)} TJS`,x.status=="done"?OK:x.status=="cancelled"?NO:WAIT,time))}
+  const fin=H.fin||[],inc=fin.filter(x=>x.amount>0).reduce((a,x)=>a+x.amount,0),exp=fin.filter(x=>x.amount<0).reduce((a,x)=>a-x.amount,0);
+  const sum=(lb,val,sg,c)=>`<div class="card" style="margin:0"><small style="color:var(--mut)">${t(lb)}</small><div style="font-size:22px;font-weight:800;color:var(--${c});margin-top:4px">${sg}${fmt(val)} TJS</div></div>`;
+  const name=x=>x.title=="Top up"?t("fin_topup"):x.title=="Referral bonus"?t("fin_ref"):x.title=="Refund"?t("fin_refund"):x.title.startsWith("Promo ")?t("promo_title")+" "+x.title.slice(6):x.title;
+  return head+`<div class="flex" style="margin-bottom:14px"><div style="flex:1">${sum("total_income",inc,"+","ok")}</div><div style="flex:1">${sum("total_expense",exp,"−","bad")}</div></div>`+chips([["all","st_all"],["in","income"],["out","expense"]],"ff")+days(fin.filter(x=>f=="all"||(f=="in"?x.amount>0:x.amount<0)),(x,time)=>{const p=x.amount>0;return line(t("balance"),esc(name(x)),t(p?"income":"expense"),`<span class="${p?"ok":""}">${p?"+":"−"}${fmt(Math.abs(x.amount))} TJS</span>`,OK,time)})}
 function friends(){const l=`https://t.me/${S.cat.bot}?start=${S.u.ref}`,c=(a,b)=>`<div class="card" style="text-align:center;margin:0"><h2>${a}</h2><small>${b}</small></div>`,tl=(ic,bg,col,k,fn)=>`<div class="card" style="margin:0;text-align:center" onclick="${fn}"><div class="ti" style="background:${bg};color:${col};margin:0 auto 8px">${I(ic,22)}</div><b style="font-size:14px">${t(k)}</b></div>`;
   return `<div class="hero"><small>+ ${t("bonus")}</small><h1>${t("invite")}</h1><p>${t("invsub")}</p></div>
   <div class="row3" style="margin-bottom:14px">${c(S.u.refs,t("invited"))}${c(S.u.buyers||0,t("buyers"))}${c(fmt(S.u.bonus),t("bonus"))}</div>
