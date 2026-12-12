@@ -22,7 +22,7 @@ const go=async v=>{S.view=v;if(v=="hist"){const r=await api("/api/history");if(r
   if(v=="sup"){const r=await api(S.u.admin?"/api/admin/tickets":"/api/tickets");if(r&&r.items)S.sup=r;S._me=Date.now();await refreshMe()}
   else if(v=="menu"&&Date.now()-(S._me||0)>20000){S._me=Date.now();await refreshMe()}
   render();scrollTo(0,0)};
-const NAV=[["menu","grid","menu"],["hist","hist","history"],["friends","users","friends"],["set","user","settings"]];
+const NAV=[["menu","grid","menu"],["games","pad","all_games"],["sup","chat","chat"],["friends","pct","discounts"],["hist","hist","history"]];
 const BK="dxboot"+(window.TN&&window.TN!="0"?window.TN:""),bootUid=()=>tg?.initDataUnsafe?.user?.id||0;
 function bootSave(){try{if(S.u&&S.u.ref!==undefined&&S.cat&&S.cat.games)localStorage.setItem(BK,JSON.stringify({uid:bootUid(),me:S.u,cat:S.cat}))}catch(e){}}
 function bootLoad(){try{const c=JSON.parse(localStorage.getItem(BK)||"null");return c&&c.uid==bootUid()&&c.me&&c.me.ref!==undefined&&c.cat&&c.cat.games?c:null}catch(e){return null}}
@@ -49,11 +49,12 @@ async function init(){
 setInterval(bootSave,10000);
 function render(){
   if(S.locked)return;
-  const v=S.view,m={menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
+  const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=m[v]();
   const hc=document.body.classList.contains("light")?"#f5f7fb":"#07070d";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   $("#nav").style.display=v=="res"?"none":"";
-  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${v==k||(k=="menu"&&sub)||(k=="friends"&&v=="top")||(k=="set"&&(v=="plat"||v=="adm"||v=="admg"||v=="adu"||v=="adus"||v=="ads"||v=="ada"||v=="adb"||v=="adp"))?"on":""}" onclick="go('${k}')">${I(i)}<span>${t(n)}</span></a>`).join("");
+  const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","admg","adu","adus","ads","ada","adb","adp"].includes(v)?"":sub?"menu":v;
+  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
 window.goBack=()=>go(({plat:"set",top:"friends",tk:"sup",admg:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm",adp:"adm"})[S.view]||"menu");tg?.BackButton.onClick(goBack);
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
@@ -68,6 +69,7 @@ async function reloadBal(){if(S.balLoad)return;S.balLoad=true;render();
  S.balLoad=false;if(r&&!r.error){Object.assign(S.u,r);S.balAt=new Date()}else toast(t("err"));
  if(S.view=="menu")render()}
 function buyAcc(n){const x=S.cat.accounts[n];modal(esc(x.title),t("acc_ask"),t("support"),()=>{navigator.clipboard?.writeText(`${x.title} — ${x.price} TJS (${x.id})`);go("sup")})}
+function gamesv(){return `<h1 style="margin:10px 0 16px">${t("all_games")}</h1><div class="grid3">${S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("")}</div>`}
 function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
@@ -276,6 +278,8 @@ copy:'<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V6a2 2 0 
 back:'<path d="M15 6l-6 6 6 6"/>',
 tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
 trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a1 1 0 0 0-1 1c0 2 1.5 3.5 3.5 4M16 6h2.5a1 1 0 0 1 1 1c0 2-1.500 3.5-3.5 4M12 13v4M8.5 20h7M10 17h4"/>',
+pad:'<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4M15.5 11.5h.01M18 13.8h.01"/>',
+pct:'<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
 wallet:'<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="3.5" y="8" width="17" height="11.5" rx="2.5"/><path d="M16 13.8h2.2"/>'
 };
 const I=(k,w=24)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`;

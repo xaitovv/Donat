@@ -227,3 +227,9 @@ body.light .rk.gold{border-color:#f6dc9c}
 .buy:disabled,.buy .btn:disabled,.btn.buy:disabled{opacity:1;background:var(--card2);color:var(--mut);border:1px solid var(--line)}
 [style*="margin-bottom:16px"]>[style*="flex:1;background:#ffffff0d"]{min-width:0;padding:12px 10px!important}
 [style*="flex:1;background:#ffffff0d"]>div{font-size:22px!important}
+/* pastki menyu: o'rtada Chat tugmasi */
+#nav{left:12px;right:12px;padding:6px}#nav a{min-width:0;font-size:10.5px;white-space:nowrap}
+#nav a.chat{justify-content:flex-end;padding-top:0}
+#nav a.chat i{position:relative;display:grid;place-items:center;width:60px;height:60px;margin-top:-30px;border-radius:50%;background:#0a7cff;color:#fff;box-shadow:0 8px 18px #0a7cff66}
+#nav a.chat i svg{width:28px;height:28px}#nav a.chat i .sbd{top:-2px;right:-2px}
+#nav a.chat.on,body.light #nav a.chat.on{background:none}
