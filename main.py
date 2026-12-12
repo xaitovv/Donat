@@ -2221,23 +2221,23 @@ async def admin_stats(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     pr = r.query.get("period", "7")
     days = None if pr == "all" else max(1, min(int(pr), 3650)) if (pr.isascii() and pr.isdigit()) else 7
-    w = f"AND ts > datetime('now','-{days} days')" if days else ""
+    w, wa = ("AND ts > datetime('now', ?)", (f"-{days} days",)) if days else ("", ())   # sana siljishi parametr sifatida uzatiladi
     chart_days = days if (days and days <= 60) else 30
-    rowsd = D.q(f"SELECT date(ts) d, COALESCE(SUM(price),0) s, COUNT(*) c FROM orders WHERE status='done' AND ts > datetime('now','-{chart_days} days') GROUP BY date(ts)").fetchall()
+    rowsd = D.q("SELECT date(ts) d, COALESCE(SUM(price),0) s, COUNT(*) c FROM orders WHERE status='done' AND ts > datetime('now', ?) GROUP BY date(ts)", (f"-{chart_days} days",)).fetchall()
     dmap = {x["d"]: x for x in rowsd}
     chart = []
     for i in range(chart_days - 1, -1, -1):
         dd = (datetime.now() - timedelta(days=i)).strftime("%Y-%m-%d")
         x = dmap.get(dd); chart.append({"d": dd[5:], "s": round(x["s"], 2) if x else 0, "c": x["c"] if x else 0})
-    per = D.q(f"SELECT COUNT(*) c, COALESCE(SUM(price),0) s FROM orders WHERE status='done' {w}").fetchone()
+    per = D.q(f"SELECT COUNT(*) c, COALESCE(SUM(price),0) s FROM orders WHERE status='done' {w}", wa).fetchone()
     allt = D.q("SELECT COUNT(*) c, COALESCE(SUM(price),0) s FROM orders WHERE status='done'").fetchone()
     today = D.q("SELECT COUNT(*) c, COALESCE(SUM(price),0) s FROM orders WHERE status='done' AND date(ts)=date('now')").fetchone()
-    topup_s = D.q(f"SELECT COALESCE(SUM(amount),0) s FROM topups WHERE status='done' {w}").fetchone()["s"]
+    topup_s = D.q(f"SELECT COALESCE(SUM(amount),0) s FROM topups WHERE status='done' {w}", wa).fetchone()["s"]
     pend_o = D.q("SELECT COUNT(*) c FROM orders WHERE status IN ('pending','processing')").fetchone()["c"]
     pend_t = D.q("SELECT COUNT(*) c FROM topups WHERE status='pending'").fetchone()["c"]
     u_tot = D.q("SELECT COUNT(*) c FROM users").fetchone()["c"]
-    u_new = D.q(f"SELECT COUNT(*) c FROM users WHERE joined {('> datetime(\'now\',\'-' + str(days) + ' days\')') if days else "> ''"}").fetchone()["c"]
-    topg = D.q(f"SELECT game, COUNT(*) c, COALESCE(SUM(price),0) s FROM orders WHERE status='done' AND game!='' {w} GROUP BY game ORDER BY s DESC LIMIT 5").fetchall()
+    u_new = (D.q("SELECT COUNT(*) c FROM users WHERE joined > datetime('now', ?)", (f"-{days} days",)) if days else D.q("SELECT COUNT(*) c FROM users WHERE joined > ''")).fetchone()["c"]
+    topg = D.q(f"SELECT game, COUNT(*) c, COALESCE(SUM(price),0) s FROM orders WHERE status='done' AND game!='' {w} GROUP BY game ORDER BY s DESC LIMIT 5", wa).fetchall()
     return web.json_response({"ok": True,
         "period_days": days, "period": {"orders": per["c"], "revenue": round(per["s"], 2), "topups": round(topup_s, 2)},
         "today": {"orders": today["c"], "revenue": round(today["s"], 2)}, "all_time": {"orders": allt["c"], "revenue": round(allt["s"], 2)},
@@ -2249,8 +2249,8 @@ def build_orders_xlsx(days=None):
     import openpyxl
     from openpyxl.styles import Font, Alignment, PatternFill
     from openpyxl.utils import get_column_letter
-    w = f"WHERE o.ts > datetime('now','-{days} days')" if days else ""
-    rows = D.q(f"SELECT o.*, u.name uname, u.username uuser, u.phone uphone FROM orders o LEFT JOIN users u ON u.id=o.uid {w} ORDER BY o.id DESC").fetchall()
+    w, wa = ("WHERE o.ts > datetime('now', ?)", (f"-{int(days)} days",)) if days else ("", ())
+    rows = D.q(f"SELECT o.*, u.name uname, u.username uuser, u.phone uphone FROM orders o LEFT JOIN users u ON u.id=o.uid {w} ORDER BY o.id DESC", wa).fetchall()
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Buyurtmalar"
     head = ["ID", "Sana", "Mijoz", "Username", "Telefon", "Telegram ID", "O'yin", "Mahsulot", "Narx (c.)", "Holat"]
     ws.append(head)
@@ -2299,7 +2299,7 @@ async def xls_worker():
 async def excel_cmd(m: Message, command: CommandObject):
     if m.from_user.id != C.ADMIN_ID: return
     arg = (command.args or "7").strip()
-    days = None if arg == "all" else int(arg) if arg.isdigit() else 7
+    days = None if arg == "all" else int(arg) if (arg.isascii() and arg.isdigit()) else 7
     try:
         data, n, total = build_orders_xlsx(days)
         fname = f"buyurtmalar_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
@@ -2329,7 +2329,7 @@ async def check_sus_order(uid, price):
         if _acc_age_h(u) < SUS_NEW_HOURS and price >= SUS_ORDER_AMOUNT:
             reasons.append(f"Yangi mijoz ({_acc_age_h(u):.1f} soat oldin ro'yxatdan o'tgan), {price:.2f} c. lik buyurtma berdi")
         n, win = SUS_ORDER_BURST
-        cnt = D.q(f"SELECT COUNT(*) c FROM orders WHERE uid=? AND ts > datetime('now','-{win} seconds')", (uid,)).fetchone()["c"]
+        cnt = D.q("SELECT COUNT(*) c FROM orders WHERE uid=? AND ts > datetime('now', ?)", (uid, f"-{int(win)} seconds")).fetchone()["c"]
         if cnt >= n: reasons.append(f"{win // 60} daqiqa ichida {cnt} ta buyurtma berdi")
         for r in reasons: D.alert_add(uid, "order", r); await notify_alert(uid, r)
     except Exception: logging.exception("check_sus_order")
@@ -2339,7 +2339,7 @@ async def check_sus_topup(uid, amount):
         if _acc_age_h(u) < SUS_NEW_HOURS and amount >= SUS_TOPUP_AMOUNT:
             reasons.append(f"Yangi mijoz ({_acc_age_h(u):.1f} soat oldin ro'yxatdan o'tgan), {amount:.2f} c. lik to'ldirish so'radi")
         n, win = SUS_TOPUP_BURST
-        cnt = D.q(f"SELECT COUNT(*) c FROM topups WHERE uid=? AND ts > datetime('now','-{win} seconds')", (uid,)).fetchone()["c"]
+        cnt = D.q("SELECT COUNT(*) c FROM topups WHERE uid=? AND ts > datetime('now', ?)", (uid, f"-{int(win)} seconds")).fetchone()["c"]
         if cnt >= n: reasons.append(f"{win // 60} daqiqa ichida {cnt} marta to'ldirish so'rovi yubordi")
         for r in reasons: D.alert_add(uid, "topup", r); await notify_alert(uid, r)
     except Exception: logging.exception("check_sus_topup")
