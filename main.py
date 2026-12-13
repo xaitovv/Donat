@@ -2198,10 +2198,10 @@ async def mk_new(r):
     if not (game and level and region and source and login) or len(pw) < 3 or err: return web.json_response({"error": "fill"})
     title = f"{MK_GAMES[game]} · Lvl {level}"; secret = f"Login: {login}\nParol: {pw}"
     if not (C.MARKET_MIN <= price <= C.MARKET_MAX): return web.json_response({"error": "range", "min": C.MARKET_MIN, "max": C.MARKET_MAX})
-    imgs = d.get("images")
-    if not isinstance(imgs, list) or not 1 <= len(imgs) <= 10: return web.json_response({"error": "imgs"})
+    imgs = d.get("images") or []
+    if not isinstance(imgs, list) or len(imgs) > 10 or not d.get("cover"): return web.json_response({"error": "imgs"})
     raws = []
-    for im in imgs:
+    for im in [d.get("cover")] + imgs:   # birinchisi — muqova (16:9), keyin skrinshotlar
         try: raw = base64.b64decode(str(im).split(",")[-1], validate=True)
         except Exception: return web.json_response({"error": "imgs"})
         if not 1000 < len(raw) < 1_500_000 or not (raw[:3] == b"\xff\xd8\xff" or raw[:4] == b"\x89PNG"): return web.json_response({"error": "imgs"})
@@ -2209,8 +2209,12 @@ async def mk_new(r):
     if sum(map(len, raws)) > 7_000_000 or _rl(MK_HITS, uid, 4): return web.json_response({"error": "rate"})
     if D.q("SELECT COUNT(*) FROM market WHERE seller=? AND status IN('pending','active')", (uid,)).fetchone()[0] >= 5: return web.json_response({"error": "limit"})
     try:   # albom adminga yuboriladi; file_id'lar bazaga yoziladi (rasmlar Telegram'da saqlanadi)
-        sent = await bot.send_media_group(C.ADMIN_ID, [InputMediaPhoto(media=BufferedInputFile(b, f"{i}.jpg")) for i, b in enumerate(raws)])
-        fids = [mm.photo[-1].file_id for mm in sent]
+        fids = []; n = len(raws); k = -(-n // 10); base, extra = divmod(n, k); pos = 0   # albom 10 tadan oshmasin
+        for gi in range(k):
+            part = raws[pos:pos + base + (1 if gi < extra else 0)]; pos += len(part)
+            if len(part) == 1: sent = [await bot.send_photo(C.ADMIN_ID, BufferedInputFile(part[0], "0.jpg"))]
+            else: sent = await bot.send_media_group(C.ADMIN_ID, [InputMediaPhoto(media=BufferedInputFile(b, f"{i}.jpg")) for i, b in enumerate(part)])
+            fids += [mm.photo[-1].file_id for mm in sent]
     except Exception:
         logging.exception("mk album"); return web.json_response({"error": "server"})
     mid = D.mk_add(uid, title, source, region, price, descr, secret, fids, game, level)

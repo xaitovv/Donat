@@ -435,3 +435,17 @@ textarea{width:100%;box-sizing:border-box}
 .mkgm span{font-size:40px}.mkgm:active{transform:scale(.96)}.mkgm.on{border-color:var(--pr)}
 .mkchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mkchips a{padding:8px 14px;border-radius:999px;background:var(--card2);color:var(--tx);font-size:14px;cursor:pointer}
 .mknav{display:flex;gap:var(--g,12px);margin-top:24px}.mknav .btn{flex:1}
+
+/* ===== Akkaunt kartasi: 16:9 muqova ===== */
+.card.mk{display:block;padding:0;overflow:hidden}
+.mkcov{position:relative;aspect-ratio:16/9;background:var(--card2);overflow:hidden;border-radius:var(--rc,20px) var(--rc,20px) 0 0}
+.mkcov.big{border-radius:var(--rc,20px)}
+.mkcov img{width:100%;height:100%;object-fit:cover;display:block}
+.mkinf{padding:6px 16px 14px}.mkinf .mkrow{padding:7px 0}
+.mkdesc{padding-top:8px;color:var(--tx);font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mkdesc.full{display:block;white-space:pre-wrap}.mkdesc span{color:var(--mut)}
+.mkcovadd{aspect-ratio:16/9;border:1.5px dashed var(--line);border-radius:var(--rc,20px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:32px;color:var(--mut);cursor:pointer}
+.mkcovadd small{font-size:13px}
+.mkx{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:#000c;color:#fff;display:grid;place-items:center;font-size:14px}
+.mkg img{aspect-ratio:9/16;width:46%;max-width:200px}
+body .card.mk,body.light .card.mk{padding:0!important}

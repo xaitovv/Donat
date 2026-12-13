@@ -583,18 +583,20 @@ let _pgT;function pgIn(){const e=document.getElementById("app");if(!e)return;e.c
 const MKSRC=["Google","Facebook","Apple ID","Supercell ID","VK","Telegram","Email","Garena","Twitter/X"],MKREG=["Tajikistan","Russia","Uzbekistan","Kazakhstan","Global","Europe","Asia","USA"];
 async function mkLoad(){if(S.u?.tenant)return;const r=await api("/api/mk/list");if(r?.ok){S.mk=r.items;S.mkc=r;if(S.view=="games"||S.view=="menu")render()}}
 function mkTop(){if(S.u?.tenant)return"";return`<div class="mkbar"><button class="btn" onclick="mkNew()">➕ ${t("mk_sell")}</button><button class="btn sec" onclick="mkMine()">📦 ${t("mk_mine")}</button></div>`}
-function mkCards(){return(S.mk||[]).map(x=>`<div class="card mk" onclick="mkOpen(${x.id})"><div class="mkimg"><img loading="lazy" src="/mkimg/${x.id}/0" onerror="this.remove()"><span class="mkn">📷 ${x.n}</span></div><div class="mkb"><b>${esc(x.title)}</b><div class="mkt"><span>${esc(x.source)}</span><span>🌍 ${esc(x.region)}</span></div><div class="mkp">${fmt(x.price)} TJS</div></div></div>`).join("")}
+function mkGame(x){return x.game&&MKGM[x.game]?MKGM[x.game][0]:(x.title||"").split(" · ")[0]}
+function mkRows(x,full){const r=(k,v)=>`<div class="mkrow"><span>${t(k)}</span><b>${v}</b></div>`;
+  return r("mk_l_game",esc(mkGame(x)))+r("mk_l_level",esc(x.level||"—"))+r("mk_l_src",esc(x.source))+r("mk_reg","🌍 "+esc(x.region))+r("mk_l_price",`<span class="mkp">${fmt(x.price)} TJS</span>`)+(x.descr?`<div class="mkdesc${full?" full":""}"><span>${t("mk_l_desc")}:</span> ${esc(x.descr)}</div>`:"")}
+function mkCards(){return(S.mk||[]).map(x=>`<div class="card mk" onclick="mkOpen(${x.id})"><div class="mkcov"><img loading="lazy" src="/mkimg/${x.id}/0" onerror="this.remove()"><span class="mkn">📷 ${x.n}</span></div><div class="mkinf">${mkRows(x)}</div></div>`).join("")}
 function mkOpen(id){S.mkd=(S.mk||[]).find(x=>x.id==id);if(S.mkd)go("mkd")}
-function mkd(){const x=S.mkd;if(!x)return"";const g=Array.from({length:x.n},(_,i)=>`<img src="/mkimg/${x.id}/${i}" loading="lazy" onerror="this.remove()">`).join("");
-  return`<h1 style="margin:10px 0 16px;font-size:22px">${esc(x.title)}</h1><div class="mkg">${g}</div>
-  <div class="card" style="margin-top:12px"><div class="mkrow"><span>${t("mk_src")}</span><b>${esc(x.source)}</b></div><div class="mkrow"><span>${t("mk_reg")}</span><b>🌍 ${esc(x.region)}</b></div><div class="mkrow"><span>${t("mk_price")}</span><b class="mkp">${fmt(x.price)} TJS</b></div></div>
-  ${x.descr?`<div class="card"><small>${t("mk_desc")}</small><p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.descr)}</p></div>`:""}
-  ${x.mine?`<div class="card" style="text-align:center;color:var(--mut)">${t("mk_own")}</div>`:`<button class="btn" onclick="mkBuy(${x.id})">${t("mk_buy")} · ${fmt(x.price)} TJS</button><p style="text-align:center;color:var(--mut);font-size:12px;margin:10px 0 0">${t("mk_buyhint")}</p>`}`}
+function mkd(){const x=S.mkd;if(!x)return"";const g=Array.from({length:Math.max(0,x.n-1)},(_,i)=>`<img src="/mkimg/${x.id}/${i+1}" loading="lazy" onerror="this.remove()">`).join("");
+  return`<h1 style="margin:10px 0 16px;font-size:22px">${esc(x.title)}</h1><div class="mkcov big"><img src="/mkimg/${x.id}/0" onerror="this.remove()"></div>
+  <div class="card" style="margin-top:12px">${mkRows(x,1)}</div>${g?`<div class="lbl">${t("mk_shots")}</div><div class="mkg">${g}</div>`:""}
+  ${x.mine?`<div class="card" style="text-align:center;color:var(--mut);margin-top:12px">${t("mk_own")}</div>`:`<button class="btn" style="margin-top:16px" onclick="mkBuy(${x.id})">${t("mk_buy")} · ${fmt(x.price)} TJS</button><p style="text-align:center;color:var(--mut);font-size:12px;margin:10px 0 0">${t("mk_buyhint")}</p>`}`}
 function mkBuy(id){const x=S.mkd;modal(esc(x.title),t("mk_confirm").replace("{p}",fmt(x.price)),t("mk_buy"),async()=>{const r=await api("/api/mk/buy",{id});
   if(r?.ok){if(S.u)S.u.balance=r.balance;mkLoad();modal("✅ "+esc(r.title),`${t("mk_data")}:<br><b style="user-select:all;word-break:break-all">${esc(r.secret)}</b>`,"OK",()=>go("games"));S.tab="acc"}
   else if(r?.error=="money"){alert(t("mk_money"));go("topup")}else if(r?.error=="gone"){alert(t("mk_gone"));mkLoad();go("games")}else if(r?.error=="own")alert(t("mk_own"));else if(r?.error!="busy")alert(t("err"))})}
 const MKN=7,MKGM={ff:["Free Fire","🔥"],pubg:["PUBG","🎯"]};
-function mkInit(){return S.mkf||(S.mkf={step:1,game:"",level:"",region:"",price:"",images:[],descr:"",source:"",login:"",pass:""})}
+function mkInit(){return S.mkf||(S.mkf={step:1,cover:"",game:"",level:"",region:"",price:"",images:[],descr:"",source:"",login:"",pass:""})}
 function mkNew(){S.mkf=null;mkInit();go("mkn")}
 function mkSave(){const f=S.mkf;if(!f)return;for(const k of["level","region","price","descr","source","login","pass"]){const e=$("#mk_"+k);if(e)f[k]=e.value}}
 function mkChip(k,v){const e=$("#mk_"+k);if(e){e.value=v;mkSave()}}
@@ -602,7 +604,7 @@ function mkn(){const f=mkInit(),s=f.step,pct=Math.round(s/MKN*100),fee=S.mkc?.fe
   if(s==1)b=`<h2 class="mkq">${t("mk_q_game")}</h2><div class="mkgms">${Object.entries(MKGM).map(([k,v])=>`<div class="mkgm${f.game==k?" on":""}" onclick="mkG('${k}')"><span>${v[1]}</span><b>${v[0]}</b></div>`).join("")}</div>`;
   if(s==2)b=`<h2 class="mkq">${t("mk_q_lvlreg")}</h2><div class="lbl">${t("mk_level")}</div><input id="mk_level" type="number" inputmode="numeric" maxlength="10" value="${esc(f.level)}" placeholder="60"><div class="lbl">${t("mk_reg")}</div><input id="mk_region" maxlength="40" value="${esc(f.region)}" placeholder="Tajikistan"><div class="mkchips">${MKREG.map(x=>`<a onclick="mkChip('region','${x}')">${x}</a>`).join("")}</div>`;
   if(s==3)b=`<h2 class="mkq">${t("mk_q_price")}</h2><input id="mk_price" type="number" inputmode="decimal" value="${esc(f.price)}" placeholder="100" oninput="mkFee()"><div id="mkfee" class="amh" style="margin-top:8px">${p?t("mk_fee").replace("{f}",fee).replace("{g}",fmt(p*(100-fee)/100)):""}</div>`;
-  if(s==4)b=`<h2 class="mkq">${t("mk_q_photos")} (${f.images.length}/10)</h2><div class="mkths">${f.images.map((u,i)=>`<div class="mkth"><img src="${u}"><b onclick="mkRm(${i})">✕</b></div>`).join("")}${f.images.length<10?`<label class="mkadd">＋<input type="file" accept="image/*" multiple hidden onchange="mkPick(this)"></label>`:""}</div>`;
+  if(s==4)b=`<h2 class="mkq">${t("mk_q_photos")}</h2><div class="lbl">${t("mk_cover")}</div>${f.cover?`<div class="mkcov big"><img src="${f.cover}"><b class="mkx" onclick="mkRmCover()">✕</b></div>`:`<label class="mkcovadd">＋<small>${t("mk_cover_h")}</small><input type="file" accept="image/*" hidden onchange="mkCover(this)"></label>`}<div class="lbl">${t("mk_shots")} (${f.images.length}/10)</div><div class="mkths">${f.images.map((u,i)=>`<div class="mkth"><img src="${u}"><b onclick="mkRm(${i})">✕</b></div>`).join("")}${f.images.length<10?`<label class="mkadd">＋<input type="file" accept="image/*" multiple hidden onchange="mkPick(this)"></label>`:""}</div>`;
   if(s==5)b=`<h2 class="mkq">${t("mk_q_desc")}</h2><textarea id="mk_descr" rows="5" maxlength="600" placeholder="${t("mk_desc_ph")}">${esc(f.descr)}</textarea>`;
   if(s==6)b=`<h2 class="mkq">${t("mk_q_src")}</h2><input id="mk_source" maxlength="40" value="${esc(f.source)}" placeholder="Google, Facebook..."><div class="mkchips">${MKSRC.map(x=>`<a onclick="mkChip('source','${x}')">${x}</a>`).join("")}</div>`;
   if(s==7)b=`<h2 class="mkq">${t("mk_q_login")}</h2><div class="lbl">${t("mk_login")}</div><input id="mk_login" maxlength="120" autocomplete="off" value="${esc(f.login)}" placeholder="name@gmail.com"><div class="lbl">${t("mk_pass")}</div><input id="mk_pass" maxlength="120" autocomplete="off" value="${esc(f.pass)}"><div class="amh" style="margin-top:10px">🔒 ${t("mk_sec_h")}</div>`;
@@ -614,15 +616,17 @@ function mkFee(){const p=+$("#mk_price").value||0,fee=S.mkc?.fee??10;$("#mkfee")
 function mkNext(skip){mkSave();const f=mkInit(),s=f.step,mn=S.mkc?.min??5,mx=S.mkc?.max??5000;
   if(s==2&&(!/^\d{1,5}$/.test(f.level.trim())||f.region.trim().length<2))return alert(t("mk_v2"));
   if(s==3){const p=+f.price;if(!p||p<mn||p>mx)return alert(t("amt_range").replace("{min}",mn).replace("{max}",mx))}
-  if(s==4&&!f.images.length)return alert(t("mk_v4"));
+  if(s==4&&!f.cover)return alert(t("mk_v4"));
   if(s==6&&f.source.trim().length<2)return alert(t("mk_v6"));
   if(s==7)return mkSend();
   f.step++;render();scrollTo(0,0)}
 function mkComp(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.78))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 async function mkPick(el){const f=mkInit(),fs=[...el.files].slice(0,10-f.images.length);for(const x of fs){try{f.images.push(await mkComp(x))}catch(e){}}render()}
+async function mkCover(el){const x=el.files[0];if(!x)return;try{mkInit().cover=await mkComp(x)}catch(e){}render()}
+function mkRmCover(){mkInit().cover="";render()}
 function mkRm(i){mkInit().images.splice(i,1);render()}
 async function mkSend(){const f=mkInit();if(f.login.trim().length<3||f.pass.trim().length<3)return alert(t("mk_v7"));
-  const r=await api("/api/mk/new",{game:f.game,level:f.level,region:f.region,price:f.price,descr:f.descr,source:f.source,login:f.login,password:f.pass,images:f.images});
+  const r=await api("/api/mk/new",{game:f.game,level:f.level,region:f.region,price:f.price,descr:f.descr,source:f.source,login:f.login,password:f.pass,cover:f.cover,images:f.images});
   if(r?.ok){S.mkf=null;modal("✅",t("mk_sent"),"OK",()=>mkMine())}
   else if(r?.error=="range")alert(t("amt_range").replace("{min}",r.min).replace("{max}",r.max));else if(r?.error=="limit")alert(t("mk_limit"));else if(r?.error=="fill"||r?.error=="imgs")alert(t("mk_fill"));else if(r?.error!="busy")alert(t("err"))}
 async function mkMine(){const r=await api("/api/mk/mine");if(r?.ok){S.mkm=r;go("mkm")}}
