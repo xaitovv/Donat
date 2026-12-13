@@ -254,7 +254,7 @@ a,button,[onclick]{touch-action:manipulation}
 .reg.chips a{flex:none}
 
 /* ===================== DIZAYN v2: qora fon + bitta asosiy rang (faqat ko'rinish) ===================== */
-body:not(.light){--bg:#000;--card:#0e0e0e;--card2:#171717;--line:#2a2a2a;--tx:#fff;--mut:#a8a8a8;--pr:#c8ff3d;--pr2:#c8ff3d;--on:#000;--ok:#4ade80;--bad:#ff6b6b;--r:16px;--rc:20px;--g:12px}
+body:not(.light){--bg:#000;--card:#0e0e0e;--card2:#171717;--line:#2a2a2a;--tx:#fff;--mut:#a8a8a8;--pr:#1a73f0;--pr2:#1a73f0;--prt:#4da3ff;--on:#fff;--ok:#4ade80;--bad:#ff6b6b;--r:16px;--rc:20px;--g:12px}
 body:not(.light){font-family:Inter,"SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 body:not(.light) h1,body:not(.light) h2,body:not(.light) h3{letter-spacing:-.02em}
 body:not(.light) img{max-width:100%}
@@ -273,7 +273,7 @@ body:not(.light) .btn:not(:disabled),body:not(.light) .white,body:not(.light) .r
 body:not(.light) .btn:disabled{background:var(--card2);color:var(--mut);opacity:1;border:1px solid var(--line)}
 body:not(.light) .seg a.on,body:not(.light) .reg.chips a.on,body:not(.light) .rchips a.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
 body:not(.light) .pk.on,body:not(.light) .reg a.on{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr);background:var(--card2)}
-body:not(.light) .pk span,body:not(.light) .pm .pmamt b,body:not(.light) .pm.big .pmamt b,body:not(.light) .pill.lk{color:var(--pr)}
+body:not(.light) .pk span,body:not(.light) .pm .pmamt b,body:not(.light) .pm.big .pmamt b,body:not(.light) .pill.lk{color:var(--prt)}
 body:not(.light) .av,body:not(.light) .logo{background:var(--pr);color:var(--on);box-shadow:none;border:0}
 body:not(.light) .ring{background:var(--pr)}body:not(.light) .ring>div{background:var(--card2)}
 body:not(.light) .sw{background:var(--pr)}body:not(.light) .sw:after{background:var(--on)}body:not(.light) .sw.off{background:var(--line)}body:not(.light) .sw.off:after{background:var(--mut)}
@@ -284,21 +284,21 @@ body:not(.light) .oi{background:var(--card2)}
 body:not(.light) .wcard,body:not(.light) .hero,body:not(.light) .bal{background:var(--pr);color:var(--on)}
 body:not(.light) .wcard .wi,body:not(.light) .wcard small,body:not(.light) .wcard a{color:var(--on)}body:not(.light) .wcard small{opacity:.75}
 body:not(.light) .glass{background:var(--card2);border:1px solid var(--line);border-radius:var(--r);color:var(--tx)}
-body:not(.light) .wadd,body:not(.light) .hbtn{background:var(--card);border:1px solid var(--line);color:var(--pr)}
+body:not(.light) .wadd,body:not(.light) .hbtn{background:var(--card);border:1px solid var(--line);color:var(--prt)}
 body:not(.light) .promo,body:not(.light) .rw,body:not(.light) .rwb,body:not(.light) .pm.big{background:var(--card);background-image:none;border:1px solid var(--pr);box-shadow:none;animation:none;color:var(--tx)}
 body:not(.light) .rwb::after{display:none}body:not(.light) .rwgift,body:not(.light) .rwbi,body:not(.light) .rwfree,body:not(.light) .rwb.ready{animation:none}
 body:not(.light) .rw.ready,body:not(.light) .rwb.ready,body:not(.light) .amin{animation:none;box-shadow:none}
 body:not(.light) .rwfree,body:not(.light) .rwb.ready .rwbc,body:not(.light) .rwbc{background:var(--pr);color:var(--on)}
 body:not(.light) .rwbi,body:not(.light) .timer div,body:not(.light) .rwtot div{background:var(--card2);color:var(--tx)}
 body:not(.light) .rwseg i.on,body:not(.light) .rwbar i{background:var(--pr);box-shadow:none}body:not(.light) .rwseg i,body:not(.light) .rwbar{background:var(--card2)}
-body:not(.light) .amin{border:1.5px solid var(--pr);border-radius:var(--rc)}body:not(.light) .amin span{background:var(--card2);color:var(--pr)}
+body:not(.light) .amin{border:1.5px solid var(--pr);border-radius:var(--rc)}body:not(.light) .amin span{background:var(--card2);color:var(--prt)}
 body:not(.light) .tkm.me{background:var(--card2);border-color:var(--pr)}
 /* pastki menyu */
 body:not(.light) #nav{left:16px;right:16px;bottom:16px;border-radius:var(--rc);background:#0e0e0ef2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-body:not(.light) #nav a{color:var(--mut);border-radius:var(--r)}body:not(.light) #nav a.on{background:var(--card2);color:var(--pr)}
+body:not(.light) #nav a{color:var(--mut);border-radius:var(--r)}body:not(.light) #nav a.on{background:var(--card2);color:var(--prt)}
 body:not(.light) .buy{left:16px;right:16px}
 /* kontrast: inline ranglar */
-body:not(.light) [style*="color:#8b7bff"],body:not(.light) [style*="color:#a99bff"],body:not(.light) [style*="color:#c4baff"],body:not(.light) [style*="color:#7c6bff"],body:not(.light) a[style*="#8b7bff"]{color:var(--pr)!important}
+body:not(.light) [style*="color:#8b7bff"],body:not(.light) [style*="color:#a99bff"],body:not(.light) [style*="color:#c4baff"],body:not(.light) [style*="color:#7c6bff"],body:not(.light) a[style*="#8b7bff"]{color:var(--prt)!important}
 body:not(.light) [style*="background:#8b7bff"],body:not(.light) [style*="background:#7c6bff"],body:not(.light) [style*="background:#3b3399"]:not(.btn){background:var(--pr)!important;color:var(--on)!important}
 body:not(.light) [style*="background:#2a2150"],body:not(.light) [style*="background:#171a33"],body:not(.light) [style*="background:#1d2347"],body:not(.light) [style*="background:#101022"]{background:var(--card2)!important;color:var(--tx)!important;border-color:var(--line)!important}
 body:not(.light) .sm2,body:not(.light) [style*="color:#5a5a78"]{color:var(--mut)!important}
@@ -313,7 +313,7 @@ body:not(.light) .btn:active,body:not(.light) .white:active,body:not(.light) .rw
 @media(max-width:360px){body:not(.light) main{padding:12px}body:not(.light) #nav,body:not(.light) .buy{left:12px;right:12px}body:not(.light) .grid3{gap:8px}body:not(.light) .btn{font-size:15px}body:not(.light) .card{padding:14px}body:not(.light) #nav a span{font-size:10px}}
 
 /* ===================== KUNDUZGI REJIM (yangi uslub) ===================== */
-body.light{--bg:#f4f4f0;--card:#fff;--card2:#eeeee8;--line:#dedfd6;--tx:#0a0a0a;--mut:#5a5a54;--pr:#c8ff3d;--pr2:#c8ff3d;--prt:#3d5800;--on:#000;--ok:#0f8f55;--bad:#d62b2b;--r:16px;--rc:20px;--g:12px}
+body.light{--bg:#f4f4f0;--card:#fff;--card2:#eeeee8;--line:#dedfd6;--tx:#0a0a0a;--mut:#5a5a54;--pr:#0a6cf0;--pr2:#0a6cf0;--prt:#0a6cf0;--on:#fff;--ok:#0f8f55;--bad:#d62b2b;--r:16px;--rc:20px;--g:12px}
 body.light{font-family:Inter,"SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 body.light h1,body.light h2,body.light h3{letter-spacing:-.02em}
 body.light img{max-width:100%}
@@ -361,13 +361,13 @@ body.light .btn:active,body.light .white:active,body.light .rwbtn:active,body.li
 @media(max-width:360px){body.light main{padding:12px}body.light #nav,body.light .buy{left:12px;right:12px}body.light .grid3{gap:8px}body.light .btn{font-size:15px}body.light .card{padding:14px}body.light #nav a span{font-size:10px}}
 body.light #nav{background:#fffffff2;border-color:var(--line)}
 body.light .bdg.n{background:#000;color:#fff}
-body.light .pk.on,body.light .reg a.on,body.light .amin{border-color:var(--tx);box-shadow:none}
-body.light .pk.on{box-shadow:0 0 0 1px var(--tx)}
-body.light .promo,body.light .rw,body.light .rwb,body.light .pm.big{border-color:var(--tx)}
+body.light .pk.on,body.light .reg a.on,body.light .amin{border-color:var(--pr);box-shadow:none}
+body.light .pk.on{box-shadow:0 0 0 1px var(--pr)}
+body.light .promo,body.light .rw,body.light .rwb,body.light .pm.big{border-color:var(--pr)}
 body.light .card,body.light #nav,body.light .seg,body.light .oc,body.light .rk{box-shadow:none}
 body.light .wadd,body.light .hbtn{background:var(--card);color:var(--tx)}
 body.light #nav a.on{background:var(--pr);color:var(--on)}
-body.light .tkm.me{border-color:var(--tx)}
+body.light .tkm.me{border-color:var(--pr)}
 body.light [style*="background:#2a2150"]:not(.btn),body.light [style*="background:#171a33"],body.light [style*="background:#1d2347"],body.light [style*="background:#101022"],body.light .btn[style*="background:#2a2150"]{background:var(--card2)!important;color:var(--tx)!important;border-color:var(--line)!important}
 body.light .oi,body.light .ring>div{background:var(--card2);color:var(--tx)}
 body.light .pill.lk{color:var(--prt)}
