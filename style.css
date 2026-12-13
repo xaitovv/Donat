@@ -393,3 +393,13 @@ body.light .pill.lk{color:var(--prt)}
 .adm-wrap .rchips{gap:8px}.adm-wrap .rchips a{padding:10px 16px;border-radius:999px;font-size:14px}
 .adm-wrap .sw{flex:none}
 .adm-wrap [style*="margin-bottom:10px"]{margin-bottom:10px}
+
+/* ===================== TUGMALAR: hammasi yumaloq (pill) ===================== */
+.btn,a.btn,.white,.rwbtn,.buy,.au-go,.au-tg,.rwbc,.pill,.tb,.bd,.rchips a,.reg a,.reg.chips a,button:not(.wi):not(.wadd):not(.hbtn){border-radius:999px!important}
+body .btn,body.light .btn,body .white,body .rwbtn{border-radius:999px!important}
+.wadd{border-radius:var(--rc,20px)!important}
+.fa a,.hhd a,.hx,.fx,.fh{border-radius:999px}
+.hrow,.pk,.amin{border-radius:var(--rc,20px)!important}
+.reg a{border-radius:999px}
+.sw{border-radius:999px}
+.sw:after{border-radius:50%}
