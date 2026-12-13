@@ -2395,6 +2395,34 @@ async def adm_promo_users(r):
     return web.json_response({"ok": True, "items": [{"uid": x["uid"], "name": x["name"] or "", "username": x["username"] or "", "amount": x["amount"], "date": _pdate(x["ts"])} for x in D.promo_users(pid)]})
 
 # ---------- ADMIN PANEL: STATISTIKA ----------
+# ---------- ADMIN: to'ldirishlar ro'yxati + takroriylarni topish ----------
+async def admin_topups(r):
+    if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    d = r.query.get("d", "today"); q = (r.query.get("q") or "").strip().lower()[:40]
+    tz = timezone(timedelta(hours=C.TZ_HOURS)); t0 = datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    lo, hi = {"today": (t0, None), "yesterday": (t0 - timedelta(days=1), t0), "7": (t0 - timedelta(days=6), None), "30": (t0 - timedelta(days=29), None)}.get(d, (t0, None))
+    f = lambda x: x.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    sql, args = "SELECT t.*, u.name n FROM topups t LEFT JOIN users u ON u.id=t.uid WHERE t.ts>=?", [f(lo)]
+    if hi: sql += " AND t.ts<?"; args.append(f(hi))
+    rows = D.q(sql + " ORDER BY t.id DESC LIMIT 600", args).fetchall()
+    grp = {}
+    for x in rows:
+        if x["status"] == "done": grp.setdefault((x["uid"], round(x["amount"], 2)), []).append(x)
+    dup = {}
+    for g in grp.values():
+        if len(g) < 2: continue
+        ts = sorted(datetime.strptime(x["ts"], "%Y-%m-%d %H:%M:%S") for x in g)
+        gap = min((b - a).total_seconds() for a, b in zip(ts, ts[1:])) / 60
+        for x in g: dup[x["id"]] = round(gap, 1)
+    items = []
+    for x in rows:
+        cid = D.cid(x["uid"]); nm = x["n"] or ""
+        if q and q not in str(cid) and q not in str(x["uid"]) and q not in nm.lower(): continue
+        items.append({"id": x["id"], "cid": cid, "uid": x["uid"], "name": nm, "amount": x["amount"], "status": x["status"], "method": x["method"] or "",
+                      "ts": to_local(x["ts"]), "dup": x["id"] in dup, "gap": dup.get(x["id"])})
+    done = [i for i in items if i["status"] == "done"]
+    return web.json_response({"ok": True, "items": items, "n": len(done), "sum": round(sum(i["amount"] for i in done), 2), "dups": sum(1 for i in done if i["dup"])})
+
 async def admin_stats(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     pr = r.query.get("period", "7")
@@ -2712,7 +2740,7 @@ async def main():
                     web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),
                     web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.post("/api/promo", promo_api), web.get("/api/admin/promos", adm_promos), web.post("/api/admin/promo/create", adm_promo_create), web.post("/api/admin/promo/toggle", adm_promo_toggle), web.post("/api/admin/promo/delete", adm_promo_delete), web.get("/api/admin/promo/users", adm_promo_users), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block),
-                    web.get("/api/admin/stats", admin_stats), web.post("/api/admin/export", admin_export),
+                    web.get("/api/admin/stats", admin_stats), web.get("/api/admin/topups", admin_topups), web.post("/api/admin/export", admin_export),
                     web.get("/api/admin/alerts", admin_alerts), web.post("/api/admin/alerts/seen", admin_alert_seen),
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
                     web.get("/", lambda r: web.FileResponse(os.path.join(HERE, "index.html")))])
