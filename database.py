@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
     db.execute("CREATE TABLE IF NOT EXISTS promo_uses(id INTEGER PRIMARY KEY AUTOINCREMENT, promo_id INTEGER, uid INTEGER, amount REAL, ts REAL, UNIQUE(promo_id, uid))")
     for _s in ("CREATE TABLE IF NOT EXISTS ratings(oid INTEGER PRIMARY KEY,uid INTEGER,stars INTEGER)",
                "ALTER TABLE users ADD COLUMN lang_set INTEGER DEFAULT 0",
+               "ALTER TABLE users ADD COLUMN cid INTEGER",
+               "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_cid ON users(cid) WHERE cid IS NOT NULL",
                "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
                "ALTER TABLE users ADD COLUMN username TEXT DEFAULT ''",
                "ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0",
@@ -595,3 +597,18 @@ def dc_pay(ucents, pct):
             db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (u["invited_by"], "Referral bonus", b))
         db.execute("UPDATE users SET paid=1 WHERE id=?", (uid,))
         db.execute("COMMIT"); return "paid", o
+
+# ---------- Mijoz ommaviy raqami (10000001 dan; admin = 10000001) ----------
+CID_START = 10000001
+def cid(uid):
+    """Mijozning ommaviy ID si. Yo'q bo'lsa, keyingisini beradi (admin har doim 10000001). Telegram ID yashirin qoladi."""
+    import config as C
+    with _l:
+        r = db.execute("SELECT cid FROM users WHERE id=?", (uid,)).fetchone()
+        if not r: return uid
+        if r["cid"]: return r["cid"]
+        db.execute("BEGIN IMMEDIATE")
+        if uid == C.ADMIN_ID and not db.execute("SELECT 1 FROM users WHERE cid=?", (CID_START,)).fetchone(): n = CID_START
+        else: n = max(db.execute("SELECT COALESCE(MAX(cid),0) FROM users").fetchone()[0], CID_START) + 1
+        db.execute("UPDATE users SET cid=? WHERE id=?", (n, uid))
+        db.execute("COMMIT"); return n

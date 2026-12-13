@@ -1158,7 +1158,7 @@ def to_local(ts):
 def order_caption(oid, game, product, pid, price, uid, full, un, when, nick=""):
     e = H.escape
     return (f"🛒 <b>Buyurtma #{oid}</b>\n🎮 O'yin: <b>{e(game)}</b>\n📦 Mahsulot: <b>{e(product)}</b>\n🆔 O'yinchi ID: <code>{e(str(pid))}</code>\n🎭 Nik: {("<b>" + e(nick) + "</b>") if nick else "⚠ tasdiqlanmagan"}\n💰 Summa: <b>{price:g} somoni</b>\n"
-            f"👤 Ism: {e(full)}\n🔗 Username: {e(un)}\n🆔 Telegram ID: <code>{uid}</code>\n🕒 Vaqt: {when}")
+            f"👤 Ism: {e(full)}\n🔗 Username: {e(un)}\n🆔 ID: <code>{D.cid(uid)}</code>\n✈️ Telegram ID: <code>{uid}</code>\n🕒 Vaqt: {when}")
 def order_kb(oid, postpone=False):
     rows = [[InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"od{oid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"or{oid}")]]
     if postpone: rows.append([InlineKeyboardButton(text="⏳ Keyinga qoldirish", callback_data=f"ow{oid}")])
@@ -1233,7 +1233,7 @@ def ch_text(o, uname, uname_tg=""):
     """Kanalga yuboriladigan 'chek' matni: to'liq ID, ism, @username va oxirida Telegram ID; tepada va pastda chiziq."""
     t = CH_T.get(C.CH_LANG, CH_T["tg"]); e = H.escape
     pid = str(o["pid"] or ""); LINE = "━━━━━━━━━━━━━━━━━━"
-    who = f"{e(str(uname or '—')[:30])}" + (f" (@{e(uname_tg)})" if uname_tg else "") + f" ({o['uid']})"
+    who = f"{e(str(uname or '—')[:30])}" + (f" (@{e(uname_tg)})" if uname_tg else "") + f" ({D.cid(o['uid'])})"
     L = [t["head"], LINE,
          f"{t['game']}: <b>{e(o['game'] or '')}</b>", f"{t['prod']}: <b>{e(o['item'] or o['title'] or '')}</b>",
          f"{t['pid']}: {e(pid)}"]
@@ -2012,7 +2012,7 @@ async def topup(r):
         o = D.dc_create(r["u"]["id"], round(a))
         if not o: return web.json_response({"error": "busy"})
         pa = o["unique_amount"]; a = o["base_amount"]
-        extra = {"auto": True, "exp": int(o["expires_at"]), "link": f"https://pay.dc.tj/?a={urllib.parse.quote(C.DC_ADMIN_PHONE)}&s={pa:.2f}&c=ID{r['u']['id']}&f1={C.DC_F1}"}
+        extra = {"auto": True, "exp": int(o["expires_at"]), "link": f"https://pay.dc.tj/?a={urllib.parse.quote(C.DC_ADMIN_PHONE)}&s={pa:.2f}&c=ID{D.cid(r['u']['id'])}&f1={C.DC_F1}"}
     return web.json_response({**extra, "ok": True, "id": 0, "amount": a, "pay": pa, "cur": x["cur"], "type": x["type"], "value": x["value"], "holder": x["holder"], "name": x["name"], "icon": x["icon"], "color": x["color"], "method": x["id"]})
 def _digits(s): return re.sub(r"\D", "", str(s or ""))
 def ai_report(res, want, value):
@@ -2075,7 +2075,7 @@ async def receipt_api(r):
     full = f"{tg.get('first_name', '')} {tg.get('last_name', '')}".strip() or "—"
     un = f"@{tg['username']}" if tg.get("username") else "—"
     cap = (f"💳 <b>Balans to'ldirish #{tid}</b>\n🏦 Usul: <b>{e(x['name'].upper())}</b>\n💵 Mablag': <b>{a:g} somoni</b>\n"
-           f"🆔 Telegram ID: <code>{uid}</code>\n👤 Ism: {e(full)}\n🔗 Username: {e(un)}\n🕒 Vaqt: {when}")
+           f"🆔 ID: <code>{D.cid(uid)}</code>\n✈️ Telegram ID: <code>{uid}</code>\n👤 Ism: {e(full)}\n🔗 Username: {e(un)}\n🕒 Vaqt: {when}")
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok{tid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")]])
     if AI.enabled(): cap += "\n\n🤖 AI tekshirmoqda..."
     try: sent = await bot.send_photo(C.ADMIN_ID, BufferedInputFile(raw, "receipt.jpg"), caption=cap, parse_mode="HTML", reply_markup=kb)
@@ -2111,7 +2111,7 @@ async def dc_webhook(r):
         if res: break
     if res == "paid":
         await tell(o["user_id"], "dcpaid", amt=f"{o['base_amount']:g}")
-        try: await bot.send_message(C.ADMIN_ID, f"💳 DC avto: <code>{o['user_id']}</code> +{o['base_amount']} TJS (to'langan {o['unique_amount']:.2f})", parse_mode="HTML")
+        try: await bot.send_message(C.ADMIN_ID, f"💳 DC avto: ID <code>{D.cid(o['user_id'])}</code> +{o['base_amount']} TJS (to'langan {o['unique_amount']:.2f})", parse_mode="HTML")
         except Exception: pass
     elif res == "late":
         try: await bot.send_message(C.ADMIN_ID, f"⚠️ DC: muddati o'tgan buyurtmaga pul tushdi, AVTOMAT QO'SHILMADI.\nMijoz: <code>{o['user_id']}</code>\nSumma: {o['unique_amount']:.2f} (asos {o['base_amount']})\nMatn: {H.escape(text)}\nTekshirib, kerak bo'lsa qo'lda to'ldiring.", parse_mode="HTML")
@@ -2174,7 +2174,7 @@ async def admin_user(r):
     refs = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=?", (uid,)).fetchone()["c"]
     oc = D.q("SELECT COUNT(*) c FROM orders WHERE uid=? AND status='done'", (uid,)).fetchone()["c"]
     inv = D.q("SELECT id, name, username FROM users WHERE id=?", (x["invited_by"],)).fetchone() if x["invited_by"] else None
-    return web.json_response({"ok": True, "u": {"id": x["id"], "name": x["name"] or "", "full": full, "username": x["username"] or "", "bio": bio, "phone": x["phone"] or "", "lang": x["lang"],
+    return web.json_response({"ok": True, "u": {"id": x["id"], "cid": D.cid(x["id"]), "name": x["name"] or "", "full": full, "username": x["username"] or "", "bio": bio, "phone": x["phone"] or "", "lang": x["lang"],
         "balance": round(x["balance"], 2), "spent": round(x["spent"], 2), "bonus": round(x["bonus"] or 0, 2), "topups_total": round(tot, 2), "refs": refs, "oc": oc, "blocked": bool(x["blocked"]),
         "joined": to_local(x["joined"]) if x["joined"] else "", "invited_by": ({"id": inv["id"], "name": inv["name"] or "", "username": inv["username"] or ""} if inv else None), "av": av_tok(x["id"])},
         "orders": orders, "topups": tops})
@@ -2357,7 +2357,7 @@ async def notify_alert(uid, reason):
     try: u = D.user(uid)
     except Exception: u = None
     name = (u["name"] if u else "") or "—"; uname = ("@" + u["username"]) if (u and u["username"]) else "—"
-    txt = f"🚨 <b>Shubhali faoliyat</b>\n👤 {H.escape(name)} ({H.escape(uname)})\n🆔 <code>{uid}</code>\n⚠️ {H.escape(reason)}"
+    txt = f"🚨 <b>Shubhali faoliyat</b>\n👤 {H.escape(name)} ({H.escape(uname)})\n🆔 <code>{D.cid(uid)}</code> (TG <code>{uid}</code>)\n⚠️ {H.escape(reason)}"
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="👤 Profil", callback_data=f"susr{uid}"), InlineKeyboardButton(text="🔒 Qulflash", callback_data=f"susb{uid}")]])
     try: await bot.send_message(C.ADMIN_ID, txt, parse_mode="HTML", reply_markup=kb)
     except Exception: logging.exception("notify_alert")
