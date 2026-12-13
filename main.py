@@ -2120,16 +2120,17 @@ async def dc_webhook(r):
         return web.json_response({"error": "auth"}, status=401)
     try: text = str((await r.json()).get("text", ""))[:1000]
     except Exception: return web.json_response({"error": "bad"}, status=400)
+    ent = D.ledger_add(text)   # Agent 1: har bir bildirishnoma daftarga yoziladi (Kod bo'yicha dublikat rad etiladi)
+    if ent is None: return web.json_response({"ok": True, "result": "dup"})
+    lid = ent["id"]
     D.dc_expire()
-    cands = []
-    for a, b in _DC_AMT.findall(text):
-        uc = int(a) * 100 + int(b)
-        if uc not in cands: cands.append(uc)
+    cands = [ent["ucents"]] if ent["direction"] == "in" and ent["ucents"] else []   # faqat 'Zachislenie' va faqat 'Summa' (Balans/Komis emas)
     res, o = None, None
     for uc in cands:
         res, o = D.dc_pay(uc, C.REF_PERCENT)
         if res: break
     if res == "paid":
+        D.ledger_claim(lid, f"order:{o['id']}")
         await tell(o["user_id"], "dcpaid", amt=f"{o['base_amount']:g}")
         try: await bot.send_message(C.ADMIN_ID, f"💳 DC avto: ID <code>{D.cid(o['user_id'])}</code> +{o['base_amount']} TJS (to'langan {o['unique_amount']:.2f})", parse_mode="HTML")
         except Exception: pass

@@ -72,6 +72,12 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
                "ALTER TABLE users ADD COLUMN cid INTEGER",
                "CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER, title TEXT, source TEXT, region TEXT, price REAL, descr TEXT DEFAULT '', secret TEXT, imgs TEXT, status TEXT DEFAULT 'pending', buyer INTEGER, created REAL, sold_at REAL)",
                "CREATE INDEX IF NOT EXISTS ix_market_status ON market(status)",
+               "CREATE TABLE IF NOT EXISTS dc_ledger(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, text TEXT, h TEXT, ucents INTEGER, alts TEXT, direction TEXT, claimed_by TEXT)",
+               "CREATE INDEX IF NOT EXISTS ix_ledger_ts ON dc_ledger(ts)",
+               "ALTER TABLE dc_ledger ADD COLUMN code TEXT",
+               "ALTER TABLE dc_ledger ADD COLUMN sender TEXT",
+               "ALTER TABLE dc_ledger ADD COLUMN tx_ts REAL",
+               "CREATE UNIQUE INDEX IF NOT EXISTS ux_ledger_code ON dc_ledger(code) WHERE code IS NOT NULL",
                "ALTER TABLE market ADD COLUMN game TEXT DEFAULT ''",
                "ALTER TABLE market ADD COLUMN level TEXT DEFAULT ''",
                "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_cid ON users(cid) WHERE cid IS NOT NULL",
@@ -650,3 +656,39 @@ def mk_buy(mid, uid, fee):
         db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, "Account purchase", -m["price"]))
         db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (m["seller"], "Account sale", get))
         db.execute("COMMIT"); return "ok", m, get
+
+# ---------- AGENT 1: DC daftari (faqat o'qish; pul o'tkazish huquqi yo'q, hech qanday kalit saqlanmaydi) ----------
+def ledger_parse(text):
+    """DC bildirishnomasi: 'Зачисление средств / Summa 4.00 TJS / Data 19:17 13.12.26 / Otpravitel 992.. / Kod 214.. / Balans ..'
+    Faqat 'Zachislenie' (kirim) bildirishnomalari 'in' hisoblanadi; 'Balans' va 'Komis' summalari hisobga olinmaydi."""
+    import re
+    low = text.lower(); g = lambda p: (re.search(p, text, re.I) or [None, None])[1]
+    inc = bool(re.search(r"зачислен|zachislen", low))
+    am = g(r"summa\s+(\d{1,7}[.,]\d{2})")
+    cents = int(round(float(am.replace(",", ".")) * 100)) if am else None
+    tx = None
+    d = re.search(r"data\s+(\d{1,2}):(\d{2})\s+(\d{1,2})\.(\d{1,2})\.(\d{2})", text, re.I)
+    if d:
+        import config as C
+        from datetime import datetime, timezone, timedelta
+        try:
+            hh, mi, dd, mo, yy = map(int, d.groups())
+            tx = datetime(2000 + yy, mo, dd, hh, mi, tzinfo=timezone(timedelta(hours=C.TZ_HOURS))).timestamp()
+        except Exception: tx = None
+    return {"in": inc, "cents": cents, "code": g(r"kod\s+(\S+)"), "sender": g(r"otpravitel\s+(\S+)"), "tx_ts": tx}
+def ledger_add(text):
+    """Bildirishnomani daftarga yozadi. Dublikat (shu 'Kod' yoki 120 soniyada bir xil matn) bo'lsa None. Aks holda yozuv qaytadi."""
+    import hashlib
+    now = time.time(); h = hashlib.sha1(text.encode()).hexdigest(); p = ledger_parse(text)
+    with _l:
+        if p["code"] and db.execute("SELECT 1 FROM dc_ledger WHERE code=?", (p["code"],)).fetchone(): return None
+        if db.execute("SELECT 1 FROM dc_ledger WHERE h=? AND ts>?", (h, now - 120)).fetchone(): return None
+        i = db.execute("INSERT INTO dc_ledger(ts,text,h,ucents,direction,code,sender,tx_ts) VALUES(?,?,?,?,?,?,?,?)",
+                       (now, text[:1000], h, p["cents"], "in" if p["in"] else "other", p["code"], p["sender"], p["tx_ts"])).lastrowid
+        return db.execute("SELECT * FROM dc_ledger WHERE id=?", (i,)).fetchone()
+def ledger_find(cents, t_from, t_to):
+    """Savol: 'shu summa, shu vaqt oralig'ida pul TUSHDIMI?' Faqat hali ishlatilmagan kirimlar. Faqat o'qiydi."""
+    return q("SELECT * FROM dc_ledger WHERE direction='in' AND claimed_by IS NULL AND ucents=? AND ts BETWEEN ? AND ? ORDER BY ts DESC", (cents, t_from, t_to)).fetchall()
+def ledger_claim(lid, who):
+    """Kirimni bitta to'lovga biriktiradi: bitta pul ikki mijozga/ikki chekka yozilmasin."""
+    return q("UPDATE dc_ledger SET claimed_by=? WHERE id=? AND claimed_by IS NULL", (who, lid)).rowcount
