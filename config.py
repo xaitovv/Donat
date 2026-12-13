@@ -151,3 +151,7 @@ DC_ADMIN_PHONE = os.getenv("DC_ADMIN_PHONE", "").strip()          # havoladagi a
 DC_F1 = os.getenv("DC_F1", "133").strip()                         # havoladagi f1= (DC maydon kodi)
 DC_WEBHOOK_SECRET = os.getenv("DC_WEBHOOK_SECRET", "").strip()    # MacroDroid x-secret sarlavhasi
 DC_AUTO = bool(DC_ADMIN_PHONE and DC_WEBHOOK_SECRET)
+
+# --- Balans to'ldirish chegaralari (bitta joyda; Render'da TOPUP_MIN / TOPUP_MAX bilan ham o'zgartirsa bo'ladi) ---
+TOPUP_MIN = float(os.getenv("TOPUP_MIN", "5") or 5)
+TOPUP_MAX = float(os.getenv("TOPUP_MAX", "5000") or 5000)   # chegara KIRITILGAN (asosiy) summaga tegishli; DC'da to'lanadigan noyob summa +0.01..0.09 ko'proq bo'ladi

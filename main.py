@@ -960,7 +960,7 @@ _CAT_CACHE = {}   # mijoz ID -> {"t":..., "v":...}
 async def catalog(r):
     cc = _CAT_CACHE.setdefault(TN.current().id, {"t": 0, "v": None})
     if time.time() - cc["t"] > 3:   # 3 soniya kesh: ro'yxatdan o'tmagan oqim bazani va Telegram API'ni har safar urmasin
-        cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "tmin": C.TOPUP_MIN, "tmax": C.TOPUP_MAX, "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
+        cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "tmin": getattr(C, "TOPUP_MIN", 5.0), "tmax": getattr(C, "TOPUP_MAX", 5000.0), "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
         cc["t"] = time.time()
     return web.json_response(cc["v"])
 async def me(r):
@@ -2011,7 +2011,7 @@ def parse_amount(v):
     if not _AMT_RE.match(s): return None, "fmt"
     return float(s), None
 def amount_error(a):
-    return {"error": "range", "min": C.TOPUP_MIN, "max": C.TOPUP_MAX} if not (C.TOPUP_MIN <= a <= C.TOPUP_MAX) else None
+    return {"error": "range", "min": getattr(C, "TOPUP_MIN", 5.0), "max": getattr(C, "TOPUP_MAX", 5000.0)} if not (getattr(C, "TOPUP_MIN", 5.0) <= a <= getattr(C, "TOPUP_MAX", 5000.0)) else None
 async def topup(r):
     try: d = await r.json()
     except Exception: return web.json_response({"error": "bad"})
