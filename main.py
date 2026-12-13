@@ -960,7 +960,7 @@ _CAT_CACHE = {}   # mijoz ID -> {"t":..., "v":...}
 async def catalog(r):
     cc = _CAT_CACHE.setdefault(TN.current().id, {"t": 0, "v": None})
     if time.time() - cc["t"] > 3:   # 3 soniya kesh: ro'yxatdan o'tmagan oqim bazani va Telegram API'ni har safar urmasin
-        cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
+        cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "tmin": C.TOPUP_MIN, "tmax": C.TOPUP_MAX, "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
         cc["t"] = time.time()
     return web.json_response(cc["v"])
 async def me(r):
@@ -1999,17 +1999,35 @@ async def order(r):
         t = asyncio.create_task(dx_place(oid, price, sku, fields, qty if stars else None)); TASKS.add(t); t.add_done_callback(TASKS.discard)
     return web.json_response({"ok": True, "balance": round(D.user(uid)["balance"], 2), "price": price, "game": gname, "item": iname, "nick": nick, "reward": rw})
 
+_AMT_RE = re.compile(r"^\d{1,9}(\.\d{1,2})?$", re.ASCII)
+def parse_amount(v):
+    """Summani qat'iy o'qiydi: 10, "10", " 10 ", "10,5", 10.5 -> qabul; "10a", "1e5", "10.999", nan, inf, manfiy -> (None, 'fmt')."""
+    if isinstance(v, bool) or v is None: return None, "fmt"
+    if isinstance(v, float):
+        if not math.isfinite(v): return None, "fmt"
+        v = format(v, "f") if "e" in repr(v).lower() else repr(v)
+    s = str(v).strip().replace(",", ".")
+    if s.endswith(".0"): s = s[:-2]
+    if not _AMT_RE.match(s): return None, "fmt"
+    return float(s), None
+def amount_error(a):
+    return {"error": "range", "min": C.TOPUP_MIN, "max": C.TOPUP_MAX} if not (C.TOPUP_MIN <= a <= C.TOPUP_MAX) else None
 async def topup(r):
-    d = await r.json()
-    try: a = round(float(d.get("amount", 0)), 2)
-    except Exception: a = 0
+    try: d = await r.json()
+    except Exception: return web.json_response({"error": "bad"})
+    if not isinstance(d, dict): return web.json_response({"error": "bad"})
+    a, err = parse_amount(d.get("amount"))
+    if err: return web.json_response({"error": err})
+    e = amount_error(a)
+    if e: return web.json_response(e)   # chegara tekshiruvi to'lov rekvizitlari ko'rsatilishidan oldin
     x = next((p for p in C.PAY if p["id"] == d.get("method")), None)
-    if not x or not 10 <= a <= 5000: return web.json_response({"error": "bad"})
+    if not x: return web.json_response({"error": "bad"})
+    if x["id"] == "dc" and C.DC_AUTO and a != int(a): return web.json_response({"error": "int"})
     if D.has_pending(r["u"]["id"]): return web.json_response({"error": "pending"})
     pa = a if x["cur"] == "TJS" else round(a / C.RATE)
     extra = {}
     if x["id"] == "dc" and C.DC_AUTO:   # avto-rejim: noyob summa + DC to'lov havolasi
-        o = D.dc_create(r["u"]["id"], round(a))
+        o = D.dc_create(r["u"]["id"], int(a))
         if not o: return web.json_response({"error": "busy"})
         pa = o["unique_amount"]; a = o["base_amount"]
         extra = {"auto": True, "exp": int(o["expires_at"]), "link": f"https://pay.dc.tj/?a={urllib.parse.quote(C.DC_ADMIN_PHONE)}&s={pa:.2f}&c=ID{D.cid(r['u']['id'])}&f1={C.DC_F1}"}
@@ -2057,12 +2075,14 @@ async def rcpt_ai_task(tid, msg_id, cap, kb, raw, want, value):
     except Exception: logging.exception("rcpt_ai_task")
 async def receipt_api(r):
     d = await r.json(); uid = r["u"]["id"]; tg = r["tg"]
-    try: a = round(float(d.get("amount", 0)), 2)
-    except Exception: a = 0
+    if not isinstance(d, dict): return web.json_response({"error": "bad"})
+    a, err = parse_amount(d.get("amount"))
+    if err: return web.json_response({"error": err})
+    if amount_error(a): return web.json_response(amount_error(a))
     x = next((p for p in C.PAY if p["id"] == d.get("method")), None)
     try: raw = base64.b64decode(str(d.get("image", "")).split(",")[-1], validate=True)
     except Exception: raw = b""
-    if not x or not 10 <= a <= 5000 or not 1000 < len(raw) < 6_000_000 or not (raw[:3] == b"\xff\xd8\xff" or raw[:4] == b"\x89PNG"):
+    if not x or not 1000 < len(raw) < 6_000_000 or not (raw[:3] == b"\xff\xd8\xff" or raw[:4] == b"\x89PNG"):
         return web.json_response({"error": "bad"})
     h = hashlib.sha256(raw).hexdigest()
     if D.rhash_get(h): return web.json_response({"error": "dup"})   # shu chek avval ishlatilgan
