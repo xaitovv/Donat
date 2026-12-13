@@ -311,3 +311,85 @@ body:not(.light) .btn:active,body:not(.light) .white:active,body:not(.light) .rw
 @media(prefers-reduced-motion:reduce){#app.in>*{animation:none}}
 /* eng kichik telefonlar (320px) */
 @media(max-width:360px){body:not(.light) main{padding:12px}body:not(.light) #nav,body:not(.light) .buy{left:12px;right:12px}body:not(.light) .grid3{gap:8px}body:not(.light) .btn{font-size:15px}body:not(.light) .card{padding:14px}body:not(.light) #nav a span{font-size:10px}}
+
+/* ===================== KUNDUZGI REJIM (yangi uslub) ===================== */
+body.light{--bg:#f4f4f0;--card:#fff;--card2:#eeeee8;--line:#dedfd6;--tx:#0a0a0a;--mut:#5a5a54;--pr:#c8ff3d;--pr2:#c8ff3d;--prt:#3d5800;--on:#000;--ok:#0f8f55;--bad:#d62b2b;--r:16px;--rc:20px;--g:12px}
+body.light{font-family:Inter,"SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body.light h1,body.light h2,body.light h3{letter-spacing:-.02em}
+body.light img{max-width:100%}
+body.light main{padding:16px}
+body.light .card,body.light .oc,body.light .rk,body.light .tkc{border-radius:var(--rc);margin-bottom:var(--g);padding:16px}
+body.light .grid3,body.light .row3,body.light .wrow,body.light .flex{gap:var(--g)}
+body.light .btn,body.light .white,body.light .rwbtn{min-height:52px;border-radius:var(--r);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+body.light input,body.light select,body.light textarea,body.light .seg,body.light .pk,body.light .reg a,body.light .rchips a,body.light .hrow{border-radius:var(--r)}
+body.light .seg{border-radius:var(--rc);padding:4px;margin:var(--g) 0}.seg a{border-radius:var(--r)}
+body.light .game i,body.light .pm.big,body.light .hero,body.light .bal,body.light .wcard,body.light .wadd,body.light .promo,body.light .rw,body.light .rwb{border-radius:var(--rc)}
+body.light .lbl{color:var(--mut);margin:var(--g) 0 8px}
+body.light .sm,body.light .sm2,body.light small{color:var(--mut)}
+body.light .btn:not(:disabled),body.light .white,body.light .rwbtn,body.light .buy{background:var(--pr);color:var(--on);box-shadow:none;animation:none}
+body.light .btn:disabled{background:var(--card2);color:var(--mut);opacity:1;border:1px solid var(--line)}
+body.light .seg a.on,body.light .reg.chips a.on,body.light .rchips a.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+body.light .pk.on,body.light .reg a.on{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr);background:var(--card2)}
+body.light .pk span,body.light .pm .pmamt b,body.light .pm.big .pmamt b,body.light .pill.lk{color:var(--prt)}
+body.light .av,body.light .logo{background:var(--pr);color:var(--on);box-shadow:none;border:0}
+body.light .ring{background:var(--pr)}body.light .ring>div{background:var(--card2)}
+body.light .sw{background:var(--pr)}body.light .sw:after{background:var(--on)}body.light .sw.off{background:var(--line)}body.light .sw.off:after{background:var(--mut)}
+body.light .oc{border-left:3px solid var(--pr)}
+body.light .pk em,body.light .bdg.a{background:var(--pr);color:var(--on)}body.light .bdg.n{background:#fff;color:#000}
+body.light .oi{background:var(--card2)}
+body.light .wcard,body.light .hero,body.light .bal{background:var(--pr);color:var(--on)}
+body.light .wcard .wi,body.light .wcard small,body.light .wcard a{color:var(--on)}body.light .wcard small{opacity:.75}
+body.light .glass{background:var(--card2);border:1px solid var(--line);border-radius:var(--r);color:var(--tx)}
+body.light .wadd,body.light .hbtn{background:var(--card);border:1px solid var(--line);color:var(--prt)}
+body.light .promo,body.light .rw,body.light .rwb,body.light .pm.big{background:var(--card);background-image:none;border:1px solid var(--pr);box-shadow:none;animation:none;color:var(--tx)}
+body.light .rwb::after{display:none}body.light .rwgift,body.light .rwbi,body.light .rwfree,body.light .rwb.ready{animation:none}
+body.light .rw.ready,body.light .rwb.ready,body.light .amin{animation:none;box-shadow:none}
+body.light .rwfree,body.light .rwb.ready .rwbc,body.light .rwbc{background:var(--pr);color:var(--on)}
+body.light .rwbi,body.light .timer div,body.light .rwtot div{background:var(--card2);color:var(--tx)}
+body.light .rwseg i.on,body.light .rwbar i{background:var(--pr);box-shadow:none}body.light .rwseg i,body.light .rwbar{background:var(--card2)}
+body.light .amin{border:1.5px solid var(--pr);border-radius:var(--rc)}body.light .amin span{background:var(--card2);color:var(--prt)}
+body.light .tkm.me{background:var(--card2);border-color:var(--pr)}
+body.light #nav{left:16px;right:16px;bottom:16px;border-radius:var(--rc);background:#0e0e0ef2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body.light #nav a{color:var(--mut);border-radius:var(--r)}body.light #nav a.on{background:var(--card2);color:var(--prt)}
+body.light .buy{left:16px;right:16px}
+body.light [style*="color:#8b7bff"],body.light [style*="color:#a99bff"],body.light [style*="color:#c4baff"],body.light [style*="color:#7c6bff"],body.light a[style*="#8b7bff"]{color:var(--prt)!important}
+body.light [style*="background:#8b7bff"],body.light [style*="background:#7c6bff"],body.light [style*="background:#3b3399"]:not(.btn){background:var(--pr)!important;color:var(--on)!important}
+body.light [style*="background:#2a2150"],body.light [style*="background:#171a33"],body.light [style*="background:#1d2347"],body.light [style*="background:#101022"]{background:var(--card2)!important;color:var(--tx)!important;border-color:var(--line)!important}
+body.light .sm2,body.light [style*="color:#5a5a78"]{color:var(--mut)!important}
+body.light .btn,body.light .white,body.light .rwbtn,body.light .hbtn,body.light .wadd,body.light .glass,body.light .pk,body.light .game,body.light .mr,body.light .reg a,body.light .rchips a,body.light .seg a,body.light .pm,body.light #nav a,body.light .oc,body.light .rk,body.light .card[onclick]{transition:transform .14s ease,background-color .14s ease}
+body.light .btn:active,body.light .white:active,body.light .rwbtn:active,body.light .hbtn:active,body.light .wadd:active,body.light .glass:active,body.light .pk:active,body.light .game:active,body.light .mr:active,body.light .reg a:active,body.light .rchips a:active,body.light .seg a:active,body.light .pm:active,body.light #nav a:active,body.light .oc:active,body.light .rk:active,body.light .card[onclick]:active{transform:scale(.96)}
+@media(max-width:360px){body.light main{padding:12px}body.light #nav,body.light .buy{left:12px;right:12px}body.light .grid3{gap:8px}body.light .btn{font-size:15px}body.light .card{padding:14px}body.light #nav a span{font-size:10px}}
+body.light #nav{background:#fffffff2;border-color:var(--line)}
+body.light .bdg.n{background:#000;color:#fff}
+body.light .pk.on,body.light .reg a.on,body.light .amin{border-color:var(--tx);box-shadow:none}
+body.light .pk.on{box-shadow:0 0 0 1px var(--tx)}
+body.light .promo,body.light .rw,body.light .rwb,body.light .pm.big{border-color:var(--tx)}
+body.light .card,body.light #nav,body.light .seg,body.light .oc,body.light .rk{box-shadow:none}
+body.light .wadd,body.light .hbtn{background:var(--card);color:var(--tx)}
+body.light #nav a.on{background:var(--pr);color:var(--on)}
+body.light .tkm.me{border-color:var(--tx)}
+body.light [style*="background:#2a2150"]:not(.btn),body.light [style*="background:#171a33"],body.light [style*="background:#1d2347"],body.light [style*="background:#101022"],body.light .btn[style*="background:#2a2150"]{background:var(--card2)!important;color:var(--tx)!important;border-color:var(--line)!important}
+body.light .oi,body.light .ring>div{background:var(--card2);color:var(--tx)}
+body.light .pill.lk{color:var(--prt)}
+
+/* ===================== Игры/Аккаунты tablari: yumaloq (ikkala rejim) ===================== */
+.seg{border-radius:999px!important;padding:4px!important;gap:4px}
+.seg a{border-radius:999px!important;padding:11px 8px!important}
+/* ===================== ADMIN PANEL: toza va sodda (ikkala rejim) ===================== */
+.adm-wrap{padding-bottom:8px}
+.adm-wrap h1{font-size:22px!important;letter-spacing:-.02em}
+.adm-wrap .lbl{font-size:12px;margin:24px 4px 10px;letter-spacing:.1em}
+.adm-wrap .card{padding:16px;border-radius:var(--rc,20px);margin-bottom:10px}
+.adm-wrap .gr{gap:14px;padding:14px 16px}
+.adm-wrap .gr .av{width:48px!important;height:48px!important;border-radius:14px!important;font-size:20px;flex:none}
+.adm-wrap .gr b{font-size:16px!important;font-weight:700}
+.adm-wrap .gr small{font-size:13px!important;line-height:1.35}
+.adm-wrap .gr>span:last-child{font-size:22px;color:var(--mut)}
+.adm-wrap .gr .av[style*="background:#1f3a2e"],.adm-wrap .gr .av[style*="background:#3a1f1f"],.adm-wrap .gr .av[style*="background:#3a3320"],.adm-wrap .gr .av[style*="background:#1f2a3a"],.adm-wrap .gr .av[style*="background:#2a2150"]{background:var(--card2)!important;color:var(--tx)!important;border:1px solid var(--line)}
+.adm-wrap input,.adm-wrap select,.adm-wrap textarea{font-size:16px;padding:13px 14px;border-radius:var(--r,16px);min-height:48px}
+.adm-wrap .card small{font-size:13px}
+.adm-wrap .btn{min-height:50px}
+.adm-wrap .pill{border-radius:999px;padding:5px 11px;font-size:12px}
+.adm-wrap .rchips{gap:8px}.adm-wrap .rchips a{padding:10px 16px;border-radius:999px;font-size:14px}
+.adm-wrap .sw{flex:none}
+.adm-wrap [style*="margin-bottom:10px"]{margin-bottom:10px}

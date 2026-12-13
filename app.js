@@ -56,7 +56,7 @@ function render(){
   if(S.locked)return;
   const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
-  const hc=document.body.classList.contains("light")?"#f5f7fb":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
+  const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   $("#nav").style.display=v=="res"?"none":"";
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","admg","adu","adus","ads","ada","adb","adp"].includes(v)?"":sub?"menu":v;
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");
