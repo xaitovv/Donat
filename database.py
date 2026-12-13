@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
                "ALTER TABLE users ADD COLUMN cid INTEGER",
                "CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER, title TEXT, source TEXT, region TEXT, price REAL, descr TEXT DEFAULT '', secret TEXT, imgs TEXT, status TEXT DEFAULT 'pending', buyer INTEGER, created REAL, sold_at REAL)",
                "CREATE INDEX IF NOT EXISTS ix_market_status ON market(status)",
+               "ALTER TABLE market ADD COLUMN game TEXT DEFAULT ''",
+               "ALTER TABLE market ADD COLUMN level TEXT DEFAULT ''",
                "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_cid ON users(cid) WHERE cid IS NOT NULL",
                "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
                "ALTER TABLE users ADD COLUMN username TEXT DEFAULT ''",
@@ -617,11 +619,11 @@ def cid(uid):
         db.execute("COMMIT"); return n
 
 # ---------- Akkaunt bozori (mijozlar bir-biriga akkaunt sotadi) ----------
-def mk_add(uid, title, source, region, price, descr, secret, imgs):
+def mk_add(uid, title, source, region, price, descr, secret, imgs, game="", level=""):
     with _l:
         if db.execute("SELECT COUNT(*) FROM market WHERE seller=? AND status IN('pending','active')", (uid,)).fetchone()[0] >= 5: return -1
-        return db.execute("INSERT INTO market(seller,title,source,region,price,descr,secret,imgs,created) VALUES(?,?,?,?,?,?,?,?,?)",
-                          (uid, title, source, region, price, descr, secret, json.dumps(imgs), time.time())).lastrowid
+        return db.execute("INSERT INTO market(seller,title,source,region,price,descr,secret,imgs,created,game,level) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                          (uid, title, source, region, price, descr, secret, json.dumps(imgs), time.time(), game, level)).lastrowid
 def mk_get(mid): return q("SELECT * FROM market WHERE id=?", (mid,)).fetchone()
 def mk_set(mid, frm, to, uid=None):
     """holatni o'zgartiradi (faqat frm holatidan). uid berilsa — faqat shu sotuvchi."""

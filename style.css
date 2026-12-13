@@ -425,3 +425,13 @@ body .btn,body.light .btn,body .white,body .rwbtn{border-radius:999px!important}
 .mkst{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;background:var(--card2);color:var(--mut);white-space:nowrap}
 .mkst.active{background:var(--pr);color:var(--on,#fff)}.mkst.pending{color:#f5b301}.mkst.rejected,.mkst.cancelled{color:#ef4444}
 textarea{width:100%;box-sizing:border-box}
+
+/* ===== Akkaunt sotish: bosqichlar ===== */
+.mkprog{margin:6px 0 20px}.mkprog small{color:var(--mut);display:block;margin-top:8px}.mkprog small b{color:var(--prt,var(--pr))}
+.mkbx{height:8px;border-radius:999px;background:var(--card2);overflow:hidden}.mkbx i{display:block;height:100%;background:var(--pr);border-radius:999px;transition:width .3s ease}
+.mkq{margin:0 0 16px;font-size:22px;letter-spacing:-.02em}
+.mkgms{display:grid;grid-template-columns:1fr 1fr;gap:var(--g,12px)}
+.mkgm{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 8px;border:1.5px solid var(--line);border-radius:var(--rc,20px);background:var(--card);cursor:pointer;transition:transform .14s ease}
+.mkgm span{font-size:40px}.mkgm:active{transform:scale(.96)}.mkgm.on{border-color:var(--pr)}
+.mkchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mkchips a{padding:8px 14px;border-radius:999px;background:var(--card2);color:var(--tx);font-size:14px;cursor:pointer}
+.mknav{display:flex;gap:var(--g,12px);margin-top:24px}.mknav .btn{flex:1}

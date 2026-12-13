@@ -2151,10 +2151,10 @@ _MKT = {
             mk_sold="💰 <b>Your account was sold!</b>\n{title}\n<b>+{amt} TJS</b> added to your balance ({fee}% fee).", mk_bought="🛒 <b>You bought:</b> {title}\n\n🔐 Account details:\n<code>{secret}</code>\n\nAlso in the app: Accounts → My listings."),
 }
 for _l, _v in _MKT.items(): T[_l].update(_v)
-MK_HITS = {}; _MK_CACHE = {}
+MK_HITS = {}; _MK_CACHE = {}; MK_GAMES = {"ff": "Free Fire", "pubg": "PUBG"}
 def _mk_forbid(): return web.json_response({"error": "forbidden"}, status=403) if TN.current().id else None
 def _mk_view(x, uid=None):
-    return {"id": x["id"], "title": x["title"], "source": x["source"], "region": x["region"], "price": x["price"], "descr": x["descr"] or "",
+    return {"id": x["id"], "title": x["title"], "source": x["source"], "region": x["region"], "price": x["price"], "descr": x["descr"] or "", "game": x["game"] or "", "level": x["level"] or "",
             "n": len(json.loads(x["imgs"] or "[]")), "mine": x["seller"] == uid}
 async def mk_list(r):
     if (f := _mk_forbid()): return f
@@ -2190,10 +2190,13 @@ async def mk_new(r):
     try: d = await r.json()
     except Exception: return web.json_response({"error": "bad"})
     if not isinstance(d, dict): return web.json_response({"error": "bad"})
-    title, source, region = _mk_txt(d.get("title"), 3, 60), _mk_txt(d.get("source"), 2, 40), _mk_txt(d.get("region"), 2, 40)
-    descr = str(d.get("descr") or "").strip()[:600]; secret = str(d.get("secret") or "").strip()[:400]
+    game = d.get("game") if d.get("game") in MK_GAMES else None
+    level = _mk_txt(d.get("level"), 1, 10); region = _mk_txt(d.get("region"), 2, 40); source = _mk_txt(d.get("source"), 2, 40)
+    login = _mk_txt(d.get("login"), 3, 120); pw = str(d.get("password") or "").strip()[:120]
+    descr = str(d.get("descr") or "").strip()[:600]
     price, err = parse_amount(d.get("price"))
-    if not (title and source and region) or len(secret) < 3 or err: return web.json_response({"error": "fill"})
+    if not (game and level and region and source and login) or len(pw) < 3 or err: return web.json_response({"error": "fill"})
+    title = f"{MK_GAMES[game]} · Lvl {level}"; secret = f"Login: {login}\nParol: {pw}"
     if not (C.MARKET_MIN <= price <= C.MARKET_MAX): return web.json_response({"error": "range", "min": C.MARKET_MIN, "max": C.MARKET_MAX})
     imgs = d.get("images")
     if not isinstance(imgs, list) or not 1 <= len(imgs) <= 10: return web.json_response({"error": "imgs"})
@@ -2210,11 +2213,11 @@ async def mk_new(r):
         fids = [mm.photo[-1].file_id for mm in sent]
     except Exception:
         logging.exception("mk album"); return web.json_response({"error": "server"})
-    mid = D.mk_add(uid, title, source, region, price, descr, secret, fids)
+    mid = D.mk_add(uid, title, source, region, price, descr, secret, fids, game, level)
     if mid == -1: return web.json_response({"error": "limit"})
     e = H.escape; tg = r["tg"]
     txt = (f"🛍 <b>Yangi akkaunt e'loni #{mid}</b>\n📝 {e(title)}\n🔑 Nimadan ochilgan: <b>{e(source)}</b>\n🌍 Region: <b>{e(region)}</b>\n💵 Narx: <b>{price:g} TJS</b>\n"
-           f"📄 {e(descr) or '—'}\n🔐 Ma'lumot: <code>{e(secret)}</code>\n🆔 Sotuvchi: <code>{D.cid(uid)}</code> (TG <code>{uid}</code>) {e(tg.get('first_name', ''))}")
+           f"📄 {e(descr) or '—'}\n🔐 Kirish ma'lumoti (akkauntga kirib tekshiring: haqiqiymi, ban emasmi):\n<code>{e(secret)}</code>\n🆔 Sotuvchi: <code>{D.cid(uid)}</code> (TG <code>{uid}</code>) {e(tg.get('first_name', ''))}")
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"mkok{mid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"mkno{mid}")]])
     try: await bot.send_message(C.ADMIN_ID, txt, parse_mode="HTML", reply_markup=kb)
     except Exception: logging.exception("mk admin msg")
