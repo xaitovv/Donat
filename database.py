@@ -663,7 +663,8 @@ def ledger_parse(text):
     Faqat 'Zachislenie' (kirim) bildirishnomalari 'in' hisoblanadi; 'Balans' va 'Komis' summalari hisobga olinmaydi."""
     import re
     low = text.lower(); g = lambda p: (re.search(p, text, re.I) or [None, None])[1]
-    inc = bool(re.search(r"зачислен|zachislen", low))
+    out = bool(re.search(r"успешно зачислено|сервис\s*:|на сумму|счет\s*:", low))   # siz xizmatga to'lagan (chiqim)
+    inc = not out and bool(re.search(r"зачисление\s+средств|zachislenie", low))
     am = g(r"summa\s+(\d{1,7}[.,]\d{2})")
     cents = int(round(float(am.replace(",", ".")) * 100)) if am else None
     tx = None
@@ -675,7 +676,7 @@ def ledger_parse(text):
             hh, mi, dd, mo, yy = map(int, d.groups())
             tx = datetime(2000 + yy, mo, dd, hh, mi, tzinfo=timezone(timedelta(hours=C.TZ_HOURS))).timestamp()
         except Exception: tx = None
-    return {"in": inc, "cents": cents, "code": g(r"kod\s+(\S+)"), "sender": g(r"otpravitel\s+(\S+)"), "tx_ts": tx}
+    return {"in": inc, "out": out, "cents": cents, "code": g(r"kod\s+(\S+)"), "sender": g(r"otpravitel\s+(\S+)"), "tx_ts": tx}
 def ledger_add(text):
     """Bildirishnomani daftarga yozadi. Dublikat (shu 'Kod' yoki 120 soniyada bir xil matn) bo'lsa None. Aks holda yozuv qaytadi."""
     import hashlib
@@ -684,7 +685,7 @@ def ledger_add(text):
         if p["code"] and db.execute("SELECT 1 FROM dc_ledger WHERE code=?", (p["code"],)).fetchone(): return None
         if db.execute("SELECT 1 FROM dc_ledger WHERE h=? AND ts>?", (h, now - 120)).fetchone(): return None
         i = db.execute("INSERT INTO dc_ledger(ts,text,h,ucents,direction,code,sender,tx_ts) VALUES(?,?,?,?,?,?,?,?)",
-                       (now, text[:1000], h, p["cents"], "in" if p["in"] else "other", p["code"], p["sender"], p["tx_ts"])).lastrowid
+                       (now, text[:1000], h, p["cents"], "in" if p["in"] else ("out" if p["out"] else "other"), p["code"], p["sender"], p["tx_ts"])).lastrowid
         return db.execute("SELECT * FROM dc_ledger WHERE id=?", (i,)).fetchone()
 def ledger_find(cents, t_from, t_to):
     """Savol: 'shu summa, shu vaqt oralig'ida pul TUSHDIMI?' Faqat hali ishlatilmagan kirimlar. Faqat o'qiydi."""
