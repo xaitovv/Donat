@@ -147,6 +147,7 @@ def __getattr__(name):
     raise AttributeError(name)
 
 # --- DC avto-to'ldirish (MacroDroid -> /dc-webhook) ---
-DC_ADMIN_PHONE = os.getenv("DC_ADMIN_PHONE", "").strip()          # havoladagi a= (qabul qiluvchi telefon)
+DC_ADMIN_PHONE = os.getenv("DC_ADMIN_PHONE", "").strip()          # havoladagi a= (DC hisob raqami, masalan 9762000283775962)
+DC_F1 = os.getenv("DC_F1", "133").strip()                         # havoladagi f1= (DC maydon kodi)
 DC_WEBHOOK_SECRET = os.getenv("DC_WEBHOOK_SECRET", "").strip()    # MacroDroid x-secret sarlavhasi
 DC_AUTO = bool(DC_ADMIN_PHONE and DC_WEBHOOK_SECRET)

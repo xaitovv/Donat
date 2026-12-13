@@ -2012,7 +2012,7 @@ async def topup(r):
         o = D.dc_create(r["u"]["id"], round(a))
         if not o: return web.json_response({"error": "busy"})
         pa = o["unique_amount"]; a = o["base_amount"]
-        extra = {"auto": True, "exp": int(o["expires_at"]), "link": f"https://pay.dc.tj/?a={urllib.parse.quote(C.DC_ADMIN_PHONE)}&s={pa:.2f}&c=ID{r['u']['id']}"}
+        extra = {"auto": True, "exp": int(o["expires_at"]), "link": f"https://pay.dc.tj/?a={urllib.parse.quote(C.DC_ADMIN_PHONE)}&s={pa:.2f}&c=ID{r['u']['id']}&f1={C.DC_F1}"}
     return web.json_response({**extra, "ok": True, "id": 0, "amount": a, "pay": pa, "cur": x["cur"], "type": x["type"], "value": x["value"], "holder": x["holder"], "name": x["name"], "icon": x["icon"], "color": x["color"], "method": x["id"]})
 def _digits(s): return re.sub(r"\D", "", str(s or ""))
 def ai_report(res, want, value):
