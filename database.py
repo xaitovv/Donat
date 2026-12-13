@@ -1,3 +1,4 @@
+import json
 import sqlite3, secrets, threading, hashlib, time, os
 import logging, persist, cloud, tenant as T
 _l = threading.Lock()
@@ -69,6 +70,8 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
     for _s in ("CREATE TABLE IF NOT EXISTS ratings(oid INTEGER PRIMARY KEY,uid INTEGER,stars INTEGER)",
                "ALTER TABLE users ADD COLUMN lang_set INTEGER DEFAULT 0",
                "ALTER TABLE users ADD COLUMN cid INTEGER",
+               "CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER, title TEXT, source TEXT, region TEXT, price REAL, descr TEXT DEFAULT '', secret TEXT, imgs TEXT, status TEXT DEFAULT 'pending', buyer INTEGER, created REAL, sold_at REAL)",
+               "CREATE INDEX IF NOT EXISTS ix_market_status ON market(status)",
                "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_cid ON users(cid) WHERE cid IS NOT NULL",
                "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
                "ALTER TABLE users ADD COLUMN username TEXT DEFAULT ''",
@@ -612,3 +615,36 @@ def cid(uid):
         else: n = max(db.execute("SELECT COALESCE(MAX(cid),0) FROM users").fetchone()[0], CID_START) + 1
         db.execute("UPDATE users SET cid=? WHERE id=?", (n, uid))
         db.execute("COMMIT"); return n
+
+# ---------- Akkaunt bozori (mijozlar bir-biriga akkaunt sotadi) ----------
+def mk_add(uid, title, source, region, price, descr, secret, imgs):
+    with _l:
+        if db.execute("SELECT COUNT(*) FROM market WHERE seller=? AND status IN('pending','active')", (uid,)).fetchone()[0] >= 5: return -1
+        return db.execute("INSERT INTO market(seller,title,source,region,price,descr,secret,imgs,created) VALUES(?,?,?,?,?,?,?,?,?)",
+                          (uid, title, source, region, price, descr, secret, json.dumps(imgs), time.time())).lastrowid
+def mk_get(mid): return q("SELECT * FROM market WHERE id=?", (mid,)).fetchone()
+def mk_set(mid, frm, to, uid=None):
+    """holatni o'zgartiradi (faqat frm holatidan). uid berilsa — faqat shu sotuvchi."""
+    sql = "UPDATE market SET status=? WHERE id=? AND status IN (%s)" % ",".join("?" * len(frm))
+    args = [to, mid, *frm]
+    if uid is not None: sql += " AND seller=?"; args.append(uid)
+    return q(sql, args).rowcount
+def mk_active(): return q("SELECT * FROM market WHERE status='active' ORDER BY id DESC LIMIT 200").fetchall()
+def mk_mine(uid):
+    return (q("SELECT * FROM market WHERE seller=? ORDER BY id DESC LIMIT 50", (uid,)).fetchall(),
+            q("SELECT * FROM market WHERE buyer=? ORDER BY sold_at DESC LIMIT 50", (uid,)).fetchall())
+def mk_buy(mid, uid, fee):
+    """('ok', e'lon, sotuvchiga tushgan summa) | ('gone'|'own'|'money', ...). Hammasi bitta tranzaksiyada: pul ikki marta yechilmaydi."""
+    with _l:
+        db.execute("BEGIN IMMEDIATE")
+        m = db.execute("SELECT * FROM market WHERE id=? AND status='active'", (mid,)).fetchone()
+        if not m: db.execute("ROLLBACK"); return "gone", None, 0
+        if m["seller"] == uid: db.execute("ROLLBACK"); return "own", None, 0
+        if not db.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?", (m["price"], uid, m["price"])).rowcount:
+            db.execute("ROLLBACK"); return "money", m, 0
+        get = round(m["price"] * (100 - fee) / 100, 2)
+        db.execute("UPDATE users SET balance=balance+? WHERE id=?", (get, m["seller"]))
+        db.execute("UPDATE market SET status='sold', buyer=?, sold_at=? WHERE id=?", (uid, time.time(), mid))
+        db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, "Account purchase", -m["price"]))
+        db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (m["seller"], "Account sale", get))
+        db.execute("COMMIT"); return "ok", m, get

@@ -3,7 +3,7 @@ const T0=Date.now();
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 const $=s=>document.querySelector(s);
 const S={u:{balance:0,spent:0,ref:"",refs:0,bonus:0},cat:{games:[],bot:"",support:""},tab:"games",view:"menu",game:null,sel:null,pid:"",region:"",hist:{orders:[],fin:[]},htab:"orders"};S.sup={items:[]};S.tk=null;
-const GRD=["/api/order","/api/topup","/api/receipt","/api/promo"],INFL={};
+const GRD=["/api/order","/api/topup","/api/receipt","/api/promo","/api/mk/new","/api/mk/buy"],INFL={};
 const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
 async function api(p,b){const g=b&&GRD.includes(p);if(g){if(INFL[p])return{error:"busy"};INFL[p]=1}   // ikki marta bosish: oldingi so'rov tugamaguncha yangisi yuborilmaydi
   try{const r=await fetch(API+p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json","X-Init":tg?.initData||"","X-Web":"1","X-Tenant":window.TN||"0",...(g?{"X-Rid":rid()}:{})},body:b?JSON.stringify(b):undefined});let j=await r.json();if(!b&&j&&(j.error=="rate"||j.error=="server")){await new Promise(z=>setTimeout(z,1200));j=await (await fetch(API+p,{headers:{"X-Init":tg?.initData||"","X-Web":"1"}})).json()}if(j&&j.error=="sub"&&!S.locked)lock(j.channels);if(j&&j.error=="phone"&&!S.locked)lockPhone();if(j&&j.error=="blocked"&&!S.locked)lockBlocked(j.msg);if(j&&j.error=="auth"&&!tg?.initData&&!S.locked){S.locked=true;if(window.showLogin)showLogin();return j}if(j&&j.error=="auth"&&!S.locked){S.locked=true;const m={uz:"Sessiya eskirdi. Ilovani yoping va botdan qayta oching.",tg:"Сессия гузаштааст. Иловаро пӯшед ва аз нав аз бот кушоед.",ru:"Сессия истекла. Закройте и снова откройте приложение из бота.",en:"Session expired. Close this app and reopen it from the bot."}[LANG]||"Session expired, reopen the app.";(tg?.showAlert?tg.showAlert(m):alert(m));if(tg&&tg.close)tg.close()}return j}catch(e){return null}finally{if(g)delete INFL[p]}}
@@ -54,7 +54,7 @@ async function init(){
 setInterval(bootSave,10000);
 function render(){
   if(S.locked)return;
-  const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
+  const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp,mkn,mkd,mkm},sub=["mkn","mkd","mkm","game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
   const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   $("#nav").style.display=v=="res"?"none":"";
@@ -78,7 +78,7 @@ function gamesv(){return `<h1 style="margin:10px 0 16px">${t("all_games")}</h1><
 function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
-  const body=S.tab=="acc"?(accs||`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`):`<div class="grid3">${games}</div>`;
+  const body=S.tab=="acc"?(mkTop()+mkCards()+(accs||(S.mk&&S.mk.length?"":`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`))):`<div class="grid3">${games}</div>`;
   return `<div class="tbar"><button class="hbtn flat" onclick="go('set')" aria-label="${t("settings")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
   <button class="hbtn flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
   <button class="hbtn" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
@@ -90,7 +90,7 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   <button class="wadd" onclick="go('topup')">${I("wallet",30)}<span>${t("btn_topup")}</span></button></div>
   ${rwBanner()}
   <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av" style="background:#3a3320;border-radius:14px;font-size:26px">⭐</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> <span style="color:#facc15">★★★★★</span> <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
-  <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render()">${t("accounts")}</a></div>${body}`}
+  <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render();mkLoad()">${t("accounts")}</a></div>${body}`}
 const gfields=g=>(g.fields&&g.fields.length)?g.fields:[{key:"player_id",label:""}];
 const flabel=f=>f.key=="player_id"?t("enterid"):f.key=="telegram_username"?"Telegram @username":(f.label||f.key);
 const gregs=g=>g.regions||[];
@@ -208,19 +208,21 @@ function modal(title,body,btn,cb,icon,bg){const o=document.createElement("div");
 const rate=()=>S.cat.rate||0.108;
 function toast(m){const d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#22c993;color:#fff;padding:10px 18px;border-radius:14px;z-index:20;font-weight:700";document.body.appendChild(d);setTimeout(()=>d.remove(),1500)}
 function cp(v){navigator.clipboard?.writeText(String(v).replace(/\s/g,""));toast(t("copied"))}
-function topup(){const a=S.amt||"",bad=a>0&&a<10;
+function amtLim(){return[S.cat?.tmin||10,S.cat?.tmax||5000]}
+function amtErr(raw){const[mn,mx]=amtLim();let s=String(raw??"").trim().replace(",",".");if(s==="")return"";if(!/^\d{1,9}(\.\d{1,2})?$/.test(s))return t("amt_fmt");const v=+s;return v<mn||v>mx?t("amt_range").replace("{min}",mn).replace("{max}",mx):""}
+function topup(){const a=S.amt||"",e=amtErr(S.raw??a),bad=!!e;
   return `<h1 style="margin:10px 0 20px">${t("topup")}</h1><div class="lbl">${t("amount")}</div>
   <div class="grid3">${[10,20,50,100,200,500].map(x=>`<div class="pk${a==x?" on":""}" data-v="${x}" style="text-align:center" onclick="setAmt(${x})"><b>${x} ${t("cur")}</b></div>`).join("")}</div>
-  <div class="ambox"><div class="amtit">✏️ ${t("amt_enter")}</div><div class="amin"><input id="amS" type="number" inputmode="decimal" placeholder="0" value="${a}" oninput="fromS()"><span>${t("cur")}</span></div><div id="amh" class="amh${bad?" bad":""}">${t("min")} 10 ${t("cur")}</div></div>
+  <div class="ambox"><div class="amtit">✏️ ${t("amt_enter")}</div><div class="amin"><input id="amS" type="number" inputmode="decimal" placeholder="0" value="${a}" oninput="fromS()"><span>${t("cur")}</span></div><div id="amh" class="amh${bad?" bad":""}">${e||t("amt_range").replace("{min}",amtLim()[0]).replace("{max}",amtLim()[1])}</div></div>
   <button class="btn" onclick="toMeth()">${t("continue")} →</button>`}
-function hiPk(){document.querySelectorAll(".pk[data-v]").forEach(e=>e.classList.toggle("on",+e.dataset.v===S.amt));const h=$("#amh");if(h)h.classList.toggle("bad",S.amt>0&&S.amt<10)}
-function setAmt(x){S.amt=x;$("#amS").value=x;hiPk()}
-function fromS(){S.amt=+$("#amS").value||0;hiPk()}
-function toMeth(){if(!(S.amt>=10))return alert(t("min")+" 10 "+t("cur"));go("meth")}
+function hiPk(){document.querySelectorAll(".pk[data-v]").forEach(e=>e.classList.toggle("on",+e.dataset.v===S.amt));const h=$("#amh");if(h){const e=amtErr(S.raw??S.amt);h.classList.toggle("bad",!!e);h.textContent=e||t("amt_range").replace("{min}",amtLim()[0]).replace("{max}",amtLim()[1])}}
+function setAmt(x){S.amt=x;S.raw=String(x);$("#amS").value=x;hiPk()}
+function fromS(){const el=$("#amS");S.raw=el.validity?.badInput?"x":el.value;S.amt=+el.value||0;hiPk()}
+function toMeth(){const e=amtErr(S.raw??S.amt)||(S.amt?"":amtErr("0"));if(e||!S.amt)return alert(e||t("amt_range").replace("{min}",amtLim()[0]).replace("{max}",amtLim()[1]));go("meth")}
 function meth(){const rows=(S.cat.pay||[]).map(m=>{const big=m.id=="dc";const amt=m.cur=="RUB"?Math.round(S.amt/rate())+" ₽":fmt(S.amt)+" "+t("cur");
   return `<div class="card pm${big?" big":""}" onclick="pickM('${m.id}')"><div class="flex" style="align-items:center"><div class="av" style="background:${m.color};position:relative">${pi(m.id)}${m.icon}</div><div><b>${m.name}</b><br><small>${t(m.type=="card"?"bycard":"byphone")}</small></div></div><div class="pmamt"><b>${amt}</b> ›</div></div>`}).join("");
   return `<a style="color:#8b7bff;font-weight:600" onclick="go('topup')">‹ ${t("changeamt")}</a><div class="lbl" style="margin-top:18px">${t("paymethod")}</div>${rows||`<p style="color:var(--mut)">—</p>`}`}
-async function pickM(id){const r=await api("/api/topup",{amount:S.amt,method:id});if(r?.error=="busy")return;if(r?.ok){S.pay=r;S.file=null;go("pay")}else if(r?.error=="pending")pendModal();else alert(t("err"))}
+async function pickM(id){const r=await api("/api/topup",{amount:S.amt,method:id});if(r?.error=="busy")return;if(r?.ok){S.pay=r;S.file=null;go("pay")}else if(r?.error=="pending")pendModal();else if(r?.error=="range")alert(t("amt_range").replace("{min}",r.min).replace("{max}",r.max));else if(r?.error=="fmt")alert(t("amt_fmt"));else if(r?.error=="int")alert(t("amt_int"));else alert(t("err"))}
 function payv(){const p=S.pay||{};
   return `<a style="color:#8b7bff;font-weight:600" onclick="go('meth')">‹ ${t("changemeth")}</a>
   <div class="card" style="margin-top:14px;text-align:center"><div class="lbl">${t("payto")}</div><div class="av" style="background:${p.color};border-radius:22px;width:96px;height:96px;margin:6px auto 14px;font-size:30px;position:relative">${pi(p.method)}${p.icon}</div>
@@ -576,3 +578,45 @@ async function admPromoUsers(id){const r=await api("/api/admin/promo/users?id="+
 
 
 let _pgT;function pgIn(){const e=document.getElementById("app");if(!e)return;e.classList.remove("in");void e.offsetWidth;e.classList.add("in");clearTimeout(_pgT);_pgT=setTimeout(()=>e.classList.remove("in"),700)}
+
+/* ===== AKKAUNT BOZORI ===== */
+const MKSRC=["Google","Facebook","Apple ID","Supercell ID","VK","Telegram","Email","Garena","Twitter/X"],MKREG=["Tajikistan","Russia","Uzbekistan","Kazakhstan","Global","Europe","Asia","USA"];
+async function mkLoad(){if(S.u?.tenant)return;const r=await api("/api/mk/list");if(r?.ok){S.mk=r.items;S.mkc=r;if(S.view=="games"||S.view=="menu")render()}}
+function mkTop(){if(S.u?.tenant)return"";return`<div class="mkbar"><button class="btn" onclick="mkNew()">➕ ${t("mk_sell")}</button><button class="btn sec" onclick="mkMine()">📦 ${t("mk_mine")}</button></div>`}
+function mkCards(){return(S.mk||[]).map(x=>`<div class="card mk" onclick="mkOpen(${x.id})"><div class="mkimg"><img loading="lazy" src="/mkimg/${x.id}/0" onerror="this.remove()"><span class="mkn">📷 ${x.n}</span></div><div class="mkb"><b>${esc(x.title)}</b><div class="mkt"><span>${esc(x.source)}</span><span>🌍 ${esc(x.region)}</span></div><div class="mkp">${fmt(x.price)} TJS</div></div></div>`).join("")}
+function mkOpen(id){S.mkd=(S.mk||[]).find(x=>x.id==id);if(S.mkd)go("mkd")}
+function mkd(){const x=S.mkd;if(!x)return"";const g=Array.from({length:x.n},(_,i)=>`<img src="/mkimg/${x.id}/${i}" loading="lazy" onerror="this.remove()">`).join("");
+  return`<h1 style="margin:10px 0 16px;font-size:22px">${esc(x.title)}</h1><div class="mkg">${g}</div>
+  <div class="card" style="margin-top:12px"><div class="mkrow"><span>${t("mk_src")}</span><b>${esc(x.source)}</b></div><div class="mkrow"><span>${t("mk_reg")}</span><b>🌍 ${esc(x.region)}</b></div><div class="mkrow"><span>${t("mk_price")}</span><b class="mkp">${fmt(x.price)} TJS</b></div></div>
+  ${x.descr?`<div class="card"><small>${t("mk_desc")}</small><p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.descr)}</p></div>`:""}
+  ${x.mine?`<div class="card" style="text-align:center;color:var(--mut)">${t("mk_own")}</div>`:`<button class="btn" onclick="mkBuy(${x.id})">${t("mk_buy")} · ${fmt(x.price)} TJS</button><p style="text-align:center;color:var(--mut);font-size:12px;margin:10px 0 0">${t("mk_buyhint")}</p>`}`}
+function mkBuy(id){const x=S.mkd;modal(esc(x.title),t("mk_confirm").replace("{p}",fmt(x.price)),t("mk_buy"),async()=>{const r=await api("/api/mk/buy",{id});
+  if(r?.ok){if(S.u)S.u.balance=r.balance;mkLoad();modal("✅ "+esc(r.title),`${t("mk_data")}:<br><b style="user-select:all;word-break:break-all">${esc(r.secret)}</b>`,"OK",()=>go("games"));S.tab="acc"}
+  else if(r?.error=="money"){alert(t("mk_money"));go("topup")}else if(r?.error=="gone"){alert(t("mk_gone"));mkLoad();go("games")}else if(r?.error=="own")alert(t("mk_own"));else if(r?.error!="busy")alert(t("err"))})}
+function mkNew(){S.mkf={images:[],title:"",source:"",region:"",price:"",descr:"",secret:""};go("mkn")}
+function mkSave(){const f=S.mkf;if(!f)return;for(const k of["title","source","region","price","descr","secret"]){const e=$("#mk_"+k);if(e)f[k]=e.value}}
+function mkn(){const f=S.mkf||(S.mkf={images:[],title:"",source:"",region:"",price:"",descr:"",secret:""}),fee=S.mkc?.fee??10,p=+f.price||0;
+  const th=f.images.map((u,i)=>`<div class="mkth"><img src="${u}"><b onclick="mkRm(${i})">✕</b></div>`).join("");
+  return`<h1 style="margin:10px 0 16px;font-size:22px">${t("mk_sell")}</h1>
+  <div class="lbl">${t("mk_title")}</div><input id="mk_title" maxlength="60" value="${esc(f.title)}" placeholder="Free Fire · Lvl 60">
+  <div class="lbl">${t("mk_src")}</div><input id="mk_source" maxlength="40" list="mksrc" value="${esc(f.source)}" placeholder="Google, Facebook, Supercell ID..."><datalist id="mksrc">${MKSRC.map(x=>`<option value="${x}">`).join("")}</datalist>
+  <div class="lbl">${t("mk_reg")}</div><input id="mk_region" maxlength="40" list="mkreg" value="${esc(f.region)}" placeholder="Tajikistan"><datalist id="mkreg">${MKREG.map(x=>`<option value="${x}">`).join("")}</datalist>
+  <div class="lbl">${t("mk_price")} (TJS)</div><input id="mk_price" type="number" inputmode="decimal" value="${esc(f.price)}" placeholder="100" oninput="mkFee()"><div id="mkfee" class="amh" style="margin-top:6px">${p?t("mk_fee").replace("{f}",fee).replace("{g}",fmt(p*(100-fee)/100)):""}</div>
+  <div class="lbl">${t("mk_desc")}</div><textarea id="mk_descr" rows="3" maxlength="600" placeholder="${t("mk_desc_ph")}">${esc(f.descr)}</textarea>
+  <div class="lbl">${t("mk_photos")} (${f.images.length}/10)</div><div class="mkths">${th}${f.images.length<10?`<label class="mkadd">＋<input type="file" accept="image/*" multiple hidden onchange="mkPick(this)"></label>`:""}</div>
+  <div class="lbl">${t("mk_sec")}</div><textarea id="mk_secret" rows="2" maxlength="400" placeholder="login: ...  parol: ...">${esc(f.secret)}</textarea><div class="amh" style="margin-top:6px">🔒 ${t("mk_sec_h")}</div>
+  <button class="btn" style="margin-top:16px" onclick="mkSend()">${t("mk_send")}</button>`}
+function mkFee(){const p=+$("#mk_price").value||0,fee=S.mkc?.fee??10;$("#mkfee").textContent=p?t("mk_fee").replace("{f}",fee).replace("{g}",fmt(p*(100-fee)/100)):""}
+function mkComp(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.78))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+async function mkPick(el){mkSave();const f=S.mkf,fs=[...el.files].slice(0,10-f.images.length);for(const x of fs){try{f.images.push(await mkComp(x))}catch(e){}}render()}
+function mkRm(i){mkSave();S.mkf.images.splice(i,1);render()}
+async function mkSend(){mkSave();const f=S.mkf;if(!f.title.trim()||!f.source.trim()||!f.region.trim()||!(+f.price)||f.secret.trim().length<3||!f.images.length)return alert(t("mk_fill"));
+  const r=await api("/api/mk/new",{...f,images:f.images});
+  if(r?.ok){S.mkf=null;modal("✅",t("mk_sent"),"OK",()=>mkMine())}
+  else if(r?.error=="range")alert(t("amt_range").replace("{min}",r.min).replace("{max}",r.max));else if(r?.error=="limit")alert(t("mk_limit"));else if(r?.error=="fill"||r?.error=="imgs")alert(t("mk_fill"));else if(r?.error!="busy")alert(t("err"))}
+async function mkMine(){const r=await api("/api/mk/mine");if(r?.ok){S.mkm=r;go("mkm")}}
+function mkm(){const r=S.mkm||{selling:[],bought:[]},st=s=>`<span class="mkst ${s}">${t("mk_st_"+s)}</span>`;
+  const sell=r.selling.map(x=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>${esc(x.title)}</b>${st(x.status)}</div><div class="mkt" style="margin:8px 0"><span>${esc(x.source)}</span><span>🌍 ${esc(x.region)}</span><span>📷 ${x.n}</span></div><div style="display:flex;justify-content:space-between;align-items:center"><b class="mkp">${fmt(x.price)} TJS</b>${x.status=="pending"||x.status=="active"?`<button class="btn sec" style="min-height:38px;padding:0 16px;font-size:14px" onclick="mkCancel(${x.id})">${t("mk_cancel")}</button>`:""}</div></div>`).join("");
+  const buy=r.bought.map(x=>`<div class="card"><b>${esc(x.title)}</b><div class="mkt" style="margin:8px 0"><span>${esc(x.source)}</span><span>🌍 ${esc(x.region)}</span></div><small>${t("mk_data")}</small><div style="user-select:all;word-break:break-all;margin-top:4px"><b>${esc(x.secret)}</b></div></div>`).join("");
+  return`<h1 style="margin:10px 0 16px;font-size:22px">${t("mk_mine")}</h1><div class="lbl">${t("mk_selling")}</div>${sell||`<div class="card" style="text-align:center;color:var(--mut)">—</div>`}<div class="lbl">${t("mk_bought")}</div>${buy||`<div class="card" style="text-align:center;color:var(--mut)">—</div>`}`}
+async function mkCancel(id){const r=await api("/api/mk/cancel",{id});if(r?.ok){mkMine();mkLoad()}}

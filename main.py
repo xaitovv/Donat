@@ -12,7 +12,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher, F, BaseMiddleware
 from aiogram.filters import Command, CommandStart, CommandObject
 from aiogram.types import (Update, Message, CallbackQuery, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove,
-                           InlineKeyboardButton, WebAppInfo, BufferedInputFile, FSInputFile, InputMediaDocument)
+                           InlineKeyboardButton, WebAppInfo, BufferedInputFile, FSInputFile, InputMediaDocument, InputMediaPhoto)
 import config as C, database as D, donatix as DX, persist, gdrive as GD
 import tenant as TN
 import webauth as WA, platform_api as PL
@@ -866,7 +866,7 @@ def _rl(store, k, lim):
     return len(store[k]) > lim
 
 # ---------- IKKI MARTA O'TISHDAN HIMOYA (ikki marta bosish, VPN/tarmoq takrori) ----------
-GUARD = ("/api/order", "/api/topup", "/api/receipt", "/api/promo")
+GUARD = ("/api/order", "/api/topup", "/api/receipt", "/api/promo", "/api/mk/new", "/api/mk/buy")
 BUSY = set(); IDEM = {}   # BUSY: hozir buyurtma/to'lov bajarilayotgan mijozlar; IDEM: (uid, yo'l, X-Rid) -> [vaqt, javob, status]
 async def guarded(req, handler):
     uid = req["u"]["id"]; now = time.time(); rid = req.headers.get("X-Rid", "")[:64]
@@ -2139,6 +2139,119 @@ async def dc_webhook(r):
     elif not res: logging.info("dc-webhook: mos buyurtma topilmadi: %s", text[:200])
     return web.json_response({"ok": True, "result": res or "nomatch"})
 
+# ---------- AKKAUNT BOZORI ----------
+_MKT = {
+ "uz": dict(mk_ok="✅ <b>E'loningiz tasdiqlandi</b> va bozorga chiqdi:\n{title}", mk_no="❌ <b>E'loningiz rad etildi:</b> {title}\nMa'lumotlarni to'g'rilab qayta yuboring.",
+            mk_sold="💰 <b>Akkauntingiz sotildi!</b>\n{title}\nBalansingizga <b>+{amt} TJS</b> tushdi (komissiya {fee}%).", mk_bought="🛒 <b>Siz sotib oldingiz:</b> {title}\n\n🔐 Akkaunt ma'lumotlari:\n<code>{secret}</code>\n\nIlovada ham: Akkauntlar → Mening e'lonlarim."),
+ "ru": dict(mk_ok="✅ <b>Ваше объявление одобрено</b> и опубликовано:\n{title}", mk_no="❌ <b>Объявление отклонено:</b> {title}\nИсправьте данные и отправьте заново.",
+            mk_sold="💰 <b>Ваш аккаунт продан!</b>\n{title}\nНа баланс зачислено <b>+{amt} TJS</b> (комиссия {fee}%).", mk_bought="🛒 <b>Вы купили:</b> {title}\n\n🔐 Данные аккаунта:\n<code>{secret}</code>\n\nТакже в приложении: Аккаунты → Мои объявления."),
+ "tg": dict(mk_ok="✅ <b>Эълони шумо тасдиқ шуд</b> ва ба бозор баромад:\n{title}", mk_no="❌ <b>Эълони шумо рад шуд:</b> {title}\nМаълумотро ислоҳ карда, бори дигар фиристед.",
+            mk_sold="💰 <b>Аккаунти шумо фурӯхта шуд!</b>\n{title}\nБа баланс <b>+{amt} TJS</b> илова шуд (комиссия {fee}%).", mk_bought="🛒 <b>Шумо харидед:</b> {title}\n\n🔐 Маълумоти аккаунт:\n<code>{secret}</code>\n\nДар барнома низ: Аккаунтҳо → Эълонҳои ман."),
+ "en": dict(mk_ok="✅ <b>Your listing was approved</b> and is live:\n{title}", mk_no="❌ <b>Your listing was rejected:</b> {title}\nFix the details and submit again.",
+            mk_sold="💰 <b>Your account was sold!</b>\n{title}\n<b>+{amt} TJS</b> added to your balance ({fee}% fee).", mk_bought="🛒 <b>You bought:</b> {title}\n\n🔐 Account details:\n<code>{secret}</code>\n\nAlso in the app: Accounts → My listings."),
+}
+for _l, _v in _MKT.items(): T[_l].update(_v)
+MK_HITS = {}; _MK_CACHE = {}
+def _mk_forbid(): return web.json_response({"error": "forbidden"}, status=403) if TN.current().id else None
+def _mk_view(x, uid=None):
+    return {"id": x["id"], "title": x["title"], "source": x["source"], "region": x["region"], "price": x["price"], "descr": x["descr"] or "",
+            "n": len(json.loads(x["imgs"] or "[]")), "mine": x["seller"] == uid}
+async def mk_list(r):
+    if (f := _mk_forbid()): return f
+    return web.json_response({"ok": True, "items": [_mk_view(x, r["u"]["id"]) for x in D.mk_active()], "fee": C.MARKET_FEE, "min": C.MARKET_MIN, "max": C.MARKET_MAX})
+async def mk_mine_api(r):
+    if (f := _mk_forbid()): return f
+    sell, bought = D.mk_mine(r["u"]["id"])
+    return web.json_response({"ok": True,
+        "selling": [{**_mk_view(x), "status": x["status"]} for x in sell],
+        "bought": [{**_mk_view(x), "secret": x["secret"]} for x in bought]})
+async def mkimg(r):
+    """E'londagi rasm: Telegram'dan olinadi (Render diskida saqlanmaydi). Faqat tasdiqlangan/sotilgan e'lonlar."""
+    try: mid, n = int(r.match_info["id"]), int(r.match_info["n"])
+    except ValueError: return web.Response(status=404)
+    x = D.mk_get(mid)
+    if not x or x["status"] not in ("active", "sold"): return web.Response(status=404)
+    ids = json.loads(x["imgs"] or "[]")
+    if not 0 <= n < len(ids): return web.Response(status=404)
+    key = (mid, n); data = _MK_CACHE.get(key)
+    if data is None:
+        try:
+            f = await bot.get_file(ids[n]); buf = io.BytesIO(); await bot.download_file(f.file_path, buf); data = buf.getvalue()
+        except Exception: return web.Response(status=404)
+        if len(_MK_CACHE) >= 80: _MK_CACHE.pop(next(iter(_MK_CACHE)))
+        _MK_CACHE[key] = data
+    return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+def _mk_txt(v, lo, hi):
+    s = re.sub(r"\s+", " ", str(v or "")).strip()
+    return s if lo <= len(s) <= hi else None
+async def mk_new(r):
+    if (f := _mk_forbid()): return f
+    uid = r["u"]["id"]
+    try: d = await r.json()
+    except Exception: return web.json_response({"error": "bad"})
+    if not isinstance(d, dict): return web.json_response({"error": "bad"})
+    title, source, region = _mk_txt(d.get("title"), 3, 60), _mk_txt(d.get("source"), 2, 40), _mk_txt(d.get("region"), 2, 40)
+    descr = str(d.get("descr") or "").strip()[:600]; secret = str(d.get("secret") or "").strip()[:400]
+    price, err = parse_amount(d.get("price"))
+    if not (title and source and region) or len(secret) < 3 or err: return web.json_response({"error": "fill"})
+    if not (C.MARKET_MIN <= price <= C.MARKET_MAX): return web.json_response({"error": "range", "min": C.MARKET_MIN, "max": C.MARKET_MAX})
+    imgs = d.get("images")
+    if not isinstance(imgs, list) or not 1 <= len(imgs) <= 10: return web.json_response({"error": "imgs"})
+    raws = []
+    for im in imgs:
+        try: raw = base64.b64decode(str(im).split(",")[-1], validate=True)
+        except Exception: return web.json_response({"error": "imgs"})
+        if not 1000 < len(raw) < 1_500_000 or not (raw[:3] == b"\xff\xd8\xff" or raw[:4] == b"\x89PNG"): return web.json_response({"error": "imgs"})
+        raws.append(raw)
+    if sum(map(len, raws)) > 7_000_000 or _rl(MK_HITS, uid, 4): return web.json_response({"error": "rate"})
+    if D.q("SELECT COUNT(*) FROM market WHERE seller=? AND status IN('pending','active')", (uid,)).fetchone()[0] >= 5: return web.json_response({"error": "limit"})
+    try:   # albom adminga yuboriladi; file_id'lar bazaga yoziladi (rasmlar Telegram'da saqlanadi)
+        sent = await bot.send_media_group(C.ADMIN_ID, [InputMediaPhoto(media=BufferedInputFile(b, f"{i}.jpg")) for i, b in enumerate(raws)])
+        fids = [mm.photo[-1].file_id for mm in sent]
+    except Exception:
+        logging.exception("mk album"); return web.json_response({"error": "server"})
+    mid = D.mk_add(uid, title, source, region, price, descr, secret, fids)
+    if mid == -1: return web.json_response({"error": "limit"})
+    e = H.escape; tg = r["tg"]
+    txt = (f"🛍 <b>Yangi akkaunt e'loni #{mid}</b>\n📝 {e(title)}\n🔑 Nimadan ochilgan: <b>{e(source)}</b>\n🌍 Region: <b>{e(region)}</b>\n💵 Narx: <b>{price:g} TJS</b>\n"
+           f"📄 {e(descr) or '—'}\n🔐 Ma'lumot: <code>{e(secret)}</code>\n🆔 Sotuvchi: <code>{D.cid(uid)}</code> (TG <code>{uid}</code>) {e(tg.get('first_name', ''))}")
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"mkok{mid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"mkno{mid}")]])
+    try: await bot.send_message(C.ADMIN_ID, txt, parse_mode="HTML", reply_markup=kb)
+    except Exception: logging.exception("mk admin msg")
+    return web.json_response({"ok": True, "id": mid})
+@dp.callback_query(F.data.regexp(r"^mk(ok|no)\d+$"))
+async def mk_decide(c: CallbackQuery):
+    if c.from_user.id != C.ADMIN_ID: return await c.answer()
+    mid = int(c.data[4:]); okay = c.data[2:4] == "ok"
+    x = D.mk_get(mid)
+    if x and D.mk_set(mid, ("pending",), "active" if okay else "rejected"):
+        await tell(x["seller"], "mk_ok" if okay else "mk_no", title=H.escape(x["title"]))
+        try: await c.message.edit_text((c.message.html_text or "") + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
+        except Exception: pass
+        return await c.answer("OK")
+    try: await c.message.edit_reply_markup()
+    except Exception: pass
+    await c.answer("—")
+async def mk_buy_api(r):
+    if (f := _mk_forbid()): return f
+    uid = r["u"]["id"]
+    try: mid = int((await r.json()).get("id"))
+    except Exception: return web.json_response({"error": "bad"})
+    res, x, get = D.mk_buy(mid, uid, C.MARKET_FEE)
+    if res != "ok": return web.json_response({"error": res})
+    t = H.escape(x["title"])
+    await tell(uid, "mk_bought", title=t, secret=H.escape(x["secret"]))
+    await tell(x["seller"], "mk_sold", title=t, amt=f"{get:g}", fee=f"{C.MARKET_FEE:g}")
+    try: await bot.send_message(C.ADMIN_ID, f"🛍 Akkaunt #{mid} sotildi: {x['price']:g} TJS (komissiya {x['price'] - get:g}). Sotuvchi <code>{D.cid(x['seller'])}</code>, xaridor <code>{D.cid(uid)}</code>", parse_mode="HTML")
+    except Exception: pass
+    bal = D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()[0]
+    return web.json_response({"ok": True, "secret": x["secret"], "title": x["title"], "balance": bal})
+async def mk_cancel_api(r):
+    if (f := _mk_forbid()): return f
+    try: mid = int((await r.json()).get("id"))
+    except Exception: return web.json_response({"error": "bad"})
+    return web.json_response({"ok": bool(D.mk_set(mid, ("pending", "active"), "cancelled", r["u"]["id"]))})
+
 # ---------- MIJOZ PROFIL RASMI ----------
 AVMAP = {}; AV_DIR = "/tmp/diavex-av"
 def av_tok(uid):
@@ -2588,6 +2701,7 @@ async def main():
     app = web.Application(middlewares=[mw], client_max_size=8 * 1024 * 1024)
     app.on_response_prepare.append(_sec)
     app.add_routes([web.get("/api/catalog", catalog), web.get("/api/me", me), web.get("/api/saved", saved_api), web.post("/api/saved/del", saved_del),
+                    web.get("/api/mk/list", mk_list), web.get("/api/mk/mine", mk_mine_api), web.post("/api/mk/new", mk_new), web.post("/api/mk/buy", mk_buy_api), web.post("/api/mk/cancel", mk_cancel_api), web.get("/mkimg/{id}/{n}", mkimg),
                     web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),
                     web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.post("/api/promo", promo_api), web.get("/api/admin/promos", adm_promos), web.post("/api/admin/promo/create", adm_promo_create), web.post("/api/admin/promo/toggle", adm_promo_toggle), web.post("/api/admin/promo/delete", adm_promo_delete), web.get("/api/admin/promo/users", adm_promo_users), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block),
