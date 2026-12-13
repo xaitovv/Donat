@@ -2057,6 +2057,31 @@ def ai_report(res, want, value):
     if res.get("date"): info.append("sana " + e(str(res["date"])))
     if res.get("recipient"): info.append("qabul qiluvchi " + e(str(res["recipient"])))
     return ("🤖 <b>AI tekshiruv:</b> " + ("⚠ <b>shubhali</b>" if warn else "✅ <b>mos keladi</b>")) + ("\n" + "\n".join(L) if L else "") + ("\n<i>Chekda: " + "; ".join(info) + "</i>" if info else "")
+async def agent2_try(tid, res, want):
+    """AGENT 2: AI o'qigan chekni Agent 1 (DC daftari)dan so'rab tekshiradi: 'shu summa, shu vaqtda pul tushdimi?'
+    Hammasi mos va kirim bo'sh bo'lsa — balansni to'ldiradi. Aks holda None (admin qo'lda tekshiradi)."""
+    try:
+        if not (C.DC_AUTO and getattr(C, "AUTO_RECEIPT", True)) or not isinstance(res, dict): return None
+        t = D.q("SELECT * FROM topups WHERE id=? AND status='pending'", (tid,)).fetchone()
+        if not t or t["method"] != "dc" or t["amount"] > getattr(C, "AUTO_RECEIPT_MAX", 300.0): return None
+        if res.get("is_receipt") is not True or res.get("status") != "success" or res.get("tamper_signs"): return None
+        amt, date = res.get("amount"), res.get("date")
+        if not isinstance(amt, (int, float)) or abs(float(amt) - t["amount"]) > 0.004 or not date: return None
+        ts = datetime.strptime(str(date)[:16], "%Y-%m-%d %H:%M").replace(tzinfo=timezone(timedelta(hours=C.TZ_HOURS))).timestamp()
+        now = time.time()
+        if ts > now + 180 or now - ts > 3 * 3600: return None          # kelajak yoki 3 soatdan eski chek — qo'lda
+        rows = D.ledger_find(int(round(t["amount"] * 100)), ts - 15 * 60, ts + 15 * 60)
+        if len(rows) != 1: return None                                  # topilmadi yoki bir nechta (noaniq) — qo'lda
+        who = f"topup:{tid}"
+        if not D.ledger_claim(rows[0]["id"], who): return None
+        ok = D.approve_topup(tid, C.REF_PERCENT)
+        if not ok:
+            st = D.q("SELECT status FROM topups WHERE id=?", (tid,)).fetchone()
+            if not st or st["status"] != "done": D.ledger_release(rows[0]["id"], who)
+            return None
+        return ok
+    except Exception:
+        logging.exception("agent2_try"); return None
 async def rcpt_ai_task(tid, msg_id, cap, kb, raw, want, value):
     try:
         res = await AI.analyze(raw, "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg")
@@ -2068,6 +2093,16 @@ async def rcpt_ai_task(tid, msg_id, cap, kb, raw, want, value):
                 if old_t and old_t != tid: txt += f"\n🚨 <b>DIQQAT: chekdagi summa, sana va ism avval #{old_t} to'lovda ishlatilgan. Bu takroriy chek bo'lishi mumkin!</b>"
                 else: D.rhash_add(fp, tid)
         except Exception: logging.exception("receipt dup check")
+        t0 = D.q("SELECT * FROM topups WHERE id=?", (tid,)).fetchone()
+        if t0 and t0["method"] == "dc":   # havola orqali allaqachon avto-to'langanmi? (ikki marta qo'shilmasin)
+            po = D.q("SELECT * FROM dc_orders WHERE user_id=? AND status='paid' AND paid_at>?", (t0["uid"], time.time() - 7200)).fetchone()
+            if po: txt += f"\n🚨 <b>DIQQAT: bu mijozga {po['base_amount']} TJS to'lov havolasi orqali allaqachon avtomat qo'shilgan. Bu takroriy to'lov bo'lishi mumkin — tasdiqlamang!</b>"
+        if "DIQQAT" not in txt and "shubhali" not in txt.split("\n")[0]:
+            au = await agent2_try(tid, res, want)
+            if au:
+                await tell(au["uid"], "okd", amt=f"{au['amount']:.2f}", no=tid)
+                await bot.edit_message_caption(chat_id=C.ADMIN_ID, message_id=msg_id, caption=cap + "\n\n" + txt + "\n\n✅ <b>Agent 2: DC daftaridan topildi — avtomat tasdiqlandi</b>", parse_mode="HTML", reply_markup=None)
+                return
         t = D.q("SELECT status FROM topups WHERE id=?", (tid,)).fetchone()
         if "shubhali" in txt.split("\n")[0] or "DIQQAT" in txt:   # shubhali chek: ✅ bosilganda yana bir bor so'raladi
             kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⚠️ Shubhali — tasdiqlash", callback_data=f"okw{tid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")]])

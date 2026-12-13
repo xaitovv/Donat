@@ -689,7 +689,10 @@ def ledger_add(text):
         return db.execute("SELECT * FROM dc_ledger WHERE id=?", (i,)).fetchone()
 def ledger_find(cents, t_from, t_to):
     """Savol: 'shu summa, shu vaqt oralig'ida pul TUSHDIMI?' Faqat hali ishlatilmagan kirimlar. Faqat o'qiydi."""
-    return q("SELECT * FROM dc_ledger WHERE direction='in' AND claimed_by IS NULL AND ucents=? AND ts BETWEEN ? AND ? ORDER BY ts DESC", (cents, t_from, t_to)).fetchall()
+    return q("SELECT * FROM dc_ledger WHERE direction='in' AND claimed_by IS NULL AND ucents=? AND COALESCE(tx_ts, ts) BETWEEN ? AND ? ORDER BY ts DESC", (cents, t_from, t_to)).fetchall()
 def ledger_claim(lid, who):
     """Kirimni bitta to'lovga biriktiradi: bitta pul ikki mijozga/ikki chekka yozilmasin."""
     return q("UPDATE dc_ledger SET claimed_by=? WHERE id=? AND claimed_by IS NULL", (who, lid)).rowcount
+def ledger_release(lid, who):
+    """Biriktirish bekor (to'lov rad etilsa kirim yana bo'sh bo'ladi)."""
+    return q("UPDATE dc_ledger SET claimed_by=NULL WHERE id=? AND claimed_by=?", (lid, who)).rowcount

@@ -160,3 +160,7 @@ TOPUP_MAX = float(os.getenv("TOPUP_MAX", "5000") or 5000)   # chegara KIRITILGAN
 MARKET_FEE = float(os.getenv("MARKET_FEE", "10") or 10)      # bot komissiyasi, %
 MARKET_MIN = float(os.getenv("MARKET_MIN", "5") or 5)
 MARKET_MAX = float(os.getenv("MARKET_MAX", "5000") or 5000)
+
+# --- Agent 2: chek -> DC daftaridan tekshirib avto-to'ldirish ---
+AUTO_RECEIPT = os.getenv("AUTO_RECEIPT", "1") != "0"                 # 0 qilsangiz o'chadi (hammasi qo'lda)
+AUTO_RECEIPT_MAX = float(os.getenv("AUTO_RECEIPT_MAX", "300") or 300)  # shundan katta summalar doim qo'lda
