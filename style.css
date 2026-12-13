@@ -252,3 +252,62 @@ a,button,[onclick]{touch-action:manipulation}
 .hk{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid;font-style:normal}.hk.ok{color:var(--ok)}.hk.no{color:var(--bad)}.hk.wait{color:#d99a00}
 .hline em.st-cancelled{color:var(--bad)}.hline em.st-pending,.hline em.st-processing{color:#d99a00}
 .reg.chips a{flex:none}
+
+/* ===================== DIZAYN v2: qora fon + bitta asosiy rang (faqat ko'rinish) ===================== */
+body:not(.light){--bg:#000;--card:#0e0e0e;--card2:#171717;--line:#2a2a2a;--tx:#fff;--mut:#a8a8a8;--pr:#c8ff3d;--pr2:#c8ff3d;--on:#000;--ok:#4ade80;--bad:#ff6b6b;--r:16px;--rc:20px;--g:12px}
+body:not(.light){font-family:Inter,"SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body:not(.light) h1,body:not(.light) h2,body:not(.light) h3{letter-spacing:-.02em}
+body:not(.light) img{max-width:100%}
+/* bir xil masofa va o'lchamlar */
+body:not(.light) main{padding:16px}
+body:not(.light) .card,body:not(.light) .oc,body:not(.light) .rk,body:not(.light) .tkc{border-radius:var(--rc);margin-bottom:var(--g);padding:16px}
+body:not(.light) .grid3,body:not(.light) .row3,body:not(.light) .wrow,body:not(.light) .flex{gap:var(--g)}
+body:not(.light) .btn,body:not(.light) .white,body:not(.light) .rwbtn{min-height:52px;border-radius:var(--r);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+body:not(.light) input,body:not(.light) select,body:not(.light) textarea,body:not(.light) .seg,body:not(.light) .pk,body:not(.light) .reg a,body:not(.light) .rchips a,body:not(.light) .hrow{border-radius:var(--r)}
+body:not(.light) .seg{border-radius:var(--rc);padding:4px;margin:var(--g) 0}.seg a{border-radius:var(--r)}
+body:not(.light) .game i,body:not(.light) .pm.big,body:not(.light) .hero,body:not(.light) .bal,body:not(.light) .wcard,body:not(.light) .wadd,body:not(.light) .promo,body:not(.light) .rw,body:not(.light) .rwb{border-radius:var(--rc)}
+body:not(.light) .lbl{color:var(--mut);margin:var(--g) 0 8px}
+body:not(.light) .sm,body:not(.light) .sm2,body:not(.light) small{color:var(--mut)}
+/* asosiy rang */
+body:not(.light) .btn:not(:disabled),body:not(.light) .white,body:not(.light) .rwbtn,body:not(.light) .buy{background:var(--pr);color:var(--on);box-shadow:none;animation:none}
+body:not(.light) .btn:disabled{background:var(--card2);color:var(--mut);opacity:1;border:1px solid var(--line)}
+body:not(.light) .seg a.on,body:not(.light) .reg.chips a.on,body:not(.light) .rchips a.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+body:not(.light) .pk.on,body:not(.light) .reg a.on{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr);background:var(--card2)}
+body:not(.light) .pk span,body:not(.light) .pm .pmamt b,body:not(.light) .pm.big .pmamt b,body:not(.light) .pill.lk{color:var(--pr)}
+body:not(.light) .av,body:not(.light) .logo{background:var(--pr);color:var(--on);box-shadow:none;border:0}
+body:not(.light) .ring{background:var(--pr)}body:not(.light) .ring>div{background:var(--card2)}
+body:not(.light) .sw{background:var(--pr)}body:not(.light) .sw:after{background:var(--on)}body:not(.light) .sw.off{background:var(--line)}body:not(.light) .sw.off:after{background:var(--mut)}
+body:not(.light) .oc{border-left:3px solid var(--pr)}
+body:not(.light) .pk em,body:not(.light) .bdg.a{background:var(--pr);color:var(--on)}body:not(.light) .bdg.n{background:#fff;color:#000}
+body:not(.light) .oi{background:var(--card2)}
+/* balans kartasi, aksiya va sovg'a bloklari: bitta uslub */
+body:not(.light) .wcard,body:not(.light) .hero,body:not(.light) .bal{background:var(--pr);color:var(--on)}
+body:not(.light) .wcard .wi,body:not(.light) .wcard small,body:not(.light) .wcard a{color:var(--on)}body:not(.light) .wcard small{opacity:.75}
+body:not(.light) .glass{background:var(--card2);border:1px solid var(--line);border-radius:var(--r);color:var(--tx)}
+body:not(.light) .wadd,body:not(.light) .hbtn{background:var(--card);border:1px solid var(--line);color:var(--pr)}
+body:not(.light) .promo,body:not(.light) .rw,body:not(.light) .rwb,body:not(.light) .pm.big{background:var(--card);background-image:none;border:1px solid var(--pr);box-shadow:none;animation:none;color:var(--tx)}
+body:not(.light) .rwb::after{display:none}body:not(.light) .rwgift,body:not(.light) .rwbi,body:not(.light) .rwfree,body:not(.light) .rwb.ready{animation:none}
+body:not(.light) .rw.ready,body:not(.light) .rwb.ready,body:not(.light) .amin{animation:none;box-shadow:none}
+body:not(.light) .rwfree,body:not(.light) .rwb.ready .rwbc,body:not(.light) .rwbc{background:var(--pr);color:var(--on)}
+body:not(.light) .rwbi,body:not(.light) .timer div,body:not(.light) .rwtot div{background:var(--card2);color:var(--tx)}
+body:not(.light) .rwseg i.on,body:not(.light) .rwbar i{background:var(--pr);box-shadow:none}body:not(.light) .rwseg i,body:not(.light) .rwbar{background:var(--card2)}
+body:not(.light) .amin{border:1.5px solid var(--pr);border-radius:var(--rc)}body:not(.light) .amin span{background:var(--card2);color:var(--pr)}
+body:not(.light) .tkm.me{background:var(--card2);border-color:var(--pr)}
+/* pastki menyu */
+body:not(.light) #nav{left:16px;right:16px;bottom:16px;border-radius:var(--rc);background:#0e0e0ef2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body:not(.light) #nav a{color:var(--mut);border-radius:var(--r)}body:not(.light) #nav a.on{background:var(--card2);color:var(--pr)}
+body:not(.light) .buy{left:16px;right:16px}
+/* kontrast: inline ranglar */
+body:not(.light) [style*="color:#8b7bff"],body:not(.light) [style*="color:#a99bff"],body:not(.light) [style*="color:#c4baff"],body:not(.light) [style*="color:#7c6bff"],body:not(.light) a[style*="#8b7bff"]{color:var(--pr)!important}
+body:not(.light) [style*="background:#8b7bff"],body:not(.light) [style*="background:#7c6bff"],body:not(.light) [style*="background:#3b3399"]:not(.btn){background:var(--pr)!important;color:var(--on)!important}
+body:not(.light) [style*="background:#2a2150"],body:not(.light) [style*="background:#171a33"],body:not(.light) [style*="background:#1d2347"],body:not(.light) [style*="background:#101022"]{background:var(--card2)!important;color:var(--tx)!important;border-color:var(--line)!important}
+body:not(.light) .sm2,body:not(.light) [style*="color:#5a5a78"]{color:var(--mut)!important}
+/* animatsiya: bosilganda kichrayish + sahifa ochilganda pastdan chiqish */
+body:not(.light) .btn,body:not(.light) .white,body:not(.light) .rwbtn,body:not(.light) .hbtn,body:not(.light) .wadd,body:not(.light) .glass,body:not(.light) .pk,body:not(.light) .game,body:not(.light) .mr,body:not(.light) .reg a,body:not(.light) .rchips a,body:not(.light) .seg a,body:not(.light) .pm,body:not(.light) #nav a,body:not(.light) .oc,body:not(.light) .rk,body:not(.light) .card[onclick]{transition:transform .14s ease,background-color .14s ease}
+body:not(.light) .btn:active,body:not(.light) .white:active,body:not(.light) .rwbtn:active,body:not(.light) .hbtn:active,body:not(.light) .wadd:active,body:not(.light) .glass:active,body:not(.light) .pk:active,body:not(.light) .game:active,body:not(.light) .mr:active,body:not(.light) .reg a:active,body:not(.light) .rchips a:active,body:not(.light) .seg a:active,body:not(.light) .pm:active,body:not(.light) #nav a:active,body:not(.light) .oc:active,body:not(.light) .rk:active,body:not(.light) .card[onclick]:active{transform:scale(.96)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#app.in>*{animation:rise .38s cubic-bezier(.2,.7,.2,1) both}
+#app.in>*:nth-child(2){animation-delay:.04s}#app.in>*:nth-child(3){animation-delay:.08s}#app.in>*:nth-child(4){animation-delay:.12s}#app.in>*:nth-child(5){animation-delay:.16s}#app.in>*:nth-child(n+6){animation-delay:.2s}
+@media(prefers-reduced-motion:reduce){#app.in>*{animation:none}}
+/* eng kichik telefonlar (320px) */
+@media(max-width:360px){body:not(.light) main{padding:12px}body:not(.light) #nav,body:not(.light) .buy{left:12px;right:12px}body:not(.light) .grid3{gap:8px}body:not(.light) .btn{font-size:15px}body:not(.light) .card{padding:14px}body:not(.light) #nav a span{font-size:10px}}

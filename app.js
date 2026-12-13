@@ -23,7 +23,7 @@ const HAVE={},URLS={hist:()=>"/api/history",sup:()=>S.u.admin?"/api/admin/ticket
 async function pull(v){const r=await api(URLS[v]());if(!r||r.error||(v!="hist"&&!r.items))return false;const ch=!HAVE[v]||JSON.stringify(S[KEY[v]])!=JSON.stringify(r);S[KEY[v]]=r;HAVE[v]=1;if(v=="hist")S.histAt=new Date();return ch}
 function redraw(v){if(S.view!=v||document.activeElement?.matches("input,textarea"))return;const y=scrollY;render();scrollTo(0,y)}
 async function freshMe(v){S._me=Date.now();const a=JSON.stringify(S.u);await refreshMe();if(JSON.stringify(S.u)!=a)redraw(v)}
-async function go(v){S.view=v;render();scrollTo(0,0);
+async function go(v){S.view=v;render();scrollTo(0,0);pgIn();
   if(URLS[v]){const first=!HAVE[v];const ch=await pull(v);if(first)HAVE[v]=1;if(ch||first||v=="hist")redraw(v)}
   if(v=="sup"||(v=="menu"&&Date.now()-(S._me||0)>20000))await freshMe(v)}
 function prefetch(){setTimeout(()=>{if(!S.locked)Object.keys(URLS).forEach(v=>{if(!HAVE[v])pull(v)})},300)}
@@ -56,7 +56,7 @@ function render(){
   if(S.locked)return;
   const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,admg,adu,adus,ads,ada,adb,pay:payv,plat:platv,adp},sub=["game","topup","meth","pay","rev","res","sup","tk","adm","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
-  const hc=document.body.classList.contains("light")?"#f5f7fb":"#07070d";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
+  const hc=document.body.classList.contains("light")?"#f5f7fb":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   $("#nav").style.display=v=="res"?"none":"";
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","admg","adu","adus","ads","ada","adb","adp"].includes(v)?"":sub?"menu":v;
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");
@@ -574,3 +574,5 @@ async function admPromoDel(i){const p=S.adp.items[i];if(!p)return;const msg="«"
 async function admPromoUsers(id){const r=await api("/api/admin/promo/users?id="+id);if(!(r&&r.ok))return alert(t("err"));
   const l=r.items.map(x=>(x.name||x.uid)+(x.username?" @"+x.username:"")+" · +"+fmt(x.amount)+" · "+x.date).join("\n");alert(l||"Hali hech kim ishlatmagan")}
 
+
+let _pgT;function pgIn(){const e=document.getElementById("app");if(!e)return;e.classList.remove("in");void e.offsetWidth;e.classList.add("in");clearTimeout(_pgT);_pgT=setTimeout(()=>e.classList.remove("in"),700)}
