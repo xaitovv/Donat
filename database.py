@@ -19,6 +19,8 @@ def _init(db):
     db.execute("CREATE INDEX IF NOT EXISTS ix_tmsgs ON tmsgs(tid,id)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_tickets_uid ON tickets(uid)")
     db.execute("CREATE TABLE IF NOT EXISTS rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, oid INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
+    db.execute("CREATE TABLE IF NOT EXISTS dc_orders(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, base_amount INTEGER, unique_amount REAL, ucents INTEGER, status TEXT DEFAULT 'pending', created_at REAL, expires_at REAL, paid_at REAL)")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_dc_pending ON dc_orders(ucents) WHERE status='pending'")
     for _p in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL", "PRAGMA busy_timeout=5000"):
         try: db.execute(_p)
         except sqlite3.Error: pass
@@ -541,3 +543,55 @@ def credit(uid, amount, title):
         db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, title, amount))
         nb = db.execute("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()[0]
         db.execute("COMMIT"); return nb
+
+# ---------- DC (Dushanbe City) avto-to'ldirish: noyob summali buyurtmalar ----------
+DC_TTL = 15 * 60
+def dc_expire():
+    return q("UPDATE dc_orders SET status='expired' WHERE status='pending' AND expires_at<?", (time.time(),)).rowcount
+def dc_create(uid, base):
+    """Noyob summa beradi (base+0.01..0.09). Shu mijozning ochiq buyurtmasi bo'lsa, o'shani qaytaradi. None = band."""
+    import random
+    base = int(base); now = time.time()
+    with _l:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE dc_orders SET status='expired' WHERE status='pending' AND expires_at<?", (now,))
+        o = db.execute("SELECT * FROM dc_orders WHERE user_id=? AND status='pending'", (uid,)).fetchone()
+        if o and o["base_amount"] == base:
+            db.execute("COMMIT"); return o
+        if o: db.execute("UPDATE dc_orders SET status='cancelled' WHERE id=?", (o["id"],))
+        taken = {r[0] for r in db.execute("SELECT ucents FROM dc_orders WHERE status='pending'")}
+        free = [base * 100 + c for c in range(1, 10) if base * 100 + c not in taken]
+        if not free:
+            db.execute("COMMIT"); return None
+        uc = random.choice(free)
+        i = db.execute("INSERT INTO dc_orders(user_id,base_amount,unique_amount,ucents,created_at,expires_at) VALUES(?,?,?,?,?,?)", (uid, base, uc / 100, uc, now, now + DC_TTL)).lastrowid
+        o = db.execute("SELECT * FROM dc_orders WHERE id=?", (i,)).fetchone()
+        db.execute("COMMIT"); return o
+def dc_cancel_user(uid):
+    q("UPDATE dc_orders SET status='cancelled' WHERE user_id=? AND status='pending'", (uid,))
+def dc_pay(ucents, pct):
+    """('paid', order) | ('dup', order) | ('late', order) | (None, None). Avval buyurtma yopiladi, keyin base_amount qo'shiladi (bitta tranzaksiya)."""
+    now = time.time()
+    with _l:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE dc_orders SET status='expired' WHERE status='pending' AND expires_at<?", (now,))
+        o = db.execute("SELECT * FROM dc_orders WHERE ucents=? AND status='pending'", (ucents,)).fetchone()
+        if not o:
+            last = db.execute("SELECT * FROM dc_orders WHERE ucents=? ORDER BY id DESC LIMIT 1", (ucents,)).fetchone()
+            db.execute("COMMIT")
+            if last and last["status"] == "paid" and now - (last["paid_at"] or 0) < 3600: return "dup", last
+            if last and last["status"] in ("expired", "cancelled") and now - last["expires_at"] < 86400: return "late", last
+            return None, None
+        if not db.execute("UPDATE dc_orders SET status='paid', paid_at=? WHERE id=? AND status='pending'", (now, o["id"])).rowcount:
+            db.execute("ROLLBACK"); return "dup", o
+        amt, uid = o["base_amount"], o["user_id"]
+        db.execute("INSERT INTO topups(uid,amount,status,method) VALUES(?,?,'done','dc')", (uid, amt))
+        db.execute("UPDATE users SET balance=balance+? WHERE id=?", (amt, uid))
+        db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, "Top up", amt))
+        u = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+        if u and u["invited_by"] and not u["paid"]:
+            b = round(amt * pct / 100, 2)
+            db.execute("UPDATE users SET balance=balance+?,bonus=bonus+? WHERE id=?", (b, b, u["invited_by"]))
+            db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (u["invited_by"], "Referral bonus", b))
+        db.execute("UPDATE users SET paid=1 WHERE id=?", (uid,))
+        db.execute("COMMIT"); return "paid", o

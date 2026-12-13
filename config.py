@@ -145,3 +145,8 @@ def __getattr__(name):
         t = _T.CUR.get()
         return _TV[name](t) if (t is not None and t.id != 0) else _BASE[name]
     raise AttributeError(name)
+
+# --- DC avto-to'ldirish (MacroDroid -> /dc-webhook) ---
+DC_ADMIN_PHONE = os.getenv("DC_ADMIN_PHONE", "").strip()          # havoladagi a= (qabul qiluvchi telefon)
+DC_WEBHOOK_SECRET = os.getenv("DC_WEBHOOK_SECRET", "").strip()    # MacroDroid x-secret sarlavhasi
+DC_AUTO = bool(DC_ADMIN_PHONE and DC_WEBHOOK_SECRET)

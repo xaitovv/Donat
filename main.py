@@ -2007,7 +2007,13 @@ async def topup(r):
     if not x or not 10 <= a <= 5000: return web.json_response({"error": "bad"})
     if D.has_pending(r["u"]["id"]): return web.json_response({"error": "pending"})
     pa = a if x["cur"] == "TJS" else round(a / C.RATE)
-    return web.json_response({"ok": True, "id": 0, "amount": a, "pay": pa, "cur": x["cur"], "type": x["type"], "value": x["value"], "holder": x["holder"], "name": x["name"], "icon": x["icon"], "color": x["color"], "method": x["id"]})
+    extra = {}
+    if x["id"] == "dc" and C.DC_AUTO:   # avto-rejim: noyob summa + DC to'lov havolasi
+        o = D.dc_create(r["u"]["id"], round(a))
+        if not o: return web.json_response({"error": "busy"})
+        pa = o["unique_amount"]; a = o["base_amount"]
+        extra = {"auto": True, "exp": int(o["expires_at"]), "link": f"https://pay.dc.tj/?a={urllib.parse.quote(C.DC_ADMIN_PHONE)}&s={pa:.2f}&c=ID{r['u']['id']}"}
+    return web.json_response({**extra, "ok": True, "id": 0, "amount": a, "pay": pa, "cur": x["cur"], "type": x["type"], "value": x["value"], "holder": x["holder"], "name": x["name"], "icon": x["icon"], "color": x["color"], "method": x["id"]})
 def _digits(s): return re.sub(r"\D", "", str(s or ""))
 def ai_report(res, want, value):
     """AI natijasini admin uchun matnga aylantiradi (qaror admin'da qoladi)."""
@@ -2062,6 +2068,7 @@ async def receipt_api(r):
     if D.rhash_get(h): return web.json_response({"error": "dup"})   # shu chek avval ishlatilgan
     tid = D.add_topup(uid, a, x["id"])
     if tid == -1: return web.json_response({"error": "pending"})
+    if x["id"] == "dc": D.dc_cancel_user(uid)   # chek yuborildi: avto-buyurtma yopiladi, ikki marta to'lanmasin
     asyncio.create_task(check_sus_topup(uid, a))
     e = H.escape
     when = datetime.now(timezone(timedelta(hours=C.TZ_HOURS))).strftime("%d.%m.%Y %H:%M")
@@ -2080,6 +2087,37 @@ async def receipt_api(r):
         tk = asyncio.create_task(rcpt_ai_task(tid, sent.message_id, cap.replace("\n\n🤖 AI tekshirmoqda...", ""), kb, raw, a, x["value"])); TASKS.add(tk); tk.add_done_callback(TASKS.discard)
     await tell(uid, "rcv", no=tid, amt=f"{a:g}", method=f"{x['name']} ({T[lang_of(uid)]['kind_' + x['type']]})")
     return web.json_response({"ok": True})
+
+# ---------- DC AVTO-TO'LDIRISH (MacroDroid) ----------
+_DCT = {"uz": "✅ Balansingiz <b>{amt} TJS</b> ga to'ldirildi", "ru": "✅ Ваш баланс пополнен на <b>{amt} TJS</b>", "tg": "✅ Баланси шумо ба <b>{amt} TJS</b> пур карда шуд", "en": "✅ Your balance was topped up by <b>{amt} TJS</b>"}
+for _l, _v in _DCT.items(): T[_l]["dcpaid"] = _v
+_DC_AMT = re.compile(r"(?<![\d.,])(\d{1,6})[.,](\d{2})(?!\d)")
+async def dc_webhook(r):
+    sec = r.headers.get("x-secret", "")
+    if not C.DC_WEBHOOK_SECRET: return web.json_response({"error": "off"}, status=503)
+    if not hmac.compare_digest(sec.encode(), C.DC_WEBHOOK_SECRET.encode()):
+        if _rl(bad_auth, client_ip(r), 20): return web.json_response({"error": "rate"}, status=429)
+        return web.json_response({"error": "auth"}, status=401)
+    try: text = str((await r.json()).get("text", ""))[:1000]
+    except Exception: return web.json_response({"error": "bad"}, status=400)
+    D.dc_expire()
+    cands = []
+    for a, b in _DC_AMT.findall(text):
+        uc = int(a) * 100 + int(b)
+        if uc not in cands: cands.append(uc)
+    res, o = None, None
+    for uc in cands:
+        res, o = D.dc_pay(uc, C.REF_PERCENT)
+        if res: break
+    if res == "paid":
+        await tell(o["user_id"], "dcpaid", amt=f"{o['base_amount']:g}")
+        try: await bot.send_message(C.ADMIN_ID, f"💳 DC avto: <code>{o['user_id']}</code> +{o['base_amount']} TJS (to'langan {o['unique_amount']:.2f})", parse_mode="HTML")
+        except Exception: pass
+    elif res == "late":
+        try: await bot.send_message(C.ADMIN_ID, f"⚠️ DC: muddati o'tgan buyurtmaga pul tushdi, AVTOMAT QO'SHILMADI.\nMijoz: <code>{o['user_id']}</code>\nSumma: {o['unique_amount']:.2f} (asos {o['base_amount']})\nMatn: {H.escape(text)}\nTekshirib, kerak bo'lsa qo'lda to'ldiring.", parse_mode="HTML")
+        except Exception: pass
+    elif not res: logging.info("dc-webhook: mos buyurtma topilmadi: %s", text[:200])
+    return web.json_response({"ok": True, "result": res or "nomatch"})
 
 # ---------- MIJOZ PROFIL RASMI ----------
 AVMAP = {}; AV_DIR = "/tmp/diavex-av"
@@ -2541,6 +2579,7 @@ async def main():
     PL.init(_rl, set_webhook, lambda: bot_of(TN.OWNER)); app.add_routes(PL.routes())
     app.router.add_get("/healthz", healthz)
     app.router.add_post("/wh/{tid}/{sec}", webhook)
+    app.router.add_post("/dc-webhook", dc_webhook)
     for f in ("style.css", "app.js", "platform.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
         app.router.add_get("/" + f, lambda r, f=f: web.FileResponse(os.path.join(HERE, f)))
     for g in C.CATALOG["games"]:
