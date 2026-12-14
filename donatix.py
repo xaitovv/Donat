@@ -2,12 +2,17 @@
 Almaz TJ: Free Fire, PUBG Mobile, Telegram Stars/Premium. Qolgan o'yinlar Donatix'da qoladi.
 Almaz mahsulot/buyurtma kodlari 'az:' bilan boshlanadi — shu orqali so'rov kerakli ta'minotchiga boradi."""
 import asyncio, json, logging, re, time, urllib.request, urllib.error
+import os
 import config as C
+
+# config.py eski bo'lsa ham ishlaydi: qiymatlar to'g'ridan-to'g'ri Render Environment'dan o'qiladi
+ALMAZ_KEY = getattr(C, "ALMAZ_KEY", os.getenv("ALMAZ_KEY", "").strip())
+ALMAZ_URL = getattr(C, "ALMAZ_URL", os.getenv("ALMAZ_URL", "http://222.167.220.118:8080/api/v1").rstrip("/"))
 
 _CACHE = {}; LAST = {}
 RATE = [lambda: C.USD_TJS]            # main.py o'rnatadi: 1 USD = ? TJS (Almaz narxlarini ichki USD ga o'tkazish uchun)
-def enabled(): return bool(C.DONATIX_KEY or C.ALMAZ_KEY)
-def az_enabled(): return bool(C.ALMAZ_KEY)
+def enabled(): return bool(C.DONATIX_KEY or ALMAZ_KEY)
+def az_enabled(): return bool(ALMAZ_KEY)
 
 def _req(method, path, body, headers, base, key):
     h = {"X-API-Key": key, "Accept": "application/json", "User-Agent": "Mozilla/5.0 (compatible; DiavexBot/1.0)", **headers}
@@ -34,7 +39,7 @@ async def _call(base, key, tag, method, path, body=None, headers=None):
 async def call(method, path, body=None, headers=None):      # Donatix
     return await _call(C.DONATIX_URL, C.DONATIX_KEY, "donatix", method, path, body, headers)
 async def acall(method, path, body=None, headers=None):     # Almaz TJ
-    return await _call(C.ALMAZ_URL, C.ALMAZ_KEY, "almaz", method, path, body, headers)
+    return await _call(ALMAZ_URL, ALMAZ_KEY, "almaz", method, path, body, headers)
 
 def err_code(d):
     return str((d or {}).get("code") or "") if isinstance(d, dict) else ""
@@ -84,7 +89,7 @@ def _az_norm(p):
             "category_name": g[1], "price_usd": price / rate, "fields": fl, "kind": "topup", "supplier": "almaz"}
 async def _az_all(fresh=False):
     """Almaz mahsulotlari (2 daqiqa keshlanadi: API 120 so'rov/daqiqa). Xato bo'lsa eski kesh."""
-    if not C.ALMAZ_KEY: return []
+    if not ALMAZ_KEY: return []
     if not fresh and _PL[1] is not None and time.time() - _PL[0] < 120: return _PL[1]
     st, d = await acall("GET", "/products")
     items = d.get("items") if st == 200 and isinstance(d, dict) and d.get("ok") else None

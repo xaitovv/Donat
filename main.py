@@ -1888,7 +1888,7 @@ async def dx_worker():
                         last_bal = time.time(); b = await DX.balance() if C.DONATIX_KEY else None
                         if DX.az_enabled():
                             ab = await DX.az_balance()
-                            if ab is not None and ab < C.AZ_MIN_BALANCE and time.time() - warned_az > 6 * 3600:
+                            if ab is not None and ab < getattr(C, "AZ_MIN_BALANCE", 30.0) and time.time() - warned_az > 6 * 3600:
                                 warned_az = time.time(); await admin_say(f"⚠ Almaz TJ balansi kam: {ab:.2f} TJS. To'ldiring, aks holda buyurtmalar qo'lda keladi.")
                         if b is not None and b < C.DX_MIN_BALANCE and time.time() - warned > 6 * 3600:
                             warned = time.time(); await admin_say(f"⚠ Donatix balansi kam: ${b:.2f}. To'ldiring, aks holda buyurtmalar qo'lda keladi.")
