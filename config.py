@@ -164,3 +164,5 @@ MARKET_MAX = float(os.getenv("MARKET_MAX", "5000") or 5000)
 # --- Agent 2: chek -> DC daftaridan tekshirib avto-to'ldirish ---
 AUTO_RECEIPT = os.getenv("AUTO_RECEIPT", "1") != "0"                 # 0 qilsangiz o'chadi (hammasi qo'lda)
 AUTO_RECEIPT_MAX = float(os.getenv("AUTO_RECEIPT_MAX", "300") or 300)  # shundan katta summalar doim qo'lda
+
+OFFICE_CHAT_ID = int(os.getenv("OFFICE_CHAT_ID", "0") or 0)   # "Ofis" guruhi: agentlar shu yerga yozib boradi (0 = o'chiq)

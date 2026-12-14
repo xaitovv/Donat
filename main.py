@@ -311,6 +311,12 @@ _T3 = {
   rej="❌ <b>Your payment was declined.</b>\n\n🔢 Request #: {no}\nIf this is a mistake, contact support.", kind_phone="Phone", kind_card="Card"),
 }
 for _l, _d in _T3.items(): T[_l].update(_d)
+async def office(who, msg):
+    """OFIS: agentlar ishini alohida guruhga yozib boradi. Hech qachon xato bermaydi."""
+    cid = getattr(C, "OFFICE_CHAT_ID", 0)
+    if not cid: return
+    try: await bot.send_message(cid, f"{who}\n{msg}", parse_mode="HTML", disable_web_page_preview=True)
+    except Exception: logging.warning("office send failed")
 async def tell(uid, key, **kw):
     if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     try: await bot.send_message(uid, T[lang_of(uid)][key].format(**kw), parse_mode="HTML")
@@ -2062,16 +2068,23 @@ async def agent2_try(tid, res, want):
     Hammasi mos va kirim bo'sh bo'lsa — balansni to'ldiradi. Aks holda None (admin qo'lda tekshiradi)."""
     try:
         if not (C.DC_AUTO and getattr(C, "AUTO_RECEIPT", True)) or not isinstance(res, dict): return None
+        W = "🤖 <b>Agent 2 (chek tekshiruvchi)</b>"; tag = f"#{tid}"
         t = D.q("SELECT * FROM topups WHERE id=? AND status='pending'", (tid,)).fetchone()
-        if not t or t["method"] != "dc" or t["amount"] > getattr(C, "AUTO_RECEIPT_MAX", 300.0): return None
-        if res.get("is_receipt") is not True or res.get("status") != "success" or res.get("tamper_signs"): return None
+        if not t or t["method"] != "dc" or t["amount"] > getattr(C, "AUTO_RECEIPT_MAX", 300.0):
+            if t and t["method"] == "dc": await office(W, f"{tag}: summa limitdan katta ({t['amount']:g}) — qo'lda tekshiring")
+            return None
+        if res.get("is_receipt") is not True or res.get("status") != "success" or res.get("tamper_signs"):
+            await office(W, f"{tag}: chek muvaffaqiyatli to'lov emas yoki shubhali — qo'lda tekshiring"); return None
         amt, date = res.get("amount"), res.get("date")
-        if not isinstance(amt, (int, float)) or abs(float(amt) - t["amount"]) > 0.004 or not date: return None
+        if not isinstance(amt, (int, float)) or abs(float(amt) - t["amount"]) > 0.004 or not date:
+            await office(W, f"{tag}: chekdagi summa ({amt}) so'ralgan ({t['amount']:g}) bilan mos emas yoki sana yo'q — qo'lda"); return None
         ts = datetime.strptime(str(date)[:16], "%Y-%m-%d %H:%M").replace(tzinfo=timezone(timedelta(hours=C.TZ_HOURS))).timestamp()
         now = time.time()
-        if ts > now + 180 or now - ts > 3 * 3600: return None          # kelajak yoki 3 soatdan eski chek — qo'lda
+        if ts > now + 180 or now - ts > 3 * 3600:          # kelajak yoki 3 soatdan eski chek — qo'lda
+            await office(W, f"{tag}: chek sanasi ({date}) mos emas (3 soatdan eski yoki kelajak) — qo'lda"); return None
         rows = D.ledger_find(int(round(t["amount"] * 100)), ts - 15 * 60, ts + 15 * 60)
-        if len(rows) != 1: return None                                  # topilmadi yoki bir nechta (noaniq) — qo'lda
+        if len(rows) != 1:                                              # topilmadi yoki bir nechta (noaniq) — qo'lda
+            await office(W, f"{tag}: Agent 1 daftarida {t['amount']:g} TJS uchun mos kirim " + ("topilmadi" if not rows else f"{len(rows)} ta, noaniq") + " — qo'lda tekshiring"); return None
         who = f"topup:{tid}"
         if not D.ledger_claim(rows[0]["id"], who): return None
         ok = D.approve_topup(tid, C.REF_PERCENT)
@@ -2079,6 +2092,7 @@ async def agent2_try(tid, res, want):
             st = D.q("SELECT status FROM topups WHERE id=?", (tid,)).fetchone()
             if not st or st["status"] != "done": D.ledger_release(rows[0]["id"], who)
             return None
+        await office(W, f"{tag}: ✅ {t['amount']:g} TJS daftardan topildi — balans avtomat to'ldirildi (ID {D.cid(t['uid'])})")
         return ok
     except Exception:
         logging.exception("agent2_try"); return None
@@ -2086,6 +2100,7 @@ async def rcpt_ai_task(tid, msg_id, cap, kb, raw, want, value):
     try:
         res = await AI.analyze(raw, "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg")
         txt = ai_report(res, want, value)
+        if not res: await office("🤖 <b>Agent 2 (chek tekshiruvchi)</b>", f"#{tid}: AI chekni o'qiy olmadi (kalit/limit yoki rasm) — qo'lda tekshiring")
         try:   # xuddi shu chekning boshqa rasmi (qayta saqlangan/tahrirlangan) avval ishlatilganmi?
             if res and isinstance(res.get("amount"), (int, float)) and res.get("date"):
                 fp = "ai:" + re.sub(r"\s+", " ", f"{float(res['amount']):g}|{res['date']}|{res.get('sender') or ''}|{res.get('recipient') or ''}".lower())[:200]
@@ -2156,7 +2171,11 @@ async def dc_webhook(r):
     try: text = str((await r.json()).get("text", ""))[:1000]
     except Exception: return web.json_response({"error": "bad"}, status=400)
     ent = D.ledger_add(text)   # Agent 1: har bir bildirishnoma daftarga yoziladi (Kod bo'yicha dublikat rad etiladi)
-    if ent is None: return web.json_response({"ok": True, "result": "dup"})
+    A1 = "📒 <b>Agent 1 (DC daftari)</b>"
+    if ent is None:
+        await office(A1, "takroriy bildirishnoma — e'tiborga olinmadi"); return web.json_response({"ok": True, "result": "dup"})
+    if ent["direction"] == "in" and ent["ucents"]: await office(A1, f"kirim yozildi: <b>{ent['ucents'] / 100:.2f} TJS</b>" + (f", jo'natuvchi: {H.escape(str(ent['sender']))}" if ent["sender"] else ""))
+    else: await office(A1, "bildirishnoma yozildi (kirim emas, e'tiborsiz)")
     lid = ent["id"]
     D.dc_expire()
     cands = [ent["ucents"]] if ent["direction"] == "in" and ent["ucents"] else []   # faqat 'Zachislenie' va faqat 'Summa' (Balans/Komis emas)
@@ -2167,9 +2186,11 @@ async def dc_webhook(r):
     if res == "paid":
         D.ledger_claim(lid, f"order:{o['id']}")
         await tell(o["user_id"], "dcpaid", amt=f"{o['base_amount']:g}")
+        await office(A1, f"havola to'lovi: ID {D.cid(o['user_id'])} +{o['base_amount']:g} TJS avtomat qo'shildi")
         try: await bot.send_message(C.ADMIN_ID, f"💳 DC avto: ID <code>{D.cid(o['user_id'])}</code> +{o['base_amount']} TJS (to'langan {o['unique_amount']:.2f})", parse_mode="HTML")
         except Exception: pass
     elif res == "late":
+        await office(A1, f"⚠️ muddati o'tgan buyurtmaga pul tushdi ({o['unique_amount']:.2f}) — qo'shilmadi, admin tekshirsin")
         try: await bot.send_message(C.ADMIN_ID, f"⚠️ DC: muddati o'tgan buyurtmaga pul tushdi, AVTOMAT QO'SHILMADI.\nMijoz: <code>{o['user_id']}</code>\nSumma: {o['unique_amount']:.2f} (asos {o['base_amount']})\nMatn: {H.escape(text)}\nTekshirib, kerak bo'lsa qo'lda to'ldiring.", parse_mode="HTML")
         except Exception: pass
     elif not res: logging.info("dc-webhook: mos buyurtma topilmadi: %s", text[:200])
