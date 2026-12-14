@@ -585,7 +585,10 @@ async def dx_cmd(m: Message):
     else:
         bal_txt = f"❌ HTTP {st} {H.escape(DX.err_code(bd))}\n👉 {H.escape(DX.hint(st, DX.err_code(bd)))}"
     pr = D.q("SELECT COUNT(*) c FROM orders WHERE status='processing'").fetchone()["c"]
-    await m.answer(f"🤖 Donatix avto: <b>{'yoqilgan' if DXSTATE['on'] else 'to‘xtatilgan'}</b>\n💰 Balans: {bal_txt}\n🔗 Bog'langan mahsulotlar: {D.dx_count()}\n⏳ Jarayondagi buyurtmalar: {pr}\n\n/dxsync · /dxcats · /dxfind matn · /dxcat o'yin kategoriya · /dxpause · /dxresume", parse_mode="HTML")
+    if not C.DONATIX_KEY: bal_txt = "— (kalit yo'q)"
+    ab = await DX.az_balance() if DX.az_enabled() else None
+    az_txt = (f"\n💰 Almaz TJ balans: {ab:.2f} TJS" if ab is not None else ("\n💰 Almaz TJ balans: ❌ olinmadi" if DX.az_enabled() else ""))
+    await m.answer(f"🤖 Donatix avto: <b>{'yoqilgan' if DXSTATE['on'] else 'to‘xtatilgan'}</b>\n💰 Donatix balans: {bal_txt}{az_txt}\n🔗 Bog'langan mahsulotlar: {D.dx_count()}\n⏳ Jarayondagi buyurtmalar: {pr}\n\n/dxsync · /dxcats · /dxfind matn · /dxcat o'yin kategoriya · /dxpause · /dxresume", parse_mode="HTML")
 
 
 # ---------- PLATFORMA BOSHQARUVI (faqat sizning o'z botingizda) ----------
@@ -647,6 +650,19 @@ async def dx_pause(m: Message):
 async def dx_resume(m: Message):
     if m.from_user.id == C.ADMIN_ID: DXSTATE["on"] = True; await m.answer("▶ Avto yoqildi.")
 
+@dp.message(Command("azlist"))
+async def az_list(m: Message):
+    if m.from_user.id != C.ADMIN_ID or not DX.az_enabled(): return
+    await DX._az_all(True)
+    import collections
+    cnt = collections.Counter(p["gk"] for p in await DX._az_all())
+    lines = ["<b>Almaz TJ o'yinlari</b> (mahsulot soni):"] + [f"• {H.escape(DX._GK[k][1])}: {n}" for k, n in cnt.most_common()]
+    miss = [g[1] for g in DX._G if g[0] not in cnt]
+    if miss: lines.append("❌ Topilmadi: " + ", ".join(H.escape(x) for x in miss))
+    un = DX.az_unmatched()
+    if un: lines += ["", f"<b>Hech qaysi o'yinga ulanmagan ({len(un)}):</b>"] + [H.escape(" | ".join(str(x) for x in u if x)) for u in un[:40]]
+    if not cfg_rate(): lines.append("\n⚠ Kurs (USD_TJS) yozilmagan: narxlar chiqmaydi")
+    await say_chunks(m, lines)
 @dp.message(Command("dxcats"))
 async def dx_cats(m: Message, command: CommandObject):
     if m.from_user.id != C.ADMIN_ID or not DX.enabled(): return
@@ -1171,7 +1187,7 @@ def order_kb(oid, postpone=False):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 WALLET_LOW = float(os.getenv("WALLET_LOW", "50") or 50); WALLET_WARN = {}
 DXSTATE = {"on": True}; DX_RETRY = (5, 15); TASKS = set(); DX_WARNED = set()
-TEMP_CODES = {"rate_limited", "not_available", "temporarily_unavailable", "supplier_unavailable"}
+TEMP_CODES = {"server_error", "rate_limited", "not_available", "temporarily_unavailable", "supplier_unavailable"}
 @owner
 def dx_resolve(item_id, region):
     """Mahsulot Donatix'ga bog'langan va avto yoqilgan bo'lsa product_id, aks holda None (qo'lda)."""
@@ -1408,7 +1424,7 @@ def admin_game_view(gid):
     return {"id": fg["id"], "name": fg["name"], "icon": fg.get("icon", ""), "color": fg.get("color", "#334"), "hidden": fg["hidden"], "regions": regions, "items": items, "stars": bool(fg.get("stars")), "auto": bool(D.auto_get(gid)), "infoblocks": bool(fg.get("infoblocks")), "info": (info_list(gid) if fg.get("infoblocks") else []), "tabs": ([] if fg.get("stars") else list(fg["tabs"].keys()))}
 async def admin_games(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
-    games = [{"id": g["id"], "name": g["name"], "icon": g.get("icon", ""), "color": g.get("color", "#334"), "hidden": g["hidden"],
+    games = [{"id": g["id"], "name": g["name"], "icon": g.get("icon", ""), "color": g.get("color", "#334"), "hidden": g["hidden"], "src": "az" if (g["id"].startswith("g_az_") or g["id"] in DX.az_static_ids()) else "dx",
               "count": sum(len(v) for v in g["tabs"].values()) + (1 if g.get("stars") else 0)} for g in final_catalog(True)]
     return web.json_response({"ok": True, "games": games, "settings": ({"markup": 0, "usd_tjs": 0} if TN.current().id else {"markup": round(cfg_markup() * 100, 2), "usd_tjs": cfg_rate()}), "tenant": TN.current().id})
 async def admin_game_api(r):
@@ -1495,6 +1511,7 @@ async def admin_save(r):
         if "hide_game" in d: hide = bool(d["hide_game"])
     D.admin_apply(gid, edits, adds, dels, regions, hide, settings, tabren)
     return web.json_response({"ok": True})
+DX.RATE[0] = cfg_rate   # Almaz TJ narxlari (TJS) ichki hisobda USD ga o'tkaziladi
 def dx_price_tjs(usd, qty=1):
     """Donatix narxi (USD) -> bizning narx (somoni): kurs va ustama (standart +30%) bilan, 0.1 ga yuqoriga yaxlitlanadi."""
     return max(0.1, math.ceil(float(usd) * qty * cfg_rate() * (1 + cfg_markup()) * 10 - 1e-9) / 10)
@@ -1556,6 +1573,12 @@ async def dx_import(create=True):
     import collections
     if not cfg_rate(): return {"_": "USD_TJS yozilmagan (Render → Environment)"}
     prods = await DX.products(kind="topup", pages=40)
+    keys = DX.az_drop_keys()
+    if keys:   # Almaz TJ egallagan o'yinlarning eski Donatix nusxalari yashiriladi (bir o'yin ikki marta chiqmasin)
+        for a in D.auto_all():
+            if a["game_id"].startswith("g_az_"): continue
+            s = nz(a["name"]) + nz(a["cats"])
+            if any(k in s for k in keys): D.auto_ban(a["game_id"])
     cfgs = []
     for gm in C.DX_GAMES:
         if gm["kind"].startswith("telegram"): continue
@@ -1847,7 +1870,7 @@ async def dx_poll_once():
         if age > 1800 and (TN.current().id, o["id"]) not in DX_WARNED:
             DX_WARNED.add((TN.current().id, o["id"])); await admin_say(f"⏰ Buyurtma #{o['id']} 30 daqiqadan beri Donatix'da bajarilmayapti (<code>{H.escape(str(o['dx_id']))}</code>). Panelda tekshiring.")
 async def dx_worker():
-    last_bal = 0; warned = 0; last_sync = time.time()
+    last_bal = 0; warned = 0; warned_az = 0; last_sync = time.time()
     while True:
         try:
             if DX.enabled():
@@ -1862,7 +1885,11 @@ async def dx_worker():
                             if not gid.startswith("g_"): await dx_sync(gid)
                         await dx_import(create=False)
                     if time.time() - last_bal > 600:
-                        last_bal = time.time(); b = await DX.balance()
+                        last_bal = time.time(); b = await DX.balance() if C.DONATIX_KEY else None
+                        if DX.az_enabled():
+                            ab = await DX.az_balance()
+                            if ab is not None and ab < C.AZ_MIN_BALANCE and time.time() - warned_az > 6 * 3600:
+                                warned_az = time.time(); await admin_say(f"⚠ Almaz TJ balansi kam: {ab:.2f} TJS. To'ldiring, aks holda buyurtmalar qo'lda keladi.")
                         if b is not None and b < C.DX_MIN_BALANCE and time.time() - warned > 6 * 3600:
                             warned = time.time(); await admin_say(f"⚠ Donatix balansi kam: ${b:.2f}. To'ldiring, aks holda buyurtmalar qo'lda keladi.")
             async with TN.use(TN.OWNER): await mirror_sync()

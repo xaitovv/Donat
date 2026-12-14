@@ -1,35 +1,119 @@
-"""Donatix API mijozi (https://donatix.tj/api/v1). Kalit faqat Render'dagi DONATIX_KEY da turadi."""
-import asyncio, json, logging, time, urllib.request, urllib.error
+"""Ta'minotchilar: Donatix (https://donatix.tj/api/v1) va Almaz TJ API. Kalitlar faqat Render Environment'da.
+Almaz TJ: Free Fire, PUBG Mobile, Telegram Stars/Premium. Qolgan o'yinlar Donatix'da qoladi.
+Almaz mahsulot/buyurtma kodlari 'az:' bilan boshlanadi — shu orqali so'rov kerakli ta'minotchiga boradi."""
+import asyncio, json, logging, re, time, urllib.request, urllib.error
 import config as C
 
 _CACHE = {}; LAST = {}
-def enabled(): return bool(C.DONATIX_KEY)
+RATE = [lambda: C.USD_TJS]            # main.py o'rnatadi: 1 USD = ? TJS (Almaz narxlarini ichki USD ga o'tkazish uchun)
+def enabled(): return bool(C.DONATIX_KEY or C.ALMAZ_KEY)
+def az_enabled(): return bool(C.ALMAZ_KEY)
 
-def _req(method, path, body, headers):
-    h = {"X-API-Key": C.DONATIX_KEY, "Accept": "application/json", "User-Agent": "Mozilla/5.0 (compatible; DiavexBot/1.0)", **headers}
+def _req(method, path, body, headers, base, key):
+    h = {"X-API-Key": key, "Accept": "application/json", "User-Agent": "Mozilla/5.0 (compatible; DiavexBot/1.0)", **headers}
     data = None
     if body is not None:
         data = json.dumps(body).encode(); h["Content-Type"] = "application/json"
-    req = urllib.request.Request(C.DONATIX_URL + path, data=data, method=method, headers=h)
+    req = urllib.request.Request(base + path, data=data, method=method, headers=h)
     try:
         with urllib.request.urlopen(req, timeout=30) as r: return r.status, r.read(400_000)
     except urllib.error.HTTPError as e:
         return e.code, e.read(400_000)
 
-async def call(method, path, body=None, headers=None):
+async def _call(base, key, tag, method, path, body=None, headers=None):
     """(http_status, json yoki None). 0 = tarmoq xatosi / timeout (natija noaniq)."""
-    try: st, raw = await asyncio.to_thread(_req, method, path, body, headers or {})
+    if not key: return 0, None
+    try: st, raw = await asyncio.to_thread(_req, method, path, body, headers or {}, base, key)
     except Exception as e:
-        logging.warning("donatix network error: %s", e); return 0, None
+        logging.warning("%s network error: %s", tag, e); return 0, None
     try: data = json.loads(raw.decode("utf-8", "replace"))
     except Exception: data = None
-    if st != 200 or (isinstance(data, dict) and data.get("ok") is False):
-        LAST["err"] = (method, path.split("?")[0], st, err_code(data), str((data or {}).get("error") or "")[:160] if isinstance(data, dict) else raw[:120].decode("utf-8", "replace"))
+    if st not in (200, 201) or (isinstance(data, dict) and data.get("ok") is False):
+        LAST["err"] = (method, tag + path.split("?")[0], st, err_code(data), str((data or {}).get("error") or "")[:160] if isinstance(data, dict) else raw[:120].decode("utf-8", "replace"))
     return st, data
+async def call(method, path, body=None, headers=None):      # Donatix
+    return await _call(C.DONATIX_URL, C.DONATIX_KEY, "donatix", method, path, body, headers)
+async def acall(method, path, body=None, headers=None):     # Almaz TJ
+    return await _call(C.ALMAZ_URL, C.ALMAZ_KEY, "almaz", method, path, body, headers)
 
 def err_code(d):
     return str((d or {}).get("code") or "") if isinstance(d, dict) else ""
 
+# ---------------- Almaz TJ ----------------
+# (kalit, ko'rinadigan nom, eski kategoriya [config.py dagi o'yin uchun], Almaz 'other_games' ichidan topish so'zlari, shu o'yinda Donatix'dan olib tashlanadigan so'zlar, config.py dagi o'yin id)
+_G = [
+ ("freefire", "FREE FIRE", "free_fire", [], ["freefire"], "freefire"),
+ ("ffcis", "FREE FIRE ЛАЙК (СНГ)", None, [], [], None),
+ ("pubg", "PUBG MOBILE", "pubg_mobile", [], ["pubgmobile"], "pubg"),
+ ("fcmobile", "EA SPORTS FC MOBILE", "eafc_mobile", ["fcmobile", "eafc"], ["eafcmobile", "fcmobile"], "fcmobile"),
+ ("zenless", "ZENLESS ZONE ZERO", None, ["zenless", "zzz"], ["zenless"], None),
+ ("arenabreakout", "ARENA BREAKOUT INFINITE", None, ["arenabreakout"], ["arenabreakout"], None),
+ ("bigo", "BIGO LIVE", None, ["bigo"], ["bigo"], None),
+ ("wuthering", "WUTHERING WAVES", None, ["wuthering", "wuwa"], ["wuthering"], None),
+ ("stumble", "STUMBLE GUYS", None, ["stumble"], ["stumble"], None),
+ ("steam", "STEAM", None, ["steam"], ["steam"], None),
+ ("lords", "LORDS MOBILE", None, ["lordsmobile", "lords"], ["lordsmobile"], None),
+ ("identityv", "IDENTITY V", None, ["identityv"], ["identityv"], None),
+ ("honkai", "HONKAI: STAR RAIL", None, ["starrail", "honkai"], ["starrail", "honkai"], None),
+ ("roblox", "ROBLOX", None, ["roblox", "robux"], ["roblox"], None),
+]
+_GK = {g[0]: g for g in _G}
+_CATMAP = {"ff_id": "freefire", "ff_cis": "ffcis", "pubg": "pubg"}   # Almaz kategoriyasi -> o'yin; qolganlari ('other_games') so'z bo'yicha
+_nz = lambda s: re.sub(r"[^a-z0-9]", "", str(s or "").lower())
+_PL = [0.0, None, []]   # vaqt, mahsulotlar, o'yinga ulanmaganlar
+def _az_game(p):
+    k = _CATMAP.get(p.get("category"))
+    if k: return k
+    if p.get("category") != "other_games": return None
+    hay = _nz(" ".join(str(p.get(x) or "") for x in ("id", "title", "category_title", "group", "game")))
+    return next((g[0] for g in _G if any(w in hay for w in g[3])), None)
+def _az_norm(p):
+    if not isinstance(p, dict) or not p.get("id"): return None
+    gk = _az_game(p)
+    if not gk: return None
+    try: price = float(p.get("price"))
+    except Exception: return None
+    rate = 0.0
+    try: rate = float(RATE[0]() or 0)
+    except Exception: pass
+    if price <= 0 or rate <= 0: return None   # kurs yozilmagan bo'lsa narxni hisoblab bo'lmaydi (main.py ham shuni so'raydi)
+    g = _GK[gk]; title = str(p.get("title") or p["id"]).strip()
+    mm = re.match(r"^([^\w]*)(.*)$", title, re.S); emo = (mm.group(1) or "").strip(); name = (mm.group(2) or title).strip() or title
+    fl = p.get("fields") if isinstance(p.get("fields"), list) else []
+    return {"product_id": "az:" + str(p["id"]), "gk": gk, "name": name, "title": name, "emoji": emo, "category_id": g[2] or ("az_" + gk),
+            "category_name": g[1], "price_usd": price / rate, "fields": fl, "kind": "topup", "supplier": "almaz"}
+async def _az_all(fresh=False):
+    """Almaz mahsulotlari (2 daqiqa keshlanadi: API 120 so'rov/daqiqa). Xato bo'lsa eski kesh."""
+    if not C.ALMAZ_KEY: return []
+    if not fresh and _PL[1] is not None and time.time() - _PL[0] < 120: return _PL[1]
+    st, d = await acall("GET", "/products")
+    items = d.get("items") if st == 200 and isinstance(d, dict) and d.get("ok") else None
+    if items is None: return _PL[1] or []
+    out = [n for n in (_az_norm(p) for p in items) if n]
+    un = [(p.get("id"), p.get("title"), p.get("category_title"), p.get("group")) for p in items if isinstance(p, dict) and p.get("id") and not _az_game(p)]
+    _PL[0], _PL[1], _PL[2] = time.time(), out, un
+    return out
+def az_covered(): return {p["gk"] for p in (_PL[1] or [])}
+def az_static_ids(): return {_GK[k][5] for k in az_covered() if _GK[k][5]}
+def az_drop_keys(): return [w for k in az_covered() for w in _GK[k][4]]
+def az_unmatched(): return _PL[2]
+def _az_f(fields):
+    if not isinstance(fields, dict): fields = {"player_id": str(fields)}
+    return {("username" if k == "telegram_username" else k): v for k, v in fields.items()}
+def _az_ord(d):
+    try:
+        o = d.get("order")
+        if isinstance(o, dict):
+            if o.get("id") is not None: o["order_id"] = "az:" + str(o["id"])
+            if o.get("reason"): o["error"] = str(o["reason"])
+    except Exception: pass
+    return d
+async def az_balance():
+    st, d = await acall("GET", "/balance")
+    try: return float(d["balance"]) if st == 200 and d and d.get("ok") else None
+    except Exception: return None
+
+# ---------------- umumiy (marshrutlash) ----------------
 async def balance():
     st, d = await call("GET", "/balance")
     try: return float(d["balance"]) if st == 200 and d and d.get("ok") else None
@@ -37,11 +121,16 @@ async def balance():
 
 async def categories():
     st, d = await call("GET", "/categories")
-    if st != 200 or not d: return []
-    return d.get("items") or d.get("categories") or []
+    out = list((d.get("items") or d.get("categories") or []) if st == 200 and d else [])
+    have = {str(c.get("category_id") or c.get("id")) for c in out}
+    for p in await _az_all():
+        if p["category_id"] not in have:
+            have.add(p["category_id"]); out.append({"category_id": p["category_id"], "name": p["category_name"] + " (Almaz TJ)"})
+    return out
 
-async def products(category=None, q=None, kind="topup", limit=500, pages=4):
+async def _dx_products(category, q, kind, limit, pages):
     out = []
+    if not C.DONATIX_KEY: return out
     for p in range(pages):
         path = f"/products?kind={kind}&limit={limit}&offset={p * limit}"
         if category: path += f"&category_id={urllib.request.quote(category)}"
@@ -53,8 +142,25 @@ async def products(category=None, q=None, kind="topup", limit=500, pages=4):
         if len(items) < limit: break
     return out
 
+async def products(category=None, q=None, kind="topup", limit=500, pages=4):
+    az = await _az_all()
+    dx = await _dx_products(category, q, kind, limit, pages)
+    keys = az_drop_keys()
+    if keys: dx = [p for p in dx if not any(k in _nz(str(p.get("category_id")) + " " + str(p.get("category_name"))) for k in keys)]   # Almaz bor o'yinlar Donatix'dan olinmaydi
+    ws = [w for w in re.split(r"\s+", str(q or "").lower()) if w]; mine = []
+    for p in az:
+        if kind and p["kind"] != kind: continue
+        if category and not _nz(p["category_id"]).startswith(_nz(category)): continue
+        if ws:
+            hay = " ".join(str(p.get(k) or "") for k in ("product_id", "name", "category_id", "category_name", "gk")).lower()
+            if not all(w in hay for w in ws): continue
+        mine.append(p)
+    return mine + dx
+
 async def product(pid, fresh=False):
-    """Bitta mahsulot (5-15 daqiqa keshlanadi). None = topilmadi/xato."""
+    """Bitta mahsulot (keshlanadi). None = topilmadi/xato."""
+    if str(pid).startswith("az:"):
+        return next((p for p in await _az_all(fresh) if p["product_id"] == str(pid)), None)
     c = _CACHE.get(pid)
     if c and not fresh and time.time() - c[0] < 600: return c[1]
     st, d = await call("GET", f"/products/{urllib.request.quote(pid)}")
@@ -66,6 +172,14 @@ async def product(pid, fresh=False):
 
 async def account_check(sku, fields):
     """('ok', nik) | ('noid', '') | ('unv', ''). fields: dict yoki oddiy player_id matni."""
+    if str(sku).startswith("az:"):
+        st, d = await acall("POST", "/check", {"product": sku[3:], **_az_f(fields)})
+        if st == 200 and isinstance(d, dict) and d.get("ok"):
+            if d.get("supported") is False: return "unv", ""
+            if d.get("valid") is True: return "ok", str(d.get("nickname") or d.get("player_name") or d.get("name") or "")[:40]
+            if d.get("valid") is False: return "noid", ""
+        if st == 400 and err_code(d) == "invalid_field": return "noid", ""
+        return "unv", ""
     if not isinstance(fields, dict): fields = {"player_id": str(fields)}
     st, d = await call("POST", "/accounts/check", {"product_id": sku, "fields": fields})
     if st == 200 and d and d.get("ok"):
@@ -76,13 +190,23 @@ async def account_check(sku, fields):
     return "unv", ""
 
 async def create_order(sku, fields, key, qty=None):
+    if str(sku).startswith("az:"):
+        if qty and int(qty) != 1:   # Almaz hujjatida miqdor yo'q: noto'g'ri miqdor yetkazilmasin, admin qo'lda bajaradi
+            return 400, {"ok": False, "code": "qty_unsupported", "error": "miqdor Almaz API'da qo'llanmaydi (qo'lda bajaring)"}
+        st, d = await acall("POST", "/orders", {"product": sku[3:], **_az_f(fields)}, {"Idempotency-Key": str(key)[:100]})
+        if st == 400 and isinstance(d, dict) and d.get("code") == "invalid_field": d["code"] = "player_not_found"   # ID noto'g'ri formatda
+        return st, _az_ord(d)
     if not isinstance(fields, dict): fields = {"player_id": str(fields)}
     body = {"product_id": sku, "fields": fields}
     if qty: body["quantity"] = qty
     return await call("POST", "/orders", body, {"Idempotency-Key": key})
 
 async def order_status(dx_id):
-    return await call("GET", f"/orders/{urllib.request.quote(str(dx_id))}")
+    s = str(dx_id)
+    if s.startswith("az:"):
+        st, d = await acall("GET", f"/orders/{urllib.request.quote(s[3:])}")
+        return st, _az_ord(d)
+    return await call("GET", f"/orders/{urllib.request.quote(s)}")
 
 def hint(st, code=""):
     if st == 0: return "Donatix'ga ulanib bo'lmadi (tarmoq xatosi yoki manzil noto'g'ri). DONATIX_URL ni tekshiring."
