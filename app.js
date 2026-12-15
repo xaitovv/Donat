@@ -57,7 +57,7 @@ function render(){
   const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,adgs,admg,adu,adus,ads,adt,ada,adb,pay:payv,plat:platv,adp,mkn,mkd,mkm},sub=["adt","mkn","mkd","mkm","game","topup","meth","pay","rev","res","sup","tk","adm","adgs","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
   const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
-  $("#nav").style.display=v=="res"?"none":"";
+  const nn=v=="res"||(sub&&!["sup","tk"].includes(v));$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}

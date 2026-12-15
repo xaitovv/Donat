@@ -451,3 +451,5 @@ textarea{width:100%;box-sizing:border-box}
 body .card.mk,body.light .card.mk{padding:0!important}
 
 .pk{display:flex;align-items:center;gap:10px;padding:12px 14px}.pk .pi2{width:46px;height:46px;flex:none}.pk .pt{min-width:0;flex:1}
+
+body.nonav .buy{bottom:16px!important}body.nonav main{padding-bottom:110px}body.nonav main:has(.buy){padding-bottom:120px}.buy .btn{box-shadow:0 8px 24px #0009}
