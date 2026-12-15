@@ -74,3 +74,34 @@ body.web.hasback main{padding-top:68px}
 .otp.ok .ob{border-color:#22c993;color:#22c993;background:#22c99318;animation:ob-ok .45s both;animation-delay:calc(var(--i)*70ms)}
 @keyframes ob-ok{50%{transform:translateY(-8px) scale(1.1)}}
 @media(prefers-reduced-motion:reduce){.au-logo,#au-form>*,.otp .ob{animation:none!important}}
+
+/* ===== DESKTOP (kompyuter/noutbuk, >=1000px): chap panel + keng kontent ===== */
+@media(min-width:1000px){
+body.web:not(.onlogin){padding-left:236px}
+body.web:not(.onlogin) #nav{display:flex!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:236px!important;transform:none!important;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;padding:18px 12px!important;border-radius:0!important;border:0!important;border-right:1px solid var(--line)!important;box-shadow:none!important;overflow-y:auto}
+body.web #nav:before{content:"DIAVEX SHOP";display:flex;align-items:center;height:48px;padding-left:58px;margin:0 4px 16px;background:url(/logo.png) 4px center/42px no-repeat;font-weight:800;font-size:17px;letter-spacing:.03em;color:var(--tx)}
+body.web #nav a{flex:none;flex-direction:row!important;justify-content:flex-start!important;align-items:center;gap:16px!important;padding:13px 16px!important;border-radius:14px!important;font-size:15px!important;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,color .15s}
+body.web #nav a:hover{background:var(--card2);color:var(--tx)}
+body.web #nav a span{font-size:15px!important}
+body.web #nav a.chat i{width:24px!important;height:24px!important;margin:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:inherit;display:block}
+body.web #nav a.chat i svg{width:24px!important;height:24px!important}
+body.web main{max-width:1260px;margin:0 auto;padding:28px 40px 70px}
+body.web.nonav main{max-width:1000px}
+body.web .grid3{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 18px}
+body.web .grid3[style*="1fr 1fr"]{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important;gap:14px!important}
+body.web .game{cursor:pointer;font-size:14px}
+body.web .game i{transition:transform .2s,box-shadow .2s}
+body.web .game:hover i{transform:translateY(-5px) scale(1.02);box-shadow:0 16px 34px #0007}
+body.web .pk{cursor:pointer;transition:transform .15s,border-color .15s}body.web .pk:hover{transform:translateY(-3px);border-color:var(--pr2)}
+body.web .card{border-radius:22px}
+body.web .tbar{margin-bottom:20px}
+body.web .wrow{gap:18px}
+body.web .ny{margin-bottom:24px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"h c" "p c" "d c" "l c";align-items:center;text-align:left;padding:34px 44px;gap:0 30px;border-radius:30px}
+body.web .ny .nyh{grid-area:h;font-size:17px}body.web .ny .nyp{grid-area:p;font-size:104px}body.web .ny .nyd{grid-area:d;font-size:18px}
+body.web .ny .nyl{grid-area:l;font-size:13px}body.web .ny .nyc{grid-area:c;gap:14px}body.web .ny .nyb{min-width:92px;padding:16px 10px;border-radius:20px}body.web .ny .nyb b{font-size:42px}body.web .ny .nyb small{font-size:12px}
+body.web .buy{left:236px!important;right:0!important;bottom:0!important;display:flex;justify-content:center;padding:14px 40px!important;pointer-events:none;background:linear-gradient(transparent,var(--bg) 55%)!important;box-shadow:none!important;animation:none!important;border-radius:0!important}
+body.web .buy .btn{max-width:560px;pointer-events:auto}
+body.web #au-back{left:272px}
+body.web.hasback main{padding-top:76px}
+}
+@media(min-width:1500px){body.web main{max-width:1380px}body.web .grid3{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}

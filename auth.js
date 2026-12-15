@@ -142,7 +142,7 @@ async function drawSocial(){
 window.showLogin=function(){
   if(root)return;
   try{localStorage.removeItem("dxboot")}catch(e){}
-  onLogin=true;
+  onLogin=true;document.body.classList.add("onlogin");
   const sp=document.getElementById("splash");if(sp)sp.classList.add("hide");
   const nav=document.getElementById("nav");if(nav)nav.style.display="none";
   if(window.webBack)window.webBack(false);
