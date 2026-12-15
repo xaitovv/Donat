@@ -1424,7 +1424,10 @@ def admin_game_view(gid):
     return {"id": fg["id"], "name": fg["name"], "icon": fg.get("icon", ""), "color": fg.get("color", "#334"), "hidden": fg["hidden"], "regions": regions, "items": items, "stars": bool(fg.get("stars")), "auto": bool(D.auto_get(gid)), "infoblocks": bool(fg.get("infoblocks")), "info": (info_list(gid) if fg.get("infoblocks") else []), "tabs": ([] if fg.get("stars") else list(fg["tabs"].keys()))}
 async def admin_games(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
-    games = [{"id": g["id"], "name": g["name"], "icon": g.get("icon", ""), "color": g.get("color", "#334"), "hidden": g["hidden"], "src": "az" if (g["id"].startswith("g_az_") or g["id"] in DX.az_static_ids()) else "dx",
+    try: az_ids = {x[0] for x in D.q("SELECT DISTINCT game_id FROM dxcat WHERE product_id LIKE 'az:%' AND active=1").fetchall()}
+    except Exception: az_ids = set()
+    az_ids |= set(DX.az_static_ids())
+    games = [{"id": g["id"], "name": g["name"], "icon": g.get("icon", ""), "color": g.get("color", "#334"), "hidden": g["hidden"], "src": "az" if (g["id"].startswith("g_az_") or g["id"] in az_ids) else "dx",
               "count": sum(len(v) for v in g["tabs"].values()) + (1 if g.get("stars") else 0)} for g in final_catalog(True)]
     return web.json_response({"ok": True, "games": games, "settings": ({"markup": 0, "usd_tjs": 0} if TN.current().id else {"markup": round(cfg_markup() * 100, 2), "usd_tjs": cfg_rate()}), "tenant": TN.current().id})
 async def admin_game_api(r):
@@ -1533,7 +1536,7 @@ def tab_for(name, emo, kind):
     mm = re.match(r"\s*\d[\d\s.,]*\s*(.*)", str(name))
     if mm and re.match(r"\s*\d", str(name)):   # raqam bilan boshlansa: valyuta paketi (Diamonds, UC, ...)
         unit = re.sub(r"[^\w\s+.\-]", "", mm.group(1), flags=re.UNICODE).strip()[:14]
-        return f"{emo or '💎'} {unit}".strip()
+        return f"{emo or '💎'} {unit or 'Paketlar'}".strip()
     return "📑 Pass"
 PALETTE = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#0f766e", "#4f46e5", "#b45309", "#0e7490"]
 @owner
@@ -1563,7 +1566,7 @@ def dx_rows(gm, prods, kind="topup"):
         name = str(p.get("name") or p.get("title") or p["product_id"]); emo = p.get("emoji") or ""
         shown = name if (not emo or emo in name) else f"{name} {emo}"
         title = str(p.get("region_title") or rg)
-        row = (p["product_id"], gm["id"], rg, title, shown, tab_for(name, emo, kind), emo, usd,
+        row = (p["product_id"], gm["id"], rg, title, shown, tab_for(name, "" if str(p["product_id"]).startswith("az:") else emo, kind), emo, usd,
                json.dumps(p.get("fields") or [], ensure_ascii=False), kind, _qty(name), int(p.get("min_quantity") or 0), int(p.get("max_quantity") or 0))
         k = (rg, shown)
         if k not in best or usd < best[k][7]: best[k] = row
@@ -1764,7 +1767,7 @@ async def dx_sync(only=None):
                 name = str(p.get("name") or p.get("title") or p["product_id"]); emo = p.get("emoji") or ""
                 shown = name if (not emo or emo in name) else f"{name} {emo}"
                 title = str(p.get("region_title") or rg)
-                row = (p["product_id"], gm["id"], rg, title, shown, tab_for(name, emo, kind), emo, usd,
+                row = (p["product_id"], gm["id"], rg, title, shown, tab_for(name, "" if str(p["product_id"]).startswith("az:") else emo, kind), emo, usd,
                        json.dumps(p.get("fields") or [], ensure_ascii=False), kind, _qty(name), int(p.get("min_quantity") or 0), int(p.get("max_quantity") or 0))
                 k = (rg, shown)
                 if k not in best or usd < best[k][7]: best[k] = row   # bir xil paket takrorlansa eng arzonini qoldiramiz
