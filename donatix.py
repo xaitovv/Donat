@@ -63,14 +63,22 @@ _G = [
  ("roblox", "ROBLOX", None, ["roblox", "robux"], ["roblox"], None),
 ]
 _GK = {g[0]: g for g in _G}
-_CATMAP = {"ff_id": "freefire", "ff_cis": "ffcis", "pubg": "pubg"}   # Almaz kategoriyasi -> o'yin; qolganlari ('other_games') so'z bo'yicha
+_CATMAP = {"ff_cis": "freefire", "pubg": "pubg"}   # Almaz kategoriyasi -> o'yin (ff_id = Indonesiya, bizga kerak emas)
+_PFX = [("ffcis_", "freefire"), ("levelpass_", "freefire"), ("likes_cis_", "ffcis"), ("pubg_", "pubg"),
+        ("eafcid_", "fcmobile"), ("eafckh_", "fcmobile"), ("eafcmy_", "fcmobile"), ("eafcsg_", "fcmobile"),
+        ("steam_", "steam"), ("bigo_", "bigo"), ("abi_", "arenabreakout"), ("roblox_", "roblox"), ("lm_", "lords"),
+        ("wuwa_", "wuthering"), ("stumbleguys_", "stumble"), ("idv_", "identityv"), ("hsr_", "honkai"), ("zzz_", "zenless")]   # mahsulot kodi boshlanishi (Almaz botidagi haqiqiy kodlar)
+_REG = {"eafcid_": ("ID", "Indonesia"), "eafckh_": ("KH", "Cambodia"), "eafcmy_": ("MY", "Malaysia"), "eafcsg_": ("SG", "Singapore")}   # FC Mobile regionlari
 _nz = lambda s: re.sub(r"[^a-z0-9]", "", str(s or "").lower())
 _PL = [0.0, None, []]   # vaqt, mahsulotlar, o'yinga ulanmaganlar
 def _az_game(p):
+    pid = str(p.get("id") or "").lower()
+    for pre, k in _PFX:
+        if pid.startswith(pre): return k
     k = _CATMAP.get(p.get("category"))
     if k: return k
     if p.get("category") != "other_games": return None
-    hay = _nz(" ".join(str(p.get(x) or "") for x in ("id", "title", "category_title", "group", "game")))
+    hay = _nz(p.get("id"))   # faqat kod bo'yicha (nomdagi so'zlar adashtirmasin)
     return next((g[0] for g in _G if any(w in hay for w in g[3])), None)
 def _az_norm(p):
     if not isinstance(p, dict) or not p.get("id"): return None
@@ -85,7 +93,8 @@ def _az_norm(p):
     g = _GK[gk]; title = str(p.get("title") or p["id"]).strip()
     mm = re.match(r"^([^\w]*)(.*)$", title, re.S); emo = (mm.group(1) or "").strip(); name = (mm.group(2) or title).strip() or title
     fl = p.get("fields") if isinstance(p.get("fields"), list) else []
-    return {"product_id": "az:" + str(p["id"]), "gk": gk, "name": name, "title": name, "emoji": emo, "category_id": g[2] or ("az_" + gk),
+    reg, rgt = next((v for pre, v in _REG.items() if str(p["id"]).lower().startswith(pre)), ("", ""))
+    return {"product_id": "az:" + str(p["id"]), "gk": gk, "region": reg, "region_title": rgt, "name": name, "title": name, "emoji": emo, "category_id": g[2] or ("az_" + gk),
             "category_name": g[1], "price_usd": price / rate, "fields": fl, "kind": "topup", "supplier": "almaz"}
 async def _az_all(fresh=False):
     """Almaz mahsulotlari (2 daqiqa keshlanadi: API 120 so'rov/daqiqa). Xato bo'lsa eski kesh."""
