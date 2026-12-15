@@ -10,7 +10,7 @@ body.light .au-bg i{opacity:.26}
 .au-wrap{position:relative;min-height:100%;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
 .au-card{width:100%;max-width:420px;border-radius:30px;padding:30px 24px 20px;background:color-mix(in srgb,var(--card) 76%,transparent);border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 30px 80px #0006,inset 0 1px 0 #ffffff14;animation:au-in .6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes au-in{from{opacity:0;transform:translateY(18px) scale(.98)}}
-.au-logo{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pr),var(--pr2));box-shadow:0 10px 34px #5b45ff80}
+.au-logo{width:96px;height:96px;margin:0 auto 16px;border-radius:26px;box-shadow:0 12px 40px #5b45ff66,0 0 0 1px #ffffff1f;animation:au-lg 3.6s ease-in-out infinite}.au-logo img{width:100%;height:100%;border-radius:26px;display:block}@keyframes au-lg{50%{box-shadow:0 16px 52px #8b5cf699,0 0 0 1px #ffffff33;transform:translateY(-3px)}}
 .au-logo svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .au-card h1{font-size:26px;text-align:center;font-weight:800;letter-spacing:-.02em}
 .au-sub{text-align:center;color:var(--mut);font-size:14px;margin:6px 0 22px;line-height:1.45}
@@ -59,3 +59,18 @@ body.web.hasback main{padding-top:68px}
 .au-row{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
 .au-link{border:0;background:none;color:var(--pr2);font:600 13px Inter,system-ui,sans-serif;cursor:pointer;padding:6px 4px}
 .au-link:disabled{color:var(--mut);cursor:default}
+
+#au-form>*{animation:au-fi .35s both}@keyframes au-fi{from{opacity:0;transform:translateY(8px)}}
+.otp{position:relative;display:flex;gap:8px;justify-content:center;margin:6px 0 8px}
+.otp-in{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;background:none;color:transparent;caret-color:transparent;z-index:2;cursor:text}
+.ob{flex:1;max-width:54px;height:62px;border-radius:15px;border:1px solid var(--line);background:color-mix(in srgb,var(--card2) 80%,transparent);display:grid;place-items:center;font:800 26px Inter,system-ui,sans-serif;font-style:normal;color:var(--tx);position:relative;transform-origin:100% 100%;transition:border-color .2s,box-shadow .2s,background .2s}
+.ob.f{border-color:color-mix(in srgb,var(--pr) 55%,var(--line));animation:ob-pop .22s}
+.ob.a{border-color:var(--pr);box-shadow:0 0 0 4px #5b45ff2e}
+.ob.a:empty:after{content:"";width:2px;height:26px;border-radius:2px;background:var(--pr2);animation:ob-c 1s steps(1) infinite}
+@keyframes ob-pop{from{transform:scale(.8)}60%{transform:scale(1.08)}}
+@keyframes ob-c{50%{opacity:0}}
+.otp.bad .ob{border-color:var(--bad);color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent);box-shadow:none;animation:ob-fall .75s cubic-bezier(.55,0,.9,.6) both;animation-delay:calc(var(--i)*75ms)}
+@keyframes ob-fall{0%{transform:none}25%{transform:rotate(-6deg)}100%{transform:rotate(74deg) translate(10px,16px);opacity:.3}}
+.otp.ok .ob{border-color:#22c993;color:#22c993;background:#22c99318;animation:ob-ok .45s both;animation-delay:calc(var(--i)*70ms)}
+@keyframes ob-ok{50%{transform:translateY(-8px) scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.au-logo,#au-form>*,.otp .ob{animation:none!important}}

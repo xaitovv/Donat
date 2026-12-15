@@ -53,7 +53,7 @@ function syncBtn(){const b=document.getElementById("au-go");if(b)b.classList.tog
 function shell(){
   root.innerHTML=`<div class="au-bg"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
   <div class="au-wrap"><div class="au-card">
-    <div class="au-logo">${IC.gem}</div>
+    <div class="au-logo"><img src="/logo.png" alt="DIAVEX SHOP" width="96" height="96" decoding="async"></div>
     <h1>${t("welcome")}</h1><p class="au-sub">${t("sub")}</p>
     <div class="au-soc" id="au-soc"><div class="au-skel"></div></div>
     <div class="au-or" id="au-or"><span>${t("or")}</span></div>
@@ -72,14 +72,15 @@ function drawForm(){
     f.onsubmit=sendCode;
   }else{
     f.innerHTML=`<p class="au-note">${t("sent")} <b>${esc(email)}</b></p>
-      <label class="au-f"><span class="au-ic">${IC.key}</span><input class="au-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="······" autocomplete="one-time-code" maxlength="6" autofocus></label>
+      <div class="otp" id="otp"><input class="otp-in" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="" autocomplete="one-time-code" maxlength="6" aria-label="code" autofocus>${[0,1,2,3,4,5].map(n=>`<i class="ob" style="--i:${n}"></i>`).join("")}</div>
       <div class="au-err" id="au-e" role="alert">${esc(err)}</div>
       <button class="au-go${busy?" busy":""}" id="au-go" type="submit"><span>${t("verify")}</span><i class="au-spin"></i></button>
       <div class="au-row"><button type="button" class="au-link" id="au-rs"></button><button type="button" class="au-link" id="au-ch">${t("change")}</button></div>
       <p class="au-hint">${t("spam")}</p>`;
     f.onsubmit=verify;
     const inp=f.elements.code;
-    inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,6);if(inp.value.length==6)verify()};
+    inp.oninput=()=>{if(busy){inp.value=inp.dataset.v||"";return}inp.value=inp.value.replace(/\D/g,"").slice(0,6);inp.dataset.v=inp.value;if(err)setErr("");otpPaint();if(inp.value.length==6)verify()};
+    inp.onfocus=inp.onblur=otpPaint;otpPaint();
     setTimeout(()=>inp.focus(),50);
     document.getElementById("au-ch").onclick=()=>{step="email";err="";drawForm()};
     document.getElementById("au-rs").onclick=()=>{if(Date.now()>=resendAt)sendCode()};
@@ -89,6 +90,10 @@ function drawForm(){
   }
 }
 
+/* ---------- 6 ta katakli kod (domino effekti) ---------- */
+function otpPaint(){const o=document.getElementById("otp");if(!o)return;const inp=o.querySelector("input"),v=inp.value,foc=document.activeElement===inp;
+  o.querySelectorAll(".ob").forEach((b,i)=>{b.textContent=v[i]||"";b.classList.toggle("f",!!v[i]);b.classList.toggle("a",foc&&i==Math.min(v.length,5)&&v.length<6)})}
+function otpState(k){const o=document.getElementById("otp");if(!o)return;o.classList.remove("bad","ok");void o.offsetWidth;if(k)o.classList.add(k)}
 /* ---------- email kodi ---------- */
 async function sendCode(ev){
   if(ev&&ev.preventDefault)ev.preventDefault();if(busy)return;
@@ -107,8 +112,9 @@ async function verify(ev){
   if(!/^\d{6}$/.test(code))return setErr("code");
   setErr("");busy=true;syncBtn();
   const r=await post("/api/auth/email/verify",{email,code,lang:lg});
-  if(r&&r.ok){location.reload();return}
-  busy=false;syncBtn();setErr(["code","rate","net"].includes(r&&r.error)?r.error:"bad");
+  if(r&&r.ok){otpState("ok");const b=document.querySelector("#au-go span");if(b)b.textContent="\u2713";setTimeout(()=>location.reload(),850);return}
+  const bad=r&&r.error=="code";if(bad)otpState("bad");
+  setTimeout(()=>{busy=false;syncBtn();const inp=document.querySelector("#otp input");if(inp){inp.value="";inp.dataset.v="";otpState("");otpPaint();inp.focus()}setErr(["code","rate","net"].includes(r&&r.error)?r.error:"bad")},bad?1100:0);
 }
 
 /* ---------- Telegram ---------- */
