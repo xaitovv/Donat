@@ -739,7 +739,7 @@ async def dx_sync_cmd(m: Message, command: CommandObject):
             n, regs, r, src = v
             lines.append(f"✅ <b>{H.escape(gid)}</b>: {n} ta" + (f" ({', '.join(regs)}) · region manbasi: {src}" if regs else " · ⚠ region topilmadi, /dxraw products?kind=topup&limit=2 natijasini yuboring") + f"\n    namuna: {H.escape(str(r[4]))} → ${r[7]} → <b>{dx_price_tjs(r[7])}</b> somoni")
         else: lines.append(f"❌ <b>{H.escape(gid)}</b>: {H.escape(str(v))}")
-    await say_chunks(m, lines + ["", f"Ustama: +{cfg_markup() * 100:g}% · kurs: {cfg_rate():g}", "Topilmaganlar uchun: /dxcats so'z va /dxcat o'yin_id kategoriya"])
+    await say_chunks(m, lines + ["", f"Ustama: +{cfg_markup() * 100:g}%" + (" (aksiya!)" if promo_on() else "") + f" · kurs: {cfg_rate():g}", "Topilmaganlar uchun: /dxcats so'z va /dxcat o'yin_id kategoriya"])
 
 @dp.message(Command("dximport"))
 async def dx_import_cmd(m: Message):
@@ -982,7 +982,7 @@ _CAT_CACHE = {}   # mijoz ID -> {"t":..., "v":...}
 async def catalog(r):
     cc = _CAT_CACHE.setdefault(TN.current().id, {"t": 0, "v": None})
     if time.time() - cc["t"] > 3:   # 3 soniya kesh: ro'yxatdan o'tmagan oqim bazani va Telegram API'ni har safar urmasin
-        cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "tmin": getattr(C, "TOPUP_MIN", 5.0), "tmax": getattr(C, "TOPUP_MAX", 5000.0), "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
+        cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "promo": ({"pct": getattr(C, "PROMO_PCT", 50), "end": promo_end_ms()} if (promo_on() and not TN.current().id) else None), "tmin": getattr(C, "TOPUP_MIN", 5.0), "tmax": getattr(C, "TOPUP_MAX", 5000.0), "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
         cc["t"] = time.time()
     return web.json_response(cc["v"])
 async def me(r):
@@ -1303,10 +1303,22 @@ def cfg_rate():
         v = D.set_get("usd_tjs"); return float(v) if v not in (None, "") else C.USD_TJS
     except Exception: return C.USD_TJS
 @owner
-def cfg_markup():
+def cfg_markup_base():
     try:
         v = D.set_get("markup"); return float(v) / 100.0 if v not in (None, "") else C.DX_MARKUP
     except Exception: return C.DX_MARKUP
+def promo_end_ms():
+    try:
+        import datetime as _dt
+        return int(_dt.datetime.fromisoformat(getattr(C, "PROMO_END", "")).timestamp() * 1000)
+    except Exception: return 0
+def promo_on(): return promo_end_ms() > time.time() * 1000
+def cfg_markup():
+    """Aksiya vaqtida ustama PROMO_MARKUP% (faqat asosiy do'kon), aks holda admin belgilagan ustama."""
+    try:
+        if promo_on() and not TN.current().id: return float(getattr(C, "PROMO_MARKUP", 1.0)) / 100.0
+    except Exception: pass
+    return cfg_markup_base()
 def _final_owner(include_hidden=False):
     """Mini App ko'radigan katalog = Donatix/catalog.json + admin o'zgartirishlari (narx, nom, yashirish, qo'shilgan mahsulot va region)."""
     ov = {r["item_id"]: r for r in D.ov_all()}; cust = D.cust_all(); regs = D.reg_all(); gh = D.ghide_all(); out = []
@@ -1429,7 +1441,7 @@ async def admin_games(r):
     az_ids |= set(DX.az_static_ids())
     games = [{"id": g["id"], "name": g["name"], "icon": g.get("icon", ""), "color": g.get("color", "#334"), "hidden": g["hidden"], "src": "az" if (g["id"].startswith("g_az_") or g["id"] in az_ids) else "dx",
               "count": sum(len(v) for v in g["tabs"].values()) + (1 if g.get("stars") else 0)} for g in final_catalog(True)]
-    return web.json_response({"ok": True, "games": games, "settings": ({"markup": 0, "usd_tjs": 0} if TN.current().id else {"markup": round(cfg_markup() * 100, 2), "usd_tjs": cfg_rate()}), "tenant": TN.current().id})
+    return web.json_response({"ok": True, "games": games, "settings": ({"markup": 0, "usd_tjs": 0} if TN.current().id else {"markup": round(cfg_markup_base() * 100, 2), "usd_tjs": cfg_rate()}), "tenant": TN.current().id})
 async def admin_game_api(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     g = admin_game_view(str(r.query.get("id", "")))

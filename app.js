@@ -88,7 +88,7 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
   <div class="wfoot"><small id="wtime">${balTime()}</small><a onclick="openPromo()">${t("btn_bonus")} ›</a></div></div>
   <button class="wadd" onclick="go('topup')">${I("wallet",30)}<span>${t("btn_topup")}</span></button></div>
-  ${rwBanner()}
+  ${nyBanner()||rwBanner()}
   <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av" style="background:#3a3320;border-radius:14px;font-size:26px">⭐</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> <span style="color:#facc15">★★★★★</span> <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
   <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render();mkLoad()">${t("accounts")}</a></div>${body}`}
 const gfields=g=>(g.fields&&g.fields.length)?g.fields:[{key:"player_id",label:""}];
@@ -156,6 +156,12 @@ function clanv(g){const L=CL[LANG]||CL.ru,it=(Object.values(g.tabs)[0]||[])[0]||
   <div class="buy"><button class="btn" id="bbtn" ${ok?"":"disabled"} onclick="buy()">${L.go}${S.region?" · "+fmt(it.price)+" "+t("cur"):""}</button></div>`}
 function clanUpd(){const b=$("#bbtn");if(b)b.disabled=!(S.ack1&&S.ack2&&S.region&&/^\d{5,14}$/.test((S.fv.player_id||"").trim()))}
 async function refreshMe(){const r=await api("/api/me");if(r&&!r.error)Object.assign(S.u,r)}
+const NYT={uz:["YANGI YIL CHEGIRMASI","31-dekabrgacha","Tugashiga qoldi","kun","soat","daq","son"],ru:["НОВОГОДНЯЯ СКИДКА","до 31 декабря","До конца акции","дн","час","мин","сек"],en:["NEW YEAR SALE","until December 31","Ends in","d","h","m","s"],tg:["ТАХФИФИ СОЛИ НАВ","то 31 декабр","То анҷом","рӯз","соат","дақ","сон"]};
+function nyLeft(){const e=S.cat&&S.cat.promo&&S.cat.promo.end,ms=e?e-Date.now():0;if(ms<=0)return null;const x=Math.floor(ms/1000),p=n=>String(n).padStart(2,"0"),T=NYT[LANG]||NYT.uz;
+  return [[Math.floor(x/86400),T[3]],[p(Math.floor(x%86400/3600)),T[4]],[p(Math.floor(x%3600/60)),T[5]],[p(x%60),T[6]]].map(([v,l])=>`<div class="nyb"><b>${v}</b><small>${l}</small></div>`).join("")}
+function nyBanner(){const pr=S.cat&&S.cat.promo,c=nyLeft();if(!pr||!c)return"";const T=NYT[LANG]||NYT.uz;
+  return `<div class="ny"><i class="nys a">❄️</i><i class="nys b">✨</i><i class="nys c">❄️</i><div class="nyh">🎄 ${T[0]} 🎁</div><div class="nyp">-${pr.pct}%</div><div class="nyd">${T[1]}</div><div class="nyl">${T[2]}</div><div class="nyc" id="nyc">${c}</div></div>`}
+setInterval(()=>{const el=document.getElementById("nyc");if(!el)return;const c=nyLeft();if(c==null)return render();el.innerHTML=c},1000);
 function rwBanner(){const w=S.u.reward;if(!w)return"";const ready=w.avail>0,sub=ready?t("rw_ready"):t("rw_desc").replace("{n}",w.need).replace("{p}",esc(w.name));
   return `<div class="rwb${ready?" ready":""}" onclick="go('friends')"><div class="rwbi">🎁</div><div style="flex:1;min-width:0"><b>${t("rw_title")}</b><small>${sub}</small></div><span class="rwbc">${Math.min(w.prog,w.need)}/${w.need} 👥</span><span class="rwba">›</span></div>`}
 function rewardCard(){const w=S.u.reward;if(!w)return"";const need=w.need,prog=Math.min(w.prog,need),ready=w.avail>0,pct=Math.round(prog/need*100),st=ready?t("rw_ready"):w.done?t("rw_done"):t("rw_left").replace("{n}",need-prog),

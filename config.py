@@ -171,3 +171,8 @@ OFFICE_CHAT_ID = int(os.getenv("OFFICE_CHAT_ID", "0") or 0)   # "Ofis" guruhi: a
 ALMAZ_KEY = os.getenv("ALMAZ_KEY", "").strip()                      # faqat Render Environment'da!
 ALMAZ_URL = os.getenv("ALMAZ_URL", "http://222.167.220.118:8080/api/v1").rstrip("/")
 AZ_MIN_BALANCE = float(os.getenv("AZ_MIN_BALANCE", "30") or 30)     # Almaz balansi (TJS) shundan kam bo'lsa ogohlantiradi
+
+# Yangi yil aksiyasi: shu vaqtgacha ustama PROMO_MARKUP%, bannerda PROMO_PCT% yoziladi (Dushanbe vaqti, UTC+5)
+PROMO_END = "2026-12-31T23:59:59+05:00"
+PROMO_PCT = 50
+PROMO_MARKUP = 1.0
