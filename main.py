@@ -317,6 +317,16 @@ async def office(who, msg):
     if not cid: return
     try: await bot.send_message(cid, f"{who}\n{msg}", parse_mode="HTML", disable_web_page_preview=True)
     except Exception: logging.warning("office send failed")
+async def auto_note(kind, uid, amount, note=""):
+    """Har bir avtomat qabul qilingan to'lov haqida adminga alohida xabar + bugungi hisob. Hech qachon xato bermaydi."""
+    try:
+        tz = timezone(timedelta(hours=C.TZ_HOURS)); now = datetime.now(tz); k = "autocnt:" + now.strftime("%Y-%m-%d")
+        v = D.set_get(k, "0|0"); n, sm = v.split("|"); n = int(n) + 1; sm = float(sm) + float(amount)
+        D.q("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (k, f"{n}|{sm:.2f}"))
+        u = D.q("SELECT name FROM users WHERE id=?", (uid,)).fetchone()
+        nm = H.escape(str((u["name"] if u else "") or "—"))
+        await bot.send_message(C.ADMIN_ID, f"✅ <b>Avto qabul #{n}</b> · {kind}\n👤 {nm} · ID <code>{D.cid(uid)}</code>\n💰 <b>+{float(amount):g} TJS</b> balansga qo'shildi\n🕒 {now.strftime('%H:%M:%S')}" + (f"\n{note}" if note else "") + f"\n\n📊 Bugun: <b>{n} ta</b>, jami <b>{sm:g} TJS</b>", parse_mode="HTML")
+    except Exception: logging.exception("auto_note")
 async def tell(uid, key, **kw):
     if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     try: await bot.send_message(uid, T[lang_of(uid)][key].format(**kw), parse_mode="HTML")
@@ -649,6 +659,20 @@ async def dx_pause(m: Message):
 @dp.message(Command("dxresume"))
 async def dx_resume(m: Message):
     if m.from_user.id == C.ADMIN_ID: DXSTATE["on"] = True; await m.answer("▶ Avto yoqildi.")
+
+@dp.message(Command("ofis"))
+async def ofis_cmd(m: Message):
+    if m.from_user.id != C.ADMIN_ID: return
+    ok = lambda b: "✅" if b else "❌"
+    cid = getattr(C, "OFFICE_CHAT_ID", 0)
+    ai = bool(C.GEMINI_KEY or C.ANTHROPIC_KEY)
+    now = datetime.now(timezone(timedelta(hours=C.TZ_HOURS))); v = D.set_get("autocnt:" + now.strftime("%Y-%m-%d"), "0|0").split("|")
+    led = D.q("SELECT COUNT(*) c FROM dc_ledger WHERE ts>?", (time.time() - 86400,)).fetchone()["c"]
+    sent = "yuborilmadi"
+    if cid:
+        try: await bot.send_message(cid, "🏢 <b>Ofis tekshiruvi</b>\nAgent 1 va Agent 2 shu guruhga yozib boradi.", parse_mode="HTML"); sent = "guruhga test xabar yuborildi ✅"
+        except Exception as e: sent = f"❌ guruhga yozib bo'lmadi: {H.escape(str(e))[:120]} (bot guruhda bormi? ID to'g'rimi?)"
+    await m.answer(f"<b>🏢 Ofis holati</b>\n{ok(cid)} OFFICE_CHAT_ID: <code>{cid or 'yo`q'}</code> — {sent}\n{ok(C.DC_WEBHOOK_SECRET)} DC_WEBHOOK_SECRET\n{ok(C.DC_ADMIN_PHONE)} DC_ADMIN_PHONE\n{ok(C.DC_AUTO)} DC avto (Agent 1)\n{ok(ai)} AI kalit (Agent 2)\n{ok(getattr(C, 'AUTO_RECEIPT', True))} AUTO_RECEIPT\n\n📒 Oxirgi 24 soatda daftarga yozilgan bildirishnoma: <b>{led}</b>\n✅ Bugun avto qabul: <b>{v[0]} ta</b>, {v[1]} TJS", parse_mode="HTML")
 
 @dp.message(Command("azlist"))
 async def az_list(m: Message):
@@ -2158,6 +2182,7 @@ async def rcpt_ai_task(tid, msg_id, cap, kb, raw, want, value):
             au = await agent2_try(tid, res, want)
             if au:
                 await tell(au["uid"], "okd", amt=f"{au['amount']:.2f}", no=tid)
+                await auto_note("chek (Agent 2)", au["uid"], au["amount"], f"🧾 To'lov #{tid} · DC daftari bilan mos")
                 await bot.edit_message_caption(chat_id=C.ADMIN_ID, message_id=msg_id, caption=cap + "\n\n" + txt + "\n\n✅ <b>Agent 2: DC daftaridan topildi — avtomat tasdiqlandi</b>", parse_mode="HTML", reply_markup=None)
                 return
         t = D.q("SELECT status FROM topups WHERE id=?", (tid,)).fetchone()
@@ -2229,8 +2254,7 @@ async def dc_webhook(r):
         D.ledger_claim(lid, f"order:{o['id']}")
         await tell(o["user_id"], "dcpaid", amt=f"{o['base_amount']:g}")
         await office(A1, f"havola to'lovi: ID {D.cid(o['user_id'])} +{o['base_amount']:g} TJS avtomat qo'shildi")
-        try: await bot.send_message(C.ADMIN_ID, f"💳 DC avto: ID <code>{D.cid(o['user_id'])}</code> +{o['base_amount']} TJS (to'langan {o['unique_amount']:.2f})", parse_mode="HTML")
-        except Exception: pass
+        await auto_note("havola (DC)", o["user_id"], o["base_amount"], f"🔢 To'langan: {o['unique_amount']:.2f} TJS")
     elif res == "late":
         await office(A1, f"⚠️ muddati o'tgan buyurtmaga pul tushdi ({o['unique_amount']:.2f}) — qo'shilmadi, admin tekshirsin")
         try: await bot.send_message(C.ADMIN_ID, f"⚠️ DC: muddati o'tgan buyurtmaga pul tushdi, AVTOMAT QO'SHILMADI.\nMijoz: <code>{o['user_id']}</code>\nSumma: {o['unique_amount']:.2f} (asos {o['base_amount']})\nMatn: {H.escape(text)}\nTekshirib, kerak bo'lsa qo'lda to'ldiring.", parse_mode="HTML")
