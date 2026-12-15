@@ -449,3 +449,5 @@ textarea{width:100%;box-sizing:border-box}
 .mkx{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:#000c;color:#fff;display:grid;place-items:center;font-size:14px}
 .mkg img{aspect-ratio:9/16;width:46%;max-width:200px}
 body .card.mk,body.light .card.mk{padding:0!important}
+
+.pk{display:flex;align-items:center;gap:10px;padding:12px 14px}.pk .pi2{width:46px;height:46px;flex:none}.pk .pt{min-width:0;flex:1}
