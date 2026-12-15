@@ -668,11 +668,13 @@ async def ofis_cmd(m: Message):
     ai = bool(C.GEMINI_KEY or C.ANTHROPIC_KEY)
     now = datetime.now(timezone(timedelta(hours=C.TZ_HOURS))); v = D.set_get("autocnt:" + now.strftime("%Y-%m-%d"), "0|0").split("|")
     led = D.q("SELECT COUNT(*) c FROM dc_ledger WHERE ts>?", (time.time() - 86400,)).fetchone()["c"]
+    lt = D.q("SELECT MAX(ts) t FROM dc_ledger").fetchone()["t"]
+    last = "hali birorta ham kelmagan ❌" if not lt else (f"{int((time.time() - lt) // 60)} daqiqa oldin" if time.time() - lt < 7200 else f"{(time.time() - lt) / 3600:.1f} soat oldin")
     sent = "yuborilmadi"
     if cid:
         try: await bot.send_message(cid, "🏢 <b>Ofis tekshiruvi</b>\nAgent 1 va Agent 2 shu guruhga yozib boradi.", parse_mode="HTML"); sent = "guruhga test xabar yuborildi ✅"
         except Exception as e: sent = f"❌ guruhga yozib bo'lmadi: {H.escape(str(e))[:120]} (bot guruhda bormi? ID to'g'rimi?)"
-    await m.answer(f"<b>🏢 Ofis holati</b>\n{ok(cid)} OFFICE_CHAT_ID: <code>{cid or 'yo`q'}</code> — {sent}\n{ok(C.DC_WEBHOOK_SECRET)} DC_WEBHOOK_SECRET\n{ok(C.DC_ADMIN_PHONE)} DC_ADMIN_PHONE\n{ok(C.DC_AUTO)} DC avto (Agent 1)\n{ok(ai)} AI kalit (Agent 2)\n{ok(getattr(C, 'AUTO_RECEIPT', True))} AUTO_RECEIPT\n\n📒 Oxirgi 24 soatda daftarga yozilgan bildirishnoma: <b>{led}</b>\n✅ Bugun avto qabul: <b>{v[0]} ta</b>, {v[1]} TJS", parse_mode="HTML")
+    await m.answer(f"<b>🏢 Ofis holati</b>\n{ok(cid)} OFFICE_CHAT_ID: <code>{cid or 'yo`q'}</code> — {sent}\n{ok(C.DC_WEBHOOK_SECRET)} DC_WEBHOOK_SECRET\n{ok(C.DC_ADMIN_PHONE)} DC_ADMIN_PHONE\n{ok(C.DC_AUTO)} DC avto (Agent 1)\n{ok(ai)} AI kalit (Agent 2)\n{ok(getattr(C, 'AUTO_RECEIPT', True))} AUTO_RECEIPT\n\n📲 MacroDroid'dan oxirgi bildirishnoma: <b>{last}</b>\n📒 Oxirgi 24 soatda daftarga yozilgan bildirishnoma: <b>{led}</b>\n✅ Bugun avto qabul: <b>{v[0]} ta</b>, {v[1]} TJS", parse_mode="HTML")
 
 @dp.message(Command("azlist"))
 async def az_list(m: Message):
