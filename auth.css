@@ -53,7 +53,7 @@ body.web #nav{left:50%;right:auto;width:min(528px,calc(100% - 32px));transform:t
 #au-back svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body.web.hasback main{padding-top:68px}
 
-.au-note{font-size:14px;color:var(--mut);text-align:center;margin:0 4px 12px;line-height:1.5;word-break:break-all}
+.au-note{font-size:14px;color:var(--mut);text-align:left;margin:0 2px 18px;line-height:1.5;word-break:break-all}
 .au-note b{color:var(--tx);font-weight:700}
 .au-f input.au-code{text-align:center;font-size:26px;font-weight:800;letter-spacing:.42em;padding:0 12px 0 calc(12px + .42em)}
 .au-row{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
@@ -105,3 +105,48 @@ body.web #au-back{left:272px}
 body.web.hasback main{padding-top:76px}
 }
 @media(min-width:1500px){body.web main{max-width:1380px}body.web .grid3{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+
+/* ===================== PREMIUM v3 (kirish ekrani) ===================== */
+.au-bg{display:none!important}
+body.web{background:var(--bg)!important}
+.au-wrap{place-items:center}
+.au-card{max-width:400px;padding:28px 24px 22px;border-radius:24px;background:var(--card);border:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;animation:au-in .4s cubic-bezier(.2,.8,.2,1) both}
+.au-logo{width:56px;height:56px;margin:0 0 20px;border-radius:16px;box-shadow:none;animation:none}.au-logo img{border-radius:16px}
+.au-card h1{font-size:26px;text-align:left;font-weight:700}
+.au-sub{text-align:left;font-size:15px;margin:8px 0 24px;color:var(--mut)}
+.au-tg{height:52px;border-radius:14px;background:var(--pr);box-shadow:none;font-size:16px;font-weight:600}
+.au-tg:hover{transform:none;box-shadow:none;filter:brightness(1.08)}
+.au-hint{text-align:left;margin:10px 2px 0}
+.au-or{margin:22px 0 18px}
+/* maydon: label tepada */
+.au-f{margin-bottom:16px}
+.au-lb{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px 2px}
+.au-fi{position:relative}
+.au-f .au-ic{left:16px}
+.au-f input{height:52px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.au-f input:focus{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr),0 0 0 5px var(--halo)}
+.au-f:focus-within .au-ic{color:var(--prt,var(--pr))}
+/* xato: maydon tagida */
+.au-err{min-height:0;margin:-8px 2px 14px;font-weight:600}
+.au-err:empty{display:none}
+.au-f.bad input{border-color:var(--bad)}
+/* bitta asosiy tugma */
+.au-go{height:52px;border-radius:14px;box-shadow:none;background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.au-go.pri{background:var(--pr);color:#fff;border-color:transparent}
+.au-go:hover{transform:none;box-shadow:none}
+.au-go .au-spin{border-color:#8885;border-top-color:currentColor}
+.au-lang{justify-content:flex-start}
+/* kod katakchalari: tinch holat, qulash animatsiyasi yo'q */
+.ob{border-radius:14px;background:var(--card2)}
+.ob.a{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr),0 0 0 5px var(--halo)}
+.otp.bad .ob{animation:au-sk .35s both!important;animation-delay:0s!important;opacity:1}
+.otp.ok .ob{animation:none!important}
+.au-link{color:var(--prt,var(--pr))}
+/* kompyuter */
+@media(min-width:700px){body.web{background:var(--bg)!important}}
+@media(min-width:1000px){
+body.web .ny{display:block;padding:22px 24px;border-radius:20px!important}
+body.web .ny .nyp{font-size:64px}body.web .ny .nyd{font-size:16px}body.web .ny .nyh{font-size:12px}
+body.web .ny .nyb{min-width:72px;padding:12px 8px;border-radius:14px}body.web .ny .nyb b{font-size:28px}
+body.web .game:hover i{transform:none;box-shadow:none;border-color:var(--pr)}
+}

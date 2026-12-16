@@ -13,13 +13,13 @@ if(TGW){try{
 }catch(e){}}
 
 const TX={
-uz:{welcome:"Xush kelibsiz",sub:"O'yin donatlari — tez, qulay, ishonchli",tgbtn:"Telegram orqali kirish",tghint:"Telegram orqali kirsangiz, bot va Mini App'dagi hisobingiz (balans, buyurtmalar) ochiladi.",or:"yoki email bilan",email:"Email manzilingiz",send:"Kodni yuborish",sent:"Kod yuborildi:",code:"6 xonali kod",verify:"Tasdiqlash",resend:"Kodni qayta yuborish",resendin:"Qayta yuborish ({s} s)",change:"Emailni o'zgartirish",spam:"Xat kelmasa, «Spam» papkasini tekshiring.",logout:"Chiqish",back:"Orqaga",
+uz:{welcome:"Hisobingizga kiring",sub:"O'yin ID'ngizni kiriting va to'lang — donat akkauntingizga tushadi.",tgbtn:"Telegram orqali kirish",tghint:"Telegram orqali kirsangiz, bot va Mini App'dagi hisobingiz (balans, buyurtmalar) ochiladi.",or:"yoki email bilan",email:"Email manzilingiz",send:"Kodni yuborish",sent:"Kod yuborildi:",code:"6 xonali kod",verify:"Tasdiqlash",resend:"Kodni qayta yuborish",resendin:"Qayta yuborish ({s} s)",change:"Emailni o'zgartirish",spam:"Xat kelmasa, «Spam» papkasini tekshiring.",logout:"Chiqish",back:"Orqaga",
   e_code:"Kod noto'g'ri yoki muddati tugagan",e_mail:"Xat yuborib bo'lmadi. Keyinroq urinib ko'ring",e_email:"Email noto'g'ri kiritilgan",e_rate:"Juda ko'p urinish. Birozdan so'ng qayta urining",e_telegram:"Telegram orqali kirib bo'lmadi",e_net:"Tarmoq xatosi. Qayta urinib ko'ring",e_bad:"Xatolik yuz berdi. Qayta urinib ko'ring"},
-tg:{welcome:"Хуш омадед",sub:"Донати бозиҳо — зуд, қулай, боэътимод",tgbtn:"Воридшавӣ тавассути Telegram",tghint:"Тавассути Telegram ҳисоби шумо дар бот ва Mini App (баланс, фармоишҳо) кушода мешавад.",or:"ё бо email",email:"Суроғаи email",send:"Фиристодани код",sent:"Код фиристода шуд:",code:"Коди 6-рақама",verify:"Тасдиқ кардан",resend:"Дубора фиристодан",resendin:"Дубора фиристодан ({s} сония)",change:"Тағйири email",spam:"Агар нома наомад, ҷузвдони «Спам»-ро санҷед.",logout:"Баромад",back:"Бозгашт",
+tg:{welcome:"Ба ҳисоби худ ворид шавед",sub:"ID-и бозиро ворид кунед ва пардохт намоед — донат ба аккаунти шумо меояд.",tgbtn:"Воридшавӣ тавассути Telegram",tghint:"Тавассути Telegram ҳисоби шумо дар бот ва Mini App (баланс, фармоишҳо) кушода мешавад.",or:"ё бо email",email:"Суроғаи email",send:"Фиристодани код",sent:"Код фиристода шуд:",code:"Коди 6-рақама",verify:"Тасдиқ кардан",resend:"Дубора фиристодан",resendin:"Дубора фиристодан ({s} сония)",change:"Тағйири email",spam:"Агар нома наомад, ҷузвдони «Спам»-ро санҷед.",logout:"Баромад",back:"Бозгашт",
   e_code:"Код нодуруст аст ё муҳлаташ гузаштааст",e_mail:"Нома фиристода нашуд. Баъдтар кӯшиш кунед",e_email:"Email нодуруст ворид шудааст",e_rate:"Кӯшишҳо аз ҳад зиёд. Каме баъд кӯшиш кунед",e_telegram:"Тавассути Telegram ворид шудан муяссар нашуд",e_net:"Хатои шабака. Дубора кӯшиш кунед",e_bad:"Хато рух дод. Дубора кӯшиш кунед"},
-ru:{welcome:"Добро пожаловать",sub:"Донат в игры — быстро, удобно, надёжно",tgbtn:"Войти через Telegram",tghint:"Через Telegram откроется ваш аккаунт из бота и Mini App (баланс, заказы).",or:"или по email",email:"Ваш email",send:"Отправить код",sent:"Код отправлен на",code:"Код из 6 цифр",verify:"Подтвердить",resend:"Отправить снова",resendin:"Отправить снова ({s} с)",change:"Изменить email",spam:"Нет письма? Проверьте папку «Спам».",logout:"Выйти",back:"Назад",
+ru:{welcome:"Войдите в аккаунт",sub:"Введите ID игрока и оплатите — донат придёт на ваш игровой аккаунт.",tgbtn:"Войти через Telegram",tghint:"Через Telegram откроется ваш аккаунт из бота и Mini App (баланс, заказы).",or:"или по email",email:"Ваш email",send:"Отправить код",sent:"Код отправлен на",code:"Код из 6 цифр",verify:"Подтвердить",resend:"Отправить снова",resendin:"Отправить снова ({s} с)",change:"Изменить email",spam:"Нет письма? Проверьте папку «Спам».",logout:"Выйти",back:"Назад",
   e_code:"Неверный код или срок действия истёк",e_mail:"Не удалось отправить письмо. Попробуйте позже",e_email:"Неверный формат email",e_rate:"Слишком много попыток. Повторите чуть позже",e_telegram:"Не удалось войти через Telegram",e_net:"Ошибка сети. Попробуйте ещё раз",e_bad:"Произошла ошибка. Попробуйте ещё раз"},
-en:{welcome:"Welcome",sub:"Game top-ups — fast, easy, trusted",tgbtn:"Continue with Telegram",tghint:"Signing in with Telegram opens your bot & Mini App account (balance, orders).",or:"or with email",email:"Your email",send:"Send code",sent:"Code sent to",code:"6-digit code",verify:"Confirm",resend:"Resend code",resendin:"Resend ({s} s)",change:"Change email",spam:"No email? Check your spam folder.",logout:"Log out",back:"Back",
+en:{welcome:"Sign in",sub:"Enter your player ID and pay — the top-up lands on your game account.",tgbtn:"Continue with Telegram",tghint:"Signing in with Telegram opens your bot & Mini App account (balance, orders).",or:"or with email",email:"Your email",send:"Send code",sent:"Code sent to",code:"6-digit code",verify:"Confirm",resend:"Resend code",resendin:"Resend ({s} s)",change:"Change email",spam:"No email? Check your spam folder.",logout:"Log out",back:"Back",
   e_code:"Wrong or expired code",e_mail:"Couldn't send the email. Try again later",e_email:"Invalid email address",e_rate:"Too many attempts. Try again shortly",e_telegram:"Telegram sign-in failed",e_net:"Network error. Please try again",e_bad:"Something went wrong. Please try again"}
 };
 const LNG=[["uz","O'zbek"],["tg","Тоҷикӣ"],["ru","Русский"],["en","English"]];
@@ -46,13 +46,12 @@ async function post(path,body){
     return await r.json();
   }catch(e){return{error:"net"}}
 }
-function setErr(k){err=k?(t("e_"+k)||t("e_bad")):"";const e=document.getElementById("au-e");if(e){e.textContent=err;e.classList.remove("shake");if(err){void e.offsetWidth;e.classList.add("shake")}}}
+function setErr(k){err=k?(t("e_"+k)||t("e_bad")):"";const ef=document.getElementById("au-ef");if(ef)ef.classList.toggle("bad",!!err);const e=document.getElementById("au-e");if(e){e.textContent=err;e.classList.remove("shake");if(err){void e.offsetWidth;e.classList.add("shake")}}}
 function syncBtn(){const b=document.getElementById("au-go");if(b)b.classList.toggle("busy",busy)}
 
 /* ---------- chizish ---------- */
 function shell(){
-  root.innerHTML=`<div class="au-bg"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
-  <div class="au-wrap"><div class="au-card">
+  root.innerHTML=`<div class="au-wrap"><div class="au-card">
     <div class="au-logo"><img src="/logo.png" alt="DIAVEX SHOP" width="96" height="96" decoding="async"></div>
     <h1>${t("welcome")}</h1><p class="au-sub">${t("sub")}</p>
     <div class="au-soc" id="au-soc"><div class="au-skel"></div></div>
@@ -66,15 +65,16 @@ function drawForm(){
   const f=document.getElementById("au-form");if(!f)return;
   clearInterval(tick);
   if(step=="email"){
-    f.innerHTML=`<label class="au-f"><span class="au-ic">${IC.mail}</span><input name="email" type="email" placeholder="${esc(t("email"))}" autocomplete="email" maxlength="254" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(email)}"></label>
+    f.innerHTML=`<div class="au-f${err?" bad":""}" id="au-ef"><label class="au-lb" for="au-em">${esc(t("email"))}</label><div class="au-fi"><span class="au-ic">${IC.mail}</span><input id="au-em" name="email" type="email" placeholder="name@example.com" autocomplete="email" maxlength="254" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(email)}" aria-describedby="au-e"></div></div>
       <div class="au-err" id="au-e" role="alert">${esc(err)}</div>
       <button class="au-go${busy?" busy":""}" id="au-go" type="submit"><span>${t("send")}</span><i class="au-spin"></i></button>`;
     f.onsubmit=sendCode;
   }else{
     f.innerHTML=`<p class="au-note">${t("sent")} <b>${esc(email)}</b></p>
-      <div class="otp" id="otp"><input class="otp-in" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="" autocomplete="one-time-code" maxlength="6" aria-label="code" autofocus>${[0,1,2,3,4,5].map(n=>`<i class="ob" style="--i:${n}"></i>`).join("")}</div>
+      <label class="au-lb" for="au-code">${esc(t("code"))}</label>
+      <div class="otp" id="otp"><input class="otp-in" id="au-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="" autocomplete="one-time-code" maxlength="6" aria-label="code" autofocus>${[0,1,2,3,4,5].map(n=>`<i class="ob" style="--i:${n}"></i>`).join("")}</div>
       <div class="au-err" id="au-e" role="alert">${esc(err)}</div>
-      <button class="au-go${busy?" busy":""}" id="au-go" type="submit"><span>${t("verify")}</span><i class="au-spin"></i></button>
+      <button class="au-go pri${busy?" busy":""}" id="au-go" type="submit"><span>${t("verify")}</span><i class="au-spin"></i></button>
       <div class="au-row"><button type="button" class="au-link" id="au-rs"></button><button type="button" class="au-link" id="au-ch">${t("change")}</button></div>
       <p class="au-hint">${t("spam")}</p>`;
     f.onsubmit=verify;

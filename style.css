@@ -463,3 +463,67 @@ body.nonav .buy{bottom:16px!important}body.nonav main{padding-bottom:110px}body.
 @keyframes nybg{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
 @keyframes nypulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @keyframes nyfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+/* ===================== PREMIUM v3 =====================
+   Qoidalar: bitta urg'u rangi, porlash va gradient yo'q, label tepada,
+   focus: 2px ramka + 4px halo, xato maydon tagida, bitta asosiy tugma. */
+:root{--halo:color-mix(in srgb,var(--pr) 22%,transparent)}
+body{font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{letter-spacing:-.02em;font-weight:700}
+.wsum,.pk span,.mkp,.nyb b,.rwnum b,.hv,.amin input{font-variant-numeric:tabular-nums}
+
+/* 1. Porlash, gradient va "jonli" animatsiyalar yo'q */
+.rwbtn,.rwfree,.sbd,.rw,.rw.ready,.rwb,.rwb.ready,.rwb.ready .rwbc,.rwgift,.rwbi,.amin,.ny,.ny .nyp,.logo,.dots i{animation:none!important}
+.rwb::after,.ny .nys{display:none!important}
+.btn,.white,.rwbtn,.buy .btn,.sbd,.rw,.rwb,.logo,.wadd,.pm.big,.promo{box-shadow:none!important}
+.rwprize,.rwnum b,.ny .nyp,.rwtot b{text-shadow:none!important}
+.rwgift,.rwbi{filter:none!important}
+#nav a.chat i{box-shadow:none!important;background:var(--pr)!important}
+
+/* 2. Maydonlar: label tepada, bir xil balandlik, aniq focus */
+input:not([type=file]):not([type=checkbox]):not([type=radio]),select,textarea{min-height:52px;border-radius:14px!important;background:var(--card);border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
+textarea{min-height:96px}
+input:not([type=file]):focus,select:focus,textarea:focus{border-color:var(--pr)!important;box-shadow:0 0 0 1px var(--pr),0 0 0 5px var(--halo)!important}
+.amin input:focus{box-shadow:none!important}
+.amin{transition:border-color .15s,box-shadow .15s}.amin:focus-within{box-shadow:0 0 0 1px var(--pr),0 0 0 5px var(--halo)!important}
+::placeholder{color:var(--mut);opacity:.7}
+.flb{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px 2px}
+.fw{margin-bottom:16px}.fwi{position:relative}.fwi input{padding-right:52px}.fw.h .fwi input{padding-right:98px}
+.fa{right:6px}
+.amtit{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px 2px}
+.amin{background:var(--card);border-width:1px;padding:4px 8px 4px 16px}.amin input{min-height:48px!important;border:0!important;background:none!important;box-shadow:none!important;font-size:28px}
+.amin span{background:var(--card2);color:var(--tx)!important}
+.amh,#idm{font-size:13px;line-height:1.4}
+.amh.bad,#idm{color:var(--bad);font-weight:600}
+
+/* 3. Bitta asosiy tugma, ikkinchisi — ikkilamchi */
+.btn.sec,.btn.ghost{background:var(--card2)!important;color:var(--tx)!important;border:1px solid var(--line)}
+.btn{letter-spacing:0}
+.buy,body:not(.light) .buy,body.light .buy{background:linear-gradient(transparent,var(--bg) 55%)!important;padding:22px 16px 16px;left:0!important;right:0!important;border-radius:0!important}
+body.nonav .buy{bottom:0!important}
+
+/* 4. Sahifalar: bir xil ritm (16 px) */
+.card,.oc,.rk,.tkc{padding:16px}
+.lbl{font-size:12px;letter-spacing:.06em;font-weight:600}
+.seg{border:1px solid var(--line)}
+.game{font-weight:600}
+.game i{border:1px solid var(--line)}
+
+/* 5. Emoji o'rniga ikonkalar */
+.ico-lg{width:80px;height:80px;border-radius:24px;background:var(--card2);border:1px solid var(--line);color:var(--prt);display:grid;place-items:center;margin:0 auto 12px}
+.ico-sm{display:inline-grid;place-items:center;vertical-align:-3px;margin-right:6px}
+.ico-sm svg{display:block}
+.tile{background:var(--card2)!important;color:var(--prt)!important;border:1px solid var(--line)}
+.stars{letter-spacing:2px}.stars s{text-decoration:none;color:var(--line)}.stars b{color:#e8b931;font-weight:400}
+
+/* 6. Aksiya va sovg'a: tekis kartochka, bitta urg'u */
+.ny,body.light .ny{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--line)!important;border-left:3px solid var(--pr)!important;border-radius:var(--rc,20px)!important;padding:18px 18px 16px;text-align:left}
+.ny .nyh{font-size:12px;letter-spacing:.08em;color:var(--mut);font-weight:700}
+.ny .nyp{font-size:52px;margin:4px 0 0;color:var(--prt)}
+.ny .nyd{font-size:15px;font-weight:600}.ny .nyl{margin:12px 0 8px;color:var(--mut);opacity:1}
+.ny .nyc{justify-content:flex-start}.ny .nyb{background:var(--card2);min-width:58px}.ny .nyb small{opacity:1;color:var(--mut)}
+.rw{text-align:left;padding:20px 18px}.rwtit{font-size:12px;letter-spacing:.08em;color:var(--mut)}
+.rwprize{font-size:26px!important;font-weight:800}.rwnum b{font-size:40px!important}.rwdesc{font-size:15px;font-weight:500;opacity:.8}
+.rwgift{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--card2);color:var(--prt);margin-bottom:6px}
+.rwbi{color:var(--prt)}.rwbc{display:inline-flex;align-items:center;gap:6px}
+.rwbtn{width:100%;margin-top:16px;font-size:16px!important}
