@@ -145,14 +145,32 @@ _BLK = {
  "ru": "🚫 <b>Ваш аккаунт заблокирован.</b>\nИспользование бота ограничено. Если это ошибка, напишите в поддержку.",
  "en": "🚫 <b>Your account has been locked.</b>\nAccess to the bot is restricted. If this is a mistake, contact support.",
 }
+_FRZ = {
+ "uz": "🧊 <b>Hisobingiz vaqtincha muzlatildi.</b>\nSabab: {reason}\nMuddat: {until} gacha (taxminan {h} soat).\nXato bo'lgan bo'lsa, yordamga yozing.",
+ "tg": "🧊 <b>Ҳисоби шумо муваққатан яхкарда шуд.</b>\nСабаб: {reason}\nМуддат: то {until} (тақрибан {h} соат).\nАгар хато бошад, ба дастгирӣ нависед.",
+ "ru": "🧊 <b>Ваш аккаунт временно заморожен.</b>\nПричина: {reason}\nДо: {until} (примерно {h} ч.).\nЕсли это ошибка, напишите в поддержку.",
+ "en": "🧊 <b>Your account is temporarily frozen.</b>\nReason: {reason}\nUntil: {until} (about {h} h).\nIf this is a mistake, contact support.",
+}
+def block_state(uid):
+    """None (ochiq) | ("perm", 0, "") doimiy qulf | ("freeze", tugash_vaqti, sabab) vaqtinchalik muzlatish."""
+    r = D.q("SELECT blocked, frozen_until, frozen_reason FROM users WHERE id=?", (uid,)).fetchone()
+    if not r: return None
+    if r["blocked"]: return ("perm", 0.0, "")
+    fu = float(r["frozen_until"] or 0)
+    if fu > time.time(): return ("freeze", fu, r["frozen_reason"] or "")
+    return None
+def fmt_until(ts): return datetime.fromtimestamp(ts, timezone(timedelta(hours=C.TZ_HOURS))).strftime("%d.%m.%Y %H:%M")
 def blk_text(uid, plain=False):
     r = D.q("SELECT lang FROM users WHERE id=?", (uid,)).fetchone()
     l = r["lang"] if r and r["lang"] in _BLK else "ru"
+    st = block_state(uid)
+    if st and st[0] == "freeze":
+        tm = re.sub(r"<[^>]+>", "", _FRZ[l]) if plain else _FRZ[l]
+        return tm.format(reason=(st[2] or "—") if plain else H.escape(st[2] or "—"), until=fmt_until(st[1]), h=max(1, math.ceil((st[1] - time.time()) / 3600)))
     return re.sub(r"<[^>]+>", "", _BLK[l]) if plain else _BLK[l]
 def is_blocked(uid):
     if uid == C.ADMIN_ID: return False
-    r = D.q("SELECT blocked FROM users WHERE id=?", (uid,)).fetchone()
-    return bool(r and r["blocked"])
+    return block_state(uid) is not None
 class BlockMW(BaseMiddleware):
     """Har bir xabar/tugma oldidan: username'ni yangilaydi, qulflangan mijozni o'z tilida ogohlantirib to'xtatadi."""
     async def __call__(self, handler, event, data):
@@ -237,6 +255,60 @@ async def pick_lang(c: CallbackQuery):
     except Exception: pass
     await proceed(c.from_user.id, c.from_user.id, l)
 
+def _frz_rows(tid):
+    """Chek xabari tagidagi qo'shimcha qator: muzlatish / balansni 0 qilish (faqat admin ko'radi)."""
+    t = D.q("SELECT uid FROM topups WHERE id=?", (tid,)).fetchone()
+    on = bool(t and block_state(t["uid"]) and block_state(t["uid"])[0] == "freeze")
+    return [[InlineKeyboardButton(text="🔓 Muzlatishni olish" if on else "🧊 24 soat muzlatish", callback_data=f"fu{tid}" if on else f"fz{tid}"),
+             InlineKeyboardButton(text="💥 Balansni 0 qilish", callback_data=f"zb{tid}")]]
+def rcpt_kb(tid, warn=False):
+    first = ([InlineKeyboardButton(text="⚠️ Shubhali — tasdiqlash", callback_data=f"okw{tid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")] if warn
+             else [InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok{tid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")])
+    return InlineKeyboardMarkup(inline_keyboard=[first] + _frz_rows(tid))
+def _is_warn(c):
+    try: return any((b.callback_data or "").startswith("okw") for row in c.message.reply_markup.inline_keyboard for b in row)
+    except Exception: return False
+async def _frz_done(c, tid, note):
+    kb = rcpt_kb(tid, _is_warn(c))
+    try: await c.message.edit_caption(caption=(c.message.html_text or "") + "\n\n" + note, parse_mode="HTML", reply_markup=kb)
+    except Exception:
+        try: await c.message.edit_reply_markup(reply_markup=kb)
+        except Exception: pass
+@dp.callback_query(F.data.regexp(r"^(fz|fu|zb|zc|fx)\d+$|^fr\d+:[1-4]$"))
+async def frz_cb(c: CallbackQuery):
+    if c.from_user.id != C.ADMIN_ID: return await c.answer()
+    act = c.data[:2]; tid = int(re.match(r"\d+", c.data[2:]).group())
+    t = D.q("SELECT uid FROM topups WHERE id=?", (tid,)).fetchone()
+    if not t: return await c.answer("To'lov topilmadi", show_alert=True)
+    uid = t["uid"]
+    if uid == C.ADMIN_ID: return await c.answer("Adminga qo'llab bo'lmaydi", show_alert=True)
+    if act == "fx":
+        try: await c.message.edit_reply_markup(reply_markup=rcpt_kb(tid, _is_warn(c)))
+        except Exception: pass
+        return await c.answer()
+    if act == "fz":   # sabab tanlash
+        rows = [[InlineKeyboardButton(text=v, callback_data=f"fr{tid}:{k}")] for k, v in FRZ_REASONS.items()] + [[InlineKeyboardButton(text="◀ Bekor", callback_data=f"fx{tid}")]]
+        try: await c.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+        except Exception: pass
+        return await c.answer("Sababni tanlang — 24 soatga muzlatiladi")
+    if act == "fr":
+        reason = FRZ_REASONS[c.data.split(":")[1]]
+        until = await do_freeze(uid, 24, reason)
+        await c.answer("🧊 Muzlatildi", show_alert=True)
+        return await _frz_done(c, tid, f"🧊 <b>Mijoz 24 soatga muzlatildi</b> ({H.escape(reason)}) — {fmt_until(until)} gacha")
+    if act == "fu":
+        do_unfreeze(uid); await c.answer("🔓 Muzlatish olib tashlandi", show_alert=True)
+        return await _frz_done(c, tid, "🔓 Muzlatish olib tashlandi")
+    if act == "zb":   # tasdiq so'raladi
+        bal = float(D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()["balance"] or 0)
+        rows = [[InlineKeyboardButton(text=f"💥 Ha, {bal:.2f} c. ni 0 qilish", callback_data=f"zc{tid}")], [InlineKeyboardButton(text="◀ Bekor", callback_data=f"fx{tid}")]]
+        try: await c.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+        except Exception: pass
+        return await c.answer(f"Mijoz balansi: {bal:.2f} c. Rostdan 0 qilasizmi?", show_alert=True)
+    if act == "zc":
+        old = do_zero(uid, "chek tekshiruvida (vzlom/firibgarlik)")
+        await c.answer(f"💥 Balans 0 qilindi (avval {old:.2f} c.)", show_alert=True)
+        return await _frz_done(c, tid, f"💥 <b>Mijoz balansi 0 qilindi</b> (avval {old:.2f} c.)")
 @dp.message(F.photo)  # mijoz chek yuboradi -> adminga
 async def receipt(m: Message):
     t = D.q("SELECT id FROM topups WHERE uid=? AND status='pending' ORDER BY id DESC", (m.from_user.id,)).fetchone()
@@ -245,10 +317,7 @@ async def receipt(m: Message):
     if D.rhash_get(fu) or D.q("SELECT 1 FROM rhash WHERE tid=?", (t["id"],)).fetchone():   # bu chek ishlatilgan yoki bu so'rovga chek allaqachon yuborilgan
         return await m.answer("⚠️ Chek allaqachon yuborilgan / Чек уже отправлен")
     D.rhash_add(fu, t["id"])
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✅", callback_data=f"ok{t['id']}"),
-        InlineKeyboardButton(text="❌", callback_data=f"no{t['id']}")]])
-    await m.copy_to(C.ADMIN_ID, caption=f"Top up #{t['id']} от {m.from_user.id}", reply_markup=kb)
+    await m.copy_to(C.ADMIN_ID, caption=f"Top up #{t['id']} от {m.from_user.id}", reply_markup=rcpt_kb(t["id"]))
     await m.answer("✅ Chek qabul qilindi / Чек получен")
 
 @dp.callback_query(F.data.regexp(r"^(ok|no)\d+$"))
@@ -382,7 +451,7 @@ async def done(c: CallbackQuery):
 async def ok_warn(c: CallbackQuery):
     if c.from_user.id != C.ADMIN_ID: return await c.answer()
     tid = c.data[3:]
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Ha, bankda tekshirdim — tasdiqlayman", callback_data=f"ok{tid}")], [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Ha, bankda tekshirdim — tasdiqlayman", callback_data=f"ok{tid}")], [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")]] + _frz_rows(tid))
     await c.answer("⚠️ AI bu chekni shubhali topdi. Pulni bank ilovangizda ko'rdingizmi?", show_alert=True)
     try: await c.message.edit_reply_markup(reply_markup=kb)
     except Exception: pass
@@ -974,7 +1043,7 @@ async def _mw(req, handler):
                 req["u"] = D.user(u["id"], u.get("first_name", "")); req["tg"] = u; req["web"] = web_s
                 if u["id"] != C.ADMIN_ID:
                     if (u.get("username") or "") != (req["u"]["username"] or ""): D.q("UPDATE users SET username=? WHERE id=?", (u.get("username") or "", u["id"]))
-                    if req["u"]["blocked"]: return web.json_response({"error": "blocked", "msg": blk_text(u["id"], True)}, status=403, headers=cors())
+                    if is_blocked(u["id"]): return web.json_response({"error": "blocked", "msg": blk_text(u["id"], True)}, status=403, headers=cors())
                 if not web_s and not has_phone(u["id"]): return web.json_response({"error": "phone"}, status=403, headers=cors())
                 # so'rovlar cheklovi (obuna tekshiruvidan oldin): umumiy 120/daq, buyurtma/to'lov 12/daq
                 if u["id"] != C.ADMIN_ID and (_rl(hits, u["id"], 120) or (req.method == "POST" and _rl(whits, u["id"], 12))):
@@ -2189,7 +2258,7 @@ async def rcpt_ai_task(tid, msg_id, cap, kb, raw, want, value):
                 return
         t = D.q("SELECT status FROM topups WHERE id=?", (tid,)).fetchone()
         if "shubhali" in txt.split("\n")[0] or "DIQQAT" in txt:   # shubhali chek: ✅ bosilganda yana bir bor so'raladi
-            kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⚠️ Shubhali — tasdiqlash", callback_data=f"okw{tid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")]])
+            kb = rcpt_kb(tid, True)
         await bot.edit_message_caption(chat_id=C.ADMIN_ID, message_id=msg_id, caption=cap + "\n\n" + txt, parse_mode="HTML", reply_markup=kb if (t and t["status"] == "pending") else None)
     except Exception: logging.exception("rcpt_ai_task")
 async def receipt_api(r):
@@ -2215,7 +2284,7 @@ async def receipt_api(r):
     un = f"@{tg['username']}" if tg.get("username") else "—"
     cap = (f"💳 <b>Balans to'ldirish #{tid}</b>\n🏦 Usul: <b>{e(x['name'].upper())}</b>\n💵 Mablag': <b>{a:g} somoni</b>\n"
            f"🆔 ID: <code>{D.cid(uid)}</code>\n✈️ Telegram ID: <code>{uid}</code>\n👤 Ism: {e(full)}\n🔗 Username: {e(un)}\n🕒 Vaqt: {when}")
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok{tid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")]])
+    kb = rcpt_kb(tid)
     if AI.enabled(): cap += "\n\n🤖 AI tekshirmoqda..."
     try: sent = await bot.send_photo(C.ADMIN_ID, BufferedInputFile(raw, "receipt.jpg"), caption=cap, parse_mode="HTML", reply_markup=kb)
     except Exception:
@@ -2415,13 +2484,13 @@ async def admin_users(r):
     w, a = [], []
     if q:
         w.append("(lower(u.name) LIKE ? OR lower(u.username) LIKE ? OR CAST(u.id AS TEXT) LIKE ? OR u.phone LIKE ?)"); a += [f"%{q}%"] * 4
-    if flt == "blocked": w.append("u.blocked=1")
+    if flt == "blocked": w.append("(u.blocked=1 OR COALESCE(u.frozen_until,0)>?)"); a.append(time.time())
     elif flt == "nophone": w.append("COALESCE(u.phone,'')=''")
     order = {"bal": "u.balance DESC", "spent": "u.spent DESC"}.get(sort, "COALESCE(u.joined,'') DESC, u.rowid DESC")
     rows = D.q("SELECT u.*, (SELECT COUNT(*) FROM orders o WHERE o.uid=u.id AND o.status='done') oc FROM users u " + ("WHERE " + " AND ".join(w) if w else "") + f" ORDER BY {order} LIMIT 300", a).fetchall()
     st = D.q("SELECT COUNT(*) n, COALESCE(SUM(balance),0) bal, COALESCE(SUM(spent),0) sp, COALESCE(SUM(blocked),0) bl, COALESCE(SUM(CASE WHEN COALESCE(phone,'')!='' THEN 1 ELSE 0 END),0) ph FROM users").fetchone()
     users = [{"id": x["id"], "name": x["name"] or "", "username": x["username"] or "", "phone": x["phone"] or "", "balance": round(x["balance"], 2), "spent": round(x["spent"], 2),
-              "lang": x["lang"], "blocked": bool(x["blocked"]), "joined": to_local(x["joined"]) if x["joined"] else "", "oc": x["oc"], "av": av_tok(x["id"])} for x in rows]
+              "lang": x["lang"], "blocked": bool(x["blocked"]), "frozen": float(x["frozen_until"] or 0) > time.time(), "joined": to_local(x["joined"]) if x["joined"] else "", "oc": x["oc"], "av": av_tok(x["id"])} for x in rows]
     return web.json_response({"ok": True, "users": users, "shown": len(users), "stats": {"total": st["n"], "balance": round(st["bal"], 2), "spent": round(st["sp"], 2), "blocked": st["bl"], "phones": st["ph"]}})
 async def admin_user(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
@@ -2441,8 +2510,10 @@ async def admin_user(r):
     inv = D.q("SELECT id, name, username FROM users WHERE id=?", (x["invited_by"],)).fetchone() if x["invited_by"] else None
     return web.json_response({"ok": True, "u": {"id": x["id"], "cid": D.cid(x["id"]), "name": x["name"] or "", "full": full, "username": x["username"] or "", "bio": bio, "phone": x["phone"] or "", "lang": x["lang"],
         "balance": round(x["balance"], 2), "spent": round(x["spent"], 2), "bonus": round(x["bonus"] or 0, 2), "topups_total": round(tot, 2), "refs": refs, "oc": oc, "blocked": bool(x["blocked"]),
+        "frozen": float(x["frozen_until"] or 0) > time.time(), "frozen_until": fmt_until(x["frozen_until"]) if float(x["frozen_until"] or 0) > time.time() else "", "frozen_reason": x["frozen_reason"] or "",
         "joined": to_local(x["joined"]) if x["joined"] else "", "invited_by": ({"id": inv["id"], "name": inv["name"] or "", "username": inv["username"] or ""} if inv else None), "av": av_tok(x["id"])},
-        "orders": orders, "topups": tops})
+        "orders": orders, "topups": tops,
+        "log": [{"action": g["action"], "detail": g["detail"] or "", "ts": to_local(g["ts"])} for g in D.q("SELECT * FROM adminlog WHERE uid=? ORDER BY id DESC LIMIT 6", (uid,)).fetchall()]})
 async def admin_block(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     try: b = await r.json(); uid = int(b.get("id")); val = 1 if b.get("blocked") else 0
@@ -2451,6 +2522,47 @@ async def admin_block(r):
     if not D.q("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone(): return web.json_response({"ok": False, "msg": "Mijoz topilmadi"})
     D.q("UPDATE users SET blocked=? WHERE id=?", (val, uid))
     return web.json_response({"ok": True, "blocked": bool(val)})
+
+# ---------- ADMIN: 24 SOATGA MUZLATISH va BALANSNI 0 QILISH (faqat admin) ----------
+FRZ_REASONS = {"1": "Soxta chek", "2": "Vzlom shubhasi", "3": "Takroriy chek", "4": "Shubhali faollik"}
+def adm_log(uid, action, detail): D.q("INSERT INTO adminlog(uid,action,detail) VALUES(?,?,?)", (uid, action, detail))
+async def do_freeze(uid, hours, reason):
+    until = time.time() + hours * 3600
+    D.q("UPDATE users SET frozen_until=?, frozen_reason=? WHERE id=?", (until, reason, uid))
+    adm_log(uid, "freeze", f"{hours} soat · {reason}")
+    try: await bot.send_message(uid, blk_text(uid), parse_mode="HTML", reply_markup=ReplyKeyboardRemove())
+    except Exception: pass
+    return until
+def do_unfreeze(uid):
+    D.q("UPDATE users SET frozen_until=0, frozen_reason='' WHERE id=?", (uid,)); adm_log(uid, "unfreeze", "")
+def do_zero(uid, reason):
+    old = float(D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()["balance"] or 0)
+    D.q("UPDATE users SET balance=0 WHERE id=?", (uid,))
+    adm_log(uid, "zero", f"avval {old:.2f} c. · {reason or '—'}")
+    return old
+async def _adm_target(r):
+    """Faqat admin; mijoz mavjud va admin o'zi emas. -> (uid, body) yoki (None, javob)."""
+    if not _admin(r): return None, web.json_response({"error": "forbidden"}, status=403)
+    try: b = await r.json(); uid = int(b.get("id"))
+    except Exception: return None, web.json_response({"ok": False, "msg": "bad"})
+    if uid == C.ADMIN_ID: return None, web.json_response({"ok": False, "msg": "Adminga qo'llab bo'lmaydi"})
+    if not D.q("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone(): return None, web.json_response({"ok": False, "msg": "Mijoz topilmadi"})
+    return uid, b
+async def admin_freeze(r):
+    uid, b = await _adm_target(r)
+    if uid is None: return b
+    if b.get("off"): do_unfreeze(uid); return web.json_response({"ok": True, "frozen": False})
+    reason = str(b.get("reason") or "").strip()[:200]
+    if len(reason) < 2: return web.json_response({"ok": False, "msg": "Sababni yozing"})
+    try: hours = max(1, min(int(b.get("hours") or 24), 720))
+    except Exception: hours = 24
+    until = await do_freeze(uid, hours, reason)
+    return web.json_response({"ok": True, "frozen": True, "until": fmt_until(until), "reason": reason})
+async def admin_zero(r):
+    uid, b = await _adm_target(r)
+    if uid is None: return b
+    old = do_zero(uid, str(b.get("reason") or "").strip()[:200])
+    return web.json_response({"ok": True, "old": round(old, 2)})
 
 # ---------- PROMOKODLAR ----------
 # Mijoz kodni yozadi -> balansga summa qo'shiladi. Admin panelda yaratiladi (kod, summa, necha kishi, necha kun).
@@ -2864,7 +2976,7 @@ async def main():
                     web.get("/api/mk/list", mk_list), web.get("/api/mk/mine", mk_mine_api), web.post("/api/mk/new", mk_new), web.post("/api/mk/buy", mk_buy_api), web.post("/api/mk/cancel", mk_cancel_api), web.get("/mkimg/{id}/{n}", mkimg),
                     web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),
-                    web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.post("/api/promo", promo_api), web.get("/api/admin/promos", adm_promos), web.post("/api/admin/promo/create", adm_promo_create), web.post("/api/admin/promo/toggle", adm_promo_toggle), web.post("/api/admin/promo/delete", adm_promo_delete), web.get("/api/admin/promo/users", adm_promo_users), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block),
+                    web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.post("/api/promo", promo_api), web.get("/api/admin/promos", adm_promos), web.post("/api/admin/promo/create", adm_promo_create), web.post("/api/admin/promo/toggle", adm_promo_toggle), web.post("/api/admin/promo/delete", adm_promo_delete), web.get("/api/admin/promo/users", adm_promo_users), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block), web.post("/api/admin/freeze", admin_freeze), web.post("/api/admin/zero", admin_zero),
                     web.get("/api/admin/stats", admin_stats), web.get("/api/admin/topups", admin_topups), web.post("/api/admin/export", admin_export),
                     web.get("/api/admin/alerts", admin_alerts), web.post("/api/admin/alerts/seen", admin_alert_seen),
                     web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),

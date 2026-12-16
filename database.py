@@ -13,6 +13,7 @@ _CONNS = {}   # tenant id -> sqlite ulanish
 def _init(db):
     """Bitta mijoz bazasining tuzilmasini yaratadi/yangilaydi (har ulanishda)."""
     db.execute("CREATE TABLE IF NOT EXISTS adminlock(id INTEGER PRIMARY KEY CHECK(id=1), pin_hash TEXT, salt TEXT, fails INTEGER DEFAULT 0, lock_until REAL DEFAULT 0)")
+    db.execute("CREATE TABLE IF NOT EXISTS adminlog(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, action TEXT, detail TEXT, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
     db.execute("CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, kind TEXT, detail TEXT, ts DATETIME DEFAULT CURRENT_TIMESTAMP, seen INTEGER DEFAULT 0)")
     db.execute("CREATE TABLE IF NOT EXISTS savedids(uid INTEGER, game_id TEXT, pid TEXT, fields TEXT, region TEXT DEFAULT '', nick TEXT DEFAULT '', ts REAL, PRIMARY KEY(uid,game_id,pid))")
     db.execute("CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, closed INTEGER DEFAULT 0, ts REAL, upd REAL, last_from TEXT DEFAULT 'u', u_unread INTEGER DEFAULT 0, a_unread INTEGER DEFAULT 0)")
@@ -53,7 +54,7 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
     except sqlite3.OperationalError: pass
     try: db.execute("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''")
     except sqlite3.OperationalError: pass
-    for _c, _t in (("username", "TEXT DEFAULT ''"), ("blocked", "INTEGER DEFAULT 0"), ("joined", "TEXT")):
+    for _c, _t in (("username", "TEXT DEFAULT ''"), ("blocked", "INTEGER DEFAULT 0"), ("joined", "TEXT"), ("frozen_until", "REAL DEFAULT 0"), ("frozen_reason", "TEXT DEFAULT ''")):
         try: db.execute(f"ALTER TABLE users ADD COLUMN {_c} {_t}")
         except sqlite3.OperationalError: pass
     for _c, _t in (("text", "TEXT DEFAULT ''"), ("reply", "TEXT DEFAULT ''"), ("ts", "TEXT")):
@@ -84,6 +85,8 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
                "ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''",
                "ALTER TABLE users ADD COLUMN username TEXT DEFAULT ''",
                "ALTER TABLE users ADD COLUMN blocked INTEGER DEFAULT 0",
+               "ALTER TABLE users ADD COLUMN frozen_until REAL DEFAULT 0",
+               "ALTER TABLE users ADD COLUMN frozen_reason TEXT DEFAULT ''",
                "ALTER TABLE users ADD COLUMN joined TEXT",
                "ALTER TABLE orders ADD COLUMN game TEXT DEFAULT ''",
                "ALTER TABLE orders ADD COLUMN item TEXT DEFAULT ''",
