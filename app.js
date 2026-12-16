@@ -79,7 +79,7 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
   const body=S.tab=="acc"?(mkTop()+mkCards()+(accs||(S.mk&&S.mk.length?"":`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`))):`<div class="grid3">${games}</div>`;
-  return `<div class="tbar"><button class="hbtn flat" onclick="go('set')" aria-label="${t("settings")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
+  return `<div class="tbar"><button class="hbtn flat" onclick="drOpen()" aria-label="${t("menu")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
   <button class="hbtn flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
   <button class="hbtn" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
   <button class="hbtn" onclick="go('sup')" aria-label="${t("support")}">${sbd(u.sup_unread)}${hi('<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H6a2 2 0 0 1-2-2zM20 14h-3v5h1a2 2 0 0 0 2-2zM17 19c0 1.500-2 2-5 2"/>')}</button></div>
@@ -680,3 +680,59 @@ function adt(){const A=S.at||(S.at={d:"today",dup:false,q:"",data:null}),D=A.dat
   const st={done:["Qabul","#4ade80"],pending:["Kutilmoqda","#f5b301"],rejected:["Rad","#ef4444"],expired:["Eskirdi","#9ca3af"]};
   const list=D.items.filter(x=>!A.dup||x.dup).map(x=>{const s=st[x.status]||[x.status,"var(--mut)"];return`<div class="card" style="${x.dup?"border-color:#ef4444":""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">${fmt(x.amount)} TJS</b><span class="mkst" style="color:${s[1]}">${s[0]}</span></div><div style="color:var(--mut);font-size:13px;margin-top:6px">${esc(x.ts)} · ${esc(x.method||"—")}</div><div style="margin-top:6px;font-size:14px">🆔 <b>${x.cid}</b> · ${esc(x.name||"—")} <small style="color:var(--mut)">TG ${x.uid}</small></div>${x.dup?`<div style="margin-top:8px;color:#ef4444;font-size:13px;font-weight:700">${x.gap<=30?"🔴 Takror! ":"⚠️ Takror bo'lishi mumkin: "}shu mijozga shu summa ${x.gap} daq. oralig'ida qayta qo'shilgan</div>`:""}</div>`}).join("");
   return admBack("adm","💳 To'ldirishlar")+seg+`<div class="card" style="display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:20px">${D.n}</b><br><small style="color:var(--mut)">qabul</small></div><div><b style="font-size:20px">${fmt(D.sum)}</b><br><small style="color:var(--mut)">TJS</small></div><div><b style="font-size:20px;color:${D.dups?"#ef4444":"inherit"}">${D.dups}</b><br><small style="color:var(--mut)">takror?</small></div></div>`+flt+(list||`<p style="text-align:center;color:var(--mut);margin-top:30px">—</p>`)}
+
+/* ===== Yon menyu: drill-down (bo'limni bossangiz ro'yxat siljib ichki bo'limni ochadi) ===== */
+const DR={st:[],acts:[],el:null,key:null};
+const drA=f=>DR.acts.push(f)-1;
+const drAct=i=>{const f=DR.acts[i];if(f)f()};
+function drNode(id){
+  const u=S.u,LN=[["uz","O'zbek"],["tg","Тоҷикӣ"],["ru","Русский"],["en","English"]],light=document.body.classList.contains("light"),R=(ic,label,o)=>({ic,label,...o}),to=fn=>()=>{drClose();fn()};
+  if(id=="games")return{title:t("all_games"),rows:(S.cat.games||[]).map(g=>({g,label:g.name,fn:to(()=>openGame(g.id))}))};
+  if(id=="lang")return{title:t("lang"),rows:LN.map(([k,n])=>R("globe",n,{check:LANG==k,fn:async()=>{await chLang(k);drClose()}}))};
+  if(id=="set"){const rows=[
+    R("user",t("profile"),{fn:to(()=>go("set"))}),
+    R("globe",t("lang"),{sub:"lang",val:(LN.find(x=>x[0]==LANG)||[])[1]}),
+    R("moon",t("night"),{tog:!light,fn:()=>{document.body.classList.toggle("light");localStorage.setItem("light",document.body.classList.contains("light")?1:"");render();drPaint()}}),
+    R("bell",t("notif"),{fn:to(note)}),R("star",t("reviews"),{fn:to(openReviews)}),R("shield",t("security"),{fn:to(sec)})];
+    if(u.admin)rows.push(R("tools","Admin panel",{fn:to(()=>admOpen())}));
+    if(!window.TN||window.TN=="0")rows.push(R("users",pt("title"),{fn:to(plOpen)}));
+    return{title:t("settings"),rows}}
+  return{rows:[
+    R("pad",t("all_games"),{sub:"games"}),
+    R("user",t("accounts"),{fn:to(()=>{S.tab="acc";go("menu");mkLoad()})}),
+    R("wallet",t("topup"),{fn:to(()=>go("topup"))}),
+    R("hist",t("history"),{fn:to(()=>go("hist"))}),
+    R("pct",t("discounts"),{fn:to(()=>go("friends"))}),
+    R("chat",t("support"),{badge:u.sup_unread,fn:to(()=>go("sup"))}),
+    R("tools",t("settings"),{sub:"set"})]}}
+function drRow(r){
+  const on=r.fn?`onclick="drAct(${drA(r.fn)})"`:`onclick="drPush('${r.sub}')"`;
+  const ic=r.g?`<span class="dr-ic dr-gi" style="background:${esc(r.g.color)}">${gi(r.g)}</span>`:`<span class="dr-ic">${I(r.ic,20)}</span>`;
+  const rt=r.sub?`${r.val?`<span class="dr-val">${esc(r.val)}</span>`:""}<span class="chv">${I("chev",20)}</span>`:r.tog!==undefined?`<div class="sw ${r.tog?"":"off"}"></div>`:r.check?`<span class="dr-chk">${I("check",20)}</span>`:r.badge?sbd(r.badge):"";
+  return `<a class="dr-row" ${on}>${ic}<b>${esc(r.label)}</b>${rt}</a>`}
+function drPane(id){
+  const n=drNode(id),u=S.u,tu=tg?.initDataUnsafe?.user||{first_name:u.name||""},nm=esc(((tu.first_name||"")+" "+(tu.last_name||"")).trim()||"—");
+  const h=id=="root"?`<header class="dr-h dr-prof"><div class="av">${tu.photo_url?`<img src="${esc(tu.photo_url)}">`:ini(tu.first_name)}</div><div><b>${nm}</b><small>${fmt(u.balance)} ${t("cur")}</small></div><button class="dr-x" onclick="drClose()" aria-label="${t("close")}">${hi('<path d="M6 6l12 12M18 6L6 18"/>',20)}</button></header>`
+    :`<header class="dr-h"><button class="dr-back" onclick="drBack()" aria-label="${t("back")||"Back"}">${I("back",22)}</button><b>${esc(n.title)}</b></header>`;
+  return `<section class="dr-pane" data-id="${id}">${h}<nav class="dr-list">${n.rows.map(drRow).join("")}</nav></section>`}
+function drOpen(){
+  if(DR.el)return;DR.acts=[];DR.st=["root"];
+  const o=document.createElement("div");o.id="dr";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
+  o.innerHTML=`<div class="dr-scrim" onclick="drClose()"></div><aside class="dr-panel"><div class="dr-view">${drPane("root")}</div></aside>`;
+  document.body.appendChild(o);DR.el=o;document.body.style.overflow="hidden";
+  DR.key=e=>{if(e.key=="Escape")DR.st.length>1?drBack():drClose()};addEventListener("keydown",DR.key);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>o.classList.add("open")))}
+function drPush(id){
+  if(!DR.el)return;const view=DR.el.querySelector(".dr-view"),cur=view.lastElementChild,tmp=document.createElement("div");
+  tmp.innerHTML=drPane(id);const pane=tmp.firstElementChild;pane.classList.add("from-r");view.appendChild(pane);DR.st.push(id);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{pane.classList.remove("from-r");cur.classList.add("to-l")}))}
+function drBack(){
+  if(!DR.el)return;if(DR.st.length<2)return drClose();
+  const view=DR.el.querySelector(".dr-view"),top=view.lastElementChild,prev=top.previousElementSibling;DR.st.pop();
+  top.classList.add("from-r");if(prev)prev.classList.remove("to-l");setTimeout(()=>top.remove(),300)}
+function drPaint(){
+  if(!DR.el)return;const top=DR.el.querySelector(".dr-view").lastElementChild,tmp=document.createElement("div");
+  tmp.innerHTML=drPane(top.dataset.id);top.innerHTML=tmp.firstElementChild.innerHTML}
+function drClose(){
+  const o=DR.el;if(!o)return;DR.el=null;removeEventListener("keydown",DR.key);document.body.style.overflow="";
+  o.classList.remove("open");setTimeout(()=>o.remove(),280)}
