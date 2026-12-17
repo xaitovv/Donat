@@ -148,7 +148,7 @@ window.showLogin=function(){
   if(window.webBack)window.webBack(false);
   root=document.createElement("div");root.id="au";document.body.appendChild(root);
   document.body.style.overflow="hidden";
-  if(localStorage.getItem("light"))document.body.classList.add("light");
+  if(localStorage.getItem("night")!=="1")document.body.classList.add("light");
   shell();drawForm();drawSocial();
 };
 

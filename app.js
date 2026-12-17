@@ -34,7 +34,7 @@ function bootLoad(){try{const c=JSON.parse(localStorage.getItem(BK)||"null");ret
 const hideSplash=()=>setTimeout(()=>$("#splash").classList.add("hide"),Math.max(0,300-(Date.now()-T0)));
 function deepLink(){const q=new URLSearchParams(location.search),gq=q.get("go");if(gq=="hist")go("hist");else if(gq=="support")go("sup").then(()=>{const id=+q.get("t");if(id)openTk(id)})}
 async function init(){
-  if(localStorage.getItem("light"))document.body.classList.add("light");
+  if(localStorage.getItem("night")!=="1")document.body.classList.add("light");
   const bc=bootLoad(),pL=Promise.resolve(setLang(localStorage.getItem("lang")||"ru")).catch(()=>{}),pM=api("/api/me"),pC=api("/api/catalog");
   if(bc){   // oxirgi ma'lumot bilan darrov ochamiz (2 soniyada), yangisini fonda olamiz
     await pL;if(S.locked)return;
@@ -56,7 +56,7 @@ function render(){
   if(S.locked)return;
   const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,adgs,admg,adu,adus,ads,adt,ada,adb,pay:payv,plat:platv,adp,mkn,mkd,mkm},sub=["adt","mkn","mkd","mkm","game","topup","meth","pay","rev","res","sup","tk","adm","adgs","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
-  const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
+  const hc=document.body.classList.contains("light")?"#F6731F":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   const nn=v=="res"||(sub&&!["sup","tk"].includes(v));$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");
@@ -550,7 +550,7 @@ function set(){const u=S.u,tu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""
   <div class="card" style="background:linear-gradient(160deg,#171a33,#0d0f1c);padding:22px"><div class="flex" style="align-items:center;gap:16px;margin-bottom:18px"><div class="ring"><div>${av}</div></div><div style="min-width:0"><b style="font-size:20px">${nm}</b><br><small style="color:var(--mut)">${tu.username?"@"+esc(tu.username):""}</small><div class="chip" onclick="cp(${tu.id||0})">ID: ${tu.id||""} ${I("copy",14)}</div></div></div>
   <div class="flex" style="margin-bottom:16px">${mini("balance",u.balance,"var(--tx)")}${mini("spent",u.spent,"#f59a0b")}</div><button class="btn" style="background:#3b3399" onclick="go('topup')">${t("topup")}</button></div>
   <div class="card" style="padding:0"><div class="mr" style="border:0;padding-bottom:12px"><div class="ti" style="background:#12303a;color:#38bdf8">${I("globe",22)}</div><b>${t("lang")}</b></div><div style="padding:0 16px 16px"><div class="seg" style="margin:0">${[["uz","O'zbek"],["tg","Тоҷикӣ"],["ru","Русский"],["en","English"]].map(([k,n])=>`<a class="${LANG==k?"on":""}" onclick="chLang('${k}')">${n}</a>`).join("")}</div></div>
-  <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="document.body.classList.toggle('light');localStorage.setItem('light',document.body.classList.contains('light')?1:'');render()"><div class="ti" style="background:#1d2347;color:#8b7bff">${I("moon",22)}</div><b>${t("night")}</b><div class="sw ${light?"off":""}"></div></div></div>
+  <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="document.body.classList.toggle('light');localStorage.setItem('night',document.body.classList.contains('light')?'':'1');render()"><div class="ti" style="background:#1d2347;color:#8b7bff">${I("moon",22)}</div><b>${t("night")}</b><div class="sw ${light?"off":""}"></div></div></div>
   <div class="card" style="padding:0">${rows}</div>
   ${u.web?`<div class="card" style="padding:0"><div class="mr" style="border:0" onclick="webLogout()"><div class="ti" style="background:#3a1a22;color:#ff6b6b">🚪</div><b>${window.authT?authT("logout"):"Log out"}</b></div></div>`:""}`}
 const TOPC={};
@@ -714,7 +714,7 @@ function drNode(id){
   if(id=="set"){const rows=[
     R("user",t("profile"),{fn:to(()=>go("set"))}),
     R("globe",t("lang"),{sub:"lang",val:(LN.find(x=>x[0]==LANG)||[])[1]}),
-    R("moon",t("night"),{tog:!light,fn:()=>{document.body.classList.toggle("light");localStorage.setItem("light",document.body.classList.contains("light")?1:"");render();drPaint()}}),
+    R("moon",t("night"),{tog:!light,fn:()=>{document.body.classList.toggle("light");localStorage.setItem("night",document.body.classList.contains("light")?"":"1");render();drPaint()}}),
     R("bell",t("notif"),{fn:to(note)}),R("star",t("reviews"),{fn:to(openReviews)}),R("shield",t("security"),{fn:to(sec)})];
     if(u.admin)rows.push(R("tools","Admin panel",{fn:to(()=>admOpen())}));
     if(!window.TN||window.TN=="0")rows.push(R("users",pt("title"),{fn:to(plOpen)}));

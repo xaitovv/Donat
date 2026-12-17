@@ -553,3 +553,38 @@ body.nonav .buy{bottom:0!important}
 .dr-row .chv{color:var(--mut);display:grid}
 .dr-row .sbd{position:static;animation:none}
 @media(prefers-reduced-motion:reduce){.dr-panel,.dr-pane,.dr-scrim{transition:none}}
+
+/* ===================== BRAND 60 / 30 / 10 =====================
+   60%  #F6731F  to'q sariq — fon, yuqori panel (asosiy)
+   30%  #FFFFFF  oq — kartochkalar, menyu, maydonlar
+   10%  #024CFC  ko'k — faqat tugma, faol holat, havola, ikonka  */
+html.pre body{background:#F6731F}
+body,body.light{--halo:color-mix(in srgb,var(--pr) 24%,transparent)}
+body.light{--bg:#F6731F;--card:#FFFFFF;--card2:#FFF1E6;--line:#F6D3BA;--tx:#1B1108;--mut:#4A2A12;--pr:#024CFC;--pr2:#024CFC;--prt:#024CFC;--on:#FFFFFF;--ok:#0f8f55;--bad:#C21818}
+/* oq yuzalar ichida ikkilamchi matn ochroq bo'ladi (to'q sariq fonda esa to'qroq) */
+body.light :is(.card,.oc,.rk,.tkc,.pk,.mr,#nav,.dr-panel,.au-card,.glass,.rw,.rwb,.promo,.pm,.wcard,.ny,.hrow,.chip,.seg,.amin){--mut:#7A675A}
+body.light #nav{background:#FFFFFF;border:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px #7a350b2e}
+body.light #nav a{color:#7A675A}body.light #nav a.on{background:var(--card2);color:var(--pr)}
+body.light .card,body.light .oc,body.light .rk,body.light .tkc,body.light .seg{box-shadow:0 2px 10px #7a350b1f;border:1px solid var(--line)}
+body.light .wcard,body.light .hero,body.light .bal{background:#FFFFFF;color:var(--tx);border:1px solid var(--line);box-shadow:0 2px 10px #7a350b1f}
+body.light .wcard .wi,body.light .wcard small,body.light .wcard a{color:var(--tx)}body.light .wcard small{opacity:1;color:#7A675A}
+body.light .wadd{background:var(--pr);border:0;color:#fff}
+body.light .hbtn{background:#FFFFFF;border:1px solid var(--line);color:var(--pr)}
+body.light .btn.sec{background:#fff!important;color:var(--tx)!important;border:1px solid var(--line)}
+body.light .btn:disabled{background:#FFFFFF;color:#7A675A;opacity:.85;border:1px solid var(--line)}
+body.light .game{color:var(--tx)}body.light .game i{border:2px solid #fff;box-shadow:0 4px 14px #7a350b33}
+body.light .lbl{color:var(--tx);opacity:.8}
+body.light .buy,body.light .buy{background:linear-gradient(transparent,#F6731F 55%)!important}
+body.light .buy .btn{background:var(--pr)}
+body.light .ny{border-left-color:var(--pr)!important}
+body.light .ny .nyp{color:var(--pr)}
+body.light .bdg.n{background:#fff;color:var(--pr)}
+body.light .av,body.light .logo{background:var(--pr);color:#fff}
+body.light .tile{background:var(--card2)!important;color:var(--pr)!important}
+body.light .stars s{color:#E7D5C7}
+body.light .au-card{border-color:transparent;box-shadow:0 12px 40px #7a350b3d}
+body.light .au-tg{background:var(--pr)}
+body.light .au-go{background:#fff;color:var(--tx);border:1px solid var(--line)}body.light .au-go.pri{background:var(--pr);color:#fff;border-color:transparent}
+body.light .dr-scrim{background:#2a1204}body.light #dr.open .dr-scrim{opacity:.55}
+body.light .dr-ic,body.light .dr-back,body.light .dr-x{background:var(--card2);border-color:var(--line)}
+body.light .toast{background:#1B1108;color:#fff}
