@@ -789,63 +789,99 @@ html body #nav a i.nbw .sbd{position:absolute;top:-5px;right:-9px;animation:none
 html body #nav a i.nbw .sbd{min-width:16px;height:16px;padding:0 4px;font-size:10px;top:-6px;right:-11px}
 
 /* =====================================================================
-   GLASSMORPHISM — pastel gradient fon, muzlatilgan shisha kartalar
+   LIQUID GLASS — suyuq shisha: shaffof yuza, yorqin qirra (rim light),
+   ichki nur, diagonal yaltirash, "oqib turgan" rangli fon
    ===================================================================== */
-html body.light{--gl:rgba(255,255,255,.52);--gl2:rgba(255,255,255,.42);--gb:rgba(255,255,255,.78);--gs:0 8px 32px rgba(52,73,140,.13);--gh:inset 0 1px 0 rgba(255,255,255,.9);--tx:#0f1b3d;--mut:#5d6b8c;--line:rgba(120,140,190,.22);--card:rgba(255,255,255,.52);--card2:rgba(255,255,255,.42)}
-html body:not(.light){--gl:rgba(255,255,255,.07);--gl2:rgba(255,255,255,.08);--gb:rgba(255,255,255,.15);--gs:0 8px 32px rgba(0,0,0,.45);--gh:inset 0 1px 0 rgba(255,255,255,.16);--line:rgba(255,255,255,.12);--card:rgba(255,255,255,.07);--card2:rgba(255,255,255,.08)}
+html body.light{
+  --lg:rgba(255,255,255,.26);--lg2:rgba(255,255,255,.34);
+  --rim:rgba(255,255,255,.85);--rim2:rgba(255,255,255,.35);
+  --lgs:0 14px 40px rgba(40,60,140,.16),0 2px 6px rgba(40,60,140,.08);
+  --tx:#0d1836;--mut:#52618a;--line:rgba(255,255,255,.5);--card:rgba(255,255,255,.26);--card2:rgba(255,255,255,.34)}
+html body:not(.light){
+  --lg:rgba(255,255,255,.07);--lg2:rgba(255,255,255,.1);
+  --rim:rgba(255,255,255,.4);--rim2:rgba(255,255,255,.1);
+  --lgs:0 16px 44px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3);
+  --line:rgba(255,255,255,.14);--card:rgba(255,255,255,.07);--card2:rgba(255,255,255,.1)}
 
-/* Fon: yumshoq rangli dog'lar */
-html body.light{background:
-  radial-gradient(520px 420px at 92% 6%,rgba(246,196,235,.85),transparent 70%),
-  radial-gradient(560px 460px at 4% 30%,rgba(206,194,255,.85),transparent 70%),
-  radial-gradient(600px 480px at 96% 52%,rgba(174,208,255,.9),transparent 70%),
-  radial-gradient(520px 420px at 0% 88%,rgba(255,206,226,.7),transparent 70%),
-  #eef2fb!important;background-attachment:fixed!important}
-html body:not(.light){background:
-  radial-gradient(520px 420px at 95% 5%,rgba(120,70,220,.35),transparent 70%),
-  radial-gradient(560px 460px at 0% 35%,rgba(26,115,240,.3),transparent 70%),
-  radial-gradient(600px 480px at 100% 70%,rgba(20,160,200,.22),transparent 70%),
-  #070914!important;background-attachment:fixed!important}
+/* Fon: jonli, sekin oqib turuvchi rangli dog'lar (shisha shularni sindiradi) */
+html body{background:#e9eefc!important}
+html body:not(.light){background:#060713!important}
+html body::before{
+  content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38% 30% at 18% 12%,#ff9ad5 0%,transparent 70%),
+    radial-gradient(40% 32% at 88% 22%,#7aa8ff 0%,transparent 70%),
+    radial-gradient(42% 34% at 12% 58%,#b79bff 0%,transparent 70%),
+    radial-gradient(40% 32% at 92% 66%,#5fe0d2 0%,transparent 70%),
+    radial-gradient(44% 34% at 40% 96%,#ffc38a 0%,transparent 70%);
+  opacity:.75;filter:saturate(1.3);
+  animation:lgflow 28s ease-in-out infinite alternate;
+}
+html body:not(.light)::before{opacity:.55;filter:saturate(1.4) brightness(.8)}
+@keyframes lgflow{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-4%,3%,0) scale(1.08)}100%{transform:translate3d(3%,-4%,0) scale(1.03)}}
 html body main,html body #app{background:none!important}
 
-/* Katta shisha yuzalar (blur bilan) */
+/* Katta suyuq-shisha yuzalar */
 html body .card,html body .oc,html body .rk,html body .tkc,html body .pm,html body .ny,
 html body .dr-panel,html body .wadd,html body .hbtn:not(.flat),html body .acc{
-  background:var(--gl)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
-  border:1px solid var(--gb)!important;
-  box-shadow:var(--gs),var(--gh)!important;
+  position:relative;
+  background:var(--lg)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(2) brightness(1.05);backdrop-filter:blur(16px) saturate(2) brightness(1.05);
+  border:0!important;
+  border-radius:30px!important;
+  box-shadow:
+    var(--lgs),
+    inset 1.5px 1.5px 0 var(--rim),            /* yuqori-chap yorqin qirra */
+    inset -1px -1px 0 var(--rim2),             /* pastki-o'ng yumshoq qirra */
+    inset 0 0 22px rgba(255,255,255,.16)!important; /* ichki nur */
+  isolation:isolate;
 }
-html body .oc,html body .ny{border-left:4px solid var(--pr)!important}
-html body .card{border-radius:24px!important}
-html body .pm.big{background:linear-gradient(135deg,rgba(40,120,255,.28),rgba(255,255,255,.1))!important}
+html body .hbtn:not(.flat),html body .wadd{border-radius:999px!important}
+html body .wadd{border-radius:28px!important}
+/* diagonal "suyuq" yaltirash */
+html body .card::before,html body .oc::before,html body .rk::before,html body .tkc::before,html body .pm::before,html body .ny::before,html body .acc::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.14) 100%);
+}
+html body.light .card::before,html body.light .oc::before{opacity:.9}
+html body:not(.light) .card::before,html body:not(.light) .oc::before,html body:not(.light) .rk::before,html body:not(.light) .pm::before,html body:not(.light) .ny::before{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,0) 40%)}
+html body .oc,html body .ny{box-shadow:var(--lgs),inset 4px 0 0 var(--pr),inset 1.5px 1.5px 0 var(--rim),inset -1px -1px 0 var(--rim2),inset 0 0 22px rgba(255,255,255,.16)!important;border-radius:26px!important}
+html body .pm.big{background:linear-gradient(135deg,rgba(40,120,255,.3),rgba(255,255,255,.08))!important}
 
-/* Kichik ichki shisha elementlar (blur'siz — tez ishlashi uchun) */
+/* Kichik ichki shisha: blur'siz, pilyulka shakl */
 html body .pk,html body .hrow,html body .amin,html body .reg a,html body .rchips a,
-html body .timer div,html body .rwbi,html body .rwtot div,html body .tile,html body .ico-lg,html body .game i{
-  background:var(--gl2)!important;
-  border:1px solid var(--gb)!important;
-  box-shadow:var(--gh)!important;
+html body .timer div,html body .rwbi,html body .rwtot div,html body .tile,html body .ico-lg{
+  background:var(--lg2)!important;border:0!important;
+  border-radius:22px!important;
+  box-shadow:inset 1.2px 1.2px 0 var(--rim),inset -1px -1px 0 var(--rim2),inset 0 0 14px rgba(255,255,255,.14),0 4px 14px rgba(40,60,140,.08)!important;
 }
-html body .game i{background:none!important;box-shadow:0 6px 20px rgba(52,73,140,.18)!important}
-html body .pk.on,html body .reg a.on,html body .rchips a.on{border-color:var(--pr)!important;box-shadow:0 0 0 1px var(--pr),0 6px 18px rgba(26,115,240,.25)!important}
+html body .game i{background:none!important;border:0!important;box-shadow:0 8px 24px rgba(40,60,140,.22),inset 1.5px 1.5px 0 rgba(255,255,255,.7)!important}
+html body .pk.on,html body .reg a.on,html body .rchips a.on{box-shadow:0 0 0 2px var(--pr),inset 1.2px 1.2px 0 var(--rim),0 8px 22px rgba(26,115,240,.3)!important}
 
 /* Maydonlar */
 html body input:not([type=file]):not([type=checkbox]):not([type=radio]),html body select,html body textarea{
-  background:var(--gl2)!important;border:1px solid var(--gb)!important;box-shadow:var(--gh);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--tx)}
-html body .amin input{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+  background:var(--lg2)!important;border:0!important;border-radius:22px!important;color:var(--tx);
+  box-shadow:inset 1.5px 1.5px 0 var(--rim),inset -1px -1px 0 var(--rim2),inset 0 2px 10px rgba(40,60,140,.08)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8)}
+html body .amin input{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* Ko'k balans kartasi — ko'k shisha */
+/* Balans kartasi — ko'k suyuq shisha */
 html body .wcard,html body .bal,html body .hero{
-  background:linear-gradient(135deg,rgba(40,125,255,.92) 0%,rgba(20,90,225,.8) 100%)!important;
-  border:1px solid rgba(255,255,255,.4)!important;
-  box-shadow:0 12px 32px rgba(20,90,225,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1)!important;
-  -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
-  position:relative;overflow:hidden}
-html body .wcard::after,html body .bal::after,html body .hero::after{content:"";position:absolute;left:-20%;top:-60%;width:70%;height:120%;background:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,255,255,0) 60%);transform:rotate(8deg);pointer-events:none}
+  position:relative;overflow:hidden;
+  background:linear-gradient(140deg,rgba(60,140,255,.82) 0%,rgba(20,90,230,.7) 55%,rgba(110,80,255,.68) 100%)!important;
+  border:0!important;border-radius:30px!important;
+  -webkit-backdrop-filter:blur(16px) saturate(2);backdrop-filter:blur(16px) saturate(2);
+  box-shadow:0 16px 40px rgba(30,90,230,.4),inset 2px 2px 0 rgba(255,255,255,.75),inset -1.5px -1.5px 0 rgba(255,255,255,.25),inset 0 0 30px rgba(255,255,255,.18)!important}
+html body .wcard::after,html body .bal::after,html body .hero::after{content:"";position:absolute;left:-10%;top:-70%;width:120%;height:110%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0));pointer-events:none}
+html body .wcard>*,html body .bal>*,html body .hero>*{position:relative;z-index:1}
 
-/* Pastki menyu va boshqa panellar bir xil shisha tilida */
-html body.light #nav{background:rgba(255,255,255,.55)!important;border-color:var(--gb)!important}
-html body .li,html body .mr{border-color:var(--line)!important}
+/* Pastki menyu: bir xil suyuq shisha tilida */
+html body #nav{
+  background:var(--lg)!important;border:0!important;
+  -webkit-backdrop-filter:blur(18px) saturate(2.1) brightness(1.05);backdrop-filter:blur(18px) saturate(2.1) brightness(1.05);
+  box-shadow:var(--lgs),inset 1.5px 1.5px 0 var(--rim),inset -1px -1px 0 var(--rim2),inset 0 0 22px rgba(255,255,255,.16)!important}
+html body.light #nav a{color:#3d4b73!important}
+html body.light #nav a.on{color:#0a6cf0!important}
+html body .li,html body .mr{border-color:rgba(255,255,255,.35)!important}
 html body .lbl{color:var(--mut)}
+@media(prefers-reduced-motion:reduce){html body::before{animation:none}}
