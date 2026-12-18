@@ -27,6 +27,8 @@ async function go(v){S.view=v;render();scrollTo(0,0);pgIn();
   if(URLS[v]){const first=!HAVE[v];const ch=await pull(v);if(first)HAVE[v]=1;if(ch||first||v=="hist")redraw(v)}
   if(v=="sup"||(v=="menu"&&Date.now()-(S._me||0)>20000))await freshMe(v)}
 function prefetch(){setTimeout(()=>{if(!S.locked)Object.keys(URLS).forEach(v=>{if(!HAVE[v])pull(v)})},300)}
+/* Liquid Glass: faol tab ostidagi "linza" pufagi keyingisiga sirpanib o'tadi */
+function navLens(){const n=document.getElementById("nav");if(!n||!n.offsetWidth)return;const l=document.createElement("i");l.className="lens";n.insertBefore(l,n.firstChild);const a=n.querySelector("a.on:not(.chat)");if(!a){l.style.opacity="0";return}const P=navLens.p,x=a.offsetLeft,w=a.offsetWidth;if(P){l.style.transition="none";l.style.width=P.w+"px";l.style.transform="translateX("+P.x+"px)";void l.offsetWidth;l.style.transition=""}l.style.width=w+"px";l.style.transform="translateX("+x+"px)";navLens.p={x:x,w:w}}
 const NAV=[["menu","grid","menu"],["games","pad","all_games"],["sup","chat","chat"],["friends","pct","discounts"],["hist","hist","history"]];
 const BK="dxboot"+(window.TN&&window.TN!="0"?window.TN:""),bootUid=()=>tg?.initDataUnsafe?.user?.id||0;
 function bootSave(){try{if(S.u&&S.u.ref!==undefined&&S.cat&&S.cat.games)localStorage.setItem(BK,JSON.stringify({uid:bootUid(),me:S.u,cat:S.cat}))}catch(e){}}
@@ -59,7 +61,7 @@ function render(){
   const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   const nn=v=="res"||(sub&&!["sup","tk"].includes(v));$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
-  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");
+  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");navLens();
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
 window.goBack=()=>S.view=="adgs"&&S.asrc?(S.asrc=null,render()):go(({plat:"set",top:"friends",tk:"sup",admg:"adgs",adgs:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm",adp:"adm"})[S.view]||"menu");tg?.BackButton.onClick(goBack);
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
