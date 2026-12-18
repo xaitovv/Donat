@@ -787,3 +787,65 @@ html body.light #nav .lens{background:linear-gradient(180deg,rgba(255,255,255,.9
 html body #nav a i.nbw{position:relative;display:block;line-height:0;width:auto;height:auto;margin:0;background:none;box-shadow:none}
 html body #nav a i.nbw .sbd{position:absolute;top:-5px;right:-9px;animation:none}
 html body #nav a i.nbw .sbd{min-width:16px;height:16px;padding:0 4px;font-size:10px;top:-6px;right:-11px}
+
+/* =====================================================================
+   GLASSMORPHISM — pastel gradient fon, muzlatilgan shisha kartalar
+   ===================================================================== */
+html body.light{--gl:rgba(255,255,255,.52);--gl2:rgba(255,255,255,.42);--gb:rgba(255,255,255,.78);--gs:0 8px 32px rgba(52,73,140,.13);--gh:inset 0 1px 0 rgba(255,255,255,.9);--tx:#0f1b3d;--mut:#5d6b8c;--line:rgba(120,140,190,.22);--card:rgba(255,255,255,.52);--card2:rgba(255,255,255,.42)}
+html body:not(.light){--gl:rgba(255,255,255,.07);--gl2:rgba(255,255,255,.08);--gb:rgba(255,255,255,.15);--gs:0 8px 32px rgba(0,0,0,.45);--gh:inset 0 1px 0 rgba(255,255,255,.16);--line:rgba(255,255,255,.12);--card:rgba(255,255,255,.07);--card2:rgba(255,255,255,.08)}
+
+/* Fon: yumshoq rangli dog'lar */
+html body.light{background:
+  radial-gradient(520px 420px at 92% 6%,rgba(246,196,235,.85),transparent 70%),
+  radial-gradient(560px 460px at 4% 30%,rgba(206,194,255,.85),transparent 70%),
+  radial-gradient(600px 480px at 96% 52%,rgba(174,208,255,.9),transparent 70%),
+  radial-gradient(520px 420px at 0% 88%,rgba(255,206,226,.7),transparent 70%),
+  #eef2fb!important;background-attachment:fixed!important}
+html body:not(.light){background:
+  radial-gradient(520px 420px at 95% 5%,rgba(120,70,220,.35),transparent 70%),
+  radial-gradient(560px 460px at 0% 35%,rgba(26,115,240,.3),transparent 70%),
+  radial-gradient(600px 480px at 100% 70%,rgba(20,160,200,.22),transparent 70%),
+  #070914!important;background-attachment:fixed!important}
+html body main,html body #app{background:none!important}
+
+/* Katta shisha yuzalar (blur bilan) */
+html body .card,html body .oc,html body .rk,html body .tkc,html body .pm,html body .ny,
+html body .dr-panel,html body .wadd,html body .hbtn:not(.flat),html body .acc{
+  background:var(--gl)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+  border:1px solid var(--gb)!important;
+  box-shadow:var(--gs),var(--gh)!important;
+}
+html body .oc,html body .ny{border-left:4px solid var(--pr)!important}
+html body .card{border-radius:24px!important}
+html body .pm.big{background:linear-gradient(135deg,rgba(40,120,255,.28),rgba(255,255,255,.1))!important}
+
+/* Kichik ichki shisha elementlar (blur'siz — tez ishlashi uchun) */
+html body .pk,html body .hrow,html body .amin,html body .reg a,html body .rchips a,
+html body .timer div,html body .rwbi,html body .rwtot div,html body .tile,html body .ico-lg,html body .game i{
+  background:var(--gl2)!important;
+  border:1px solid var(--gb)!important;
+  box-shadow:var(--gh)!important;
+}
+html body .game i{background:none!important;box-shadow:0 6px 20px rgba(52,73,140,.18)!important}
+html body .pk.on,html body .reg a.on,html body .rchips a.on{border-color:var(--pr)!important;box-shadow:0 0 0 1px var(--pr),0 6px 18px rgba(26,115,240,.25)!important}
+
+/* Maydonlar */
+html body input:not([type=file]):not([type=checkbox]):not([type=radio]),html body select,html body textarea{
+  background:var(--gl2)!important;border:1px solid var(--gb)!important;box-shadow:var(--gh);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--tx)}
+html body .amin input{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* Ko'k balans kartasi — ko'k shisha */
+html body .wcard,html body .bal,html body .hero{
+  background:linear-gradient(135deg,rgba(40,125,255,.92) 0%,rgba(20,90,225,.8) 100%)!important;
+  border:1px solid rgba(255,255,255,.4)!important;
+  box-shadow:0 12px 32px rgba(20,90,225,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+  position:relative;overflow:hidden}
+html body .wcard::after,html body .bal::after,html body .hero::after{content:"";position:absolute;left:-20%;top:-60%;width:70%;height:120%;background:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,255,255,0) 60%);transform:rotate(8deg);pointer-events:none}
+
+/* Pastki menyu va boshqa panellar bir xil shisha tilida */
+html body.light #nav{background:rgba(255,255,255,.55)!important;border-color:var(--gb)!important}
+html body .li,html body .mr{border-color:var(--line)!important}
+html body .lbl{color:var(--mut)}
