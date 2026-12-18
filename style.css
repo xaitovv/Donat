@@ -793,9 +793,9 @@ html body #nav a i.nbw .sbd{min-width:16px;height:16px;padding:0 4px;font-size:1
    ichki nur, diagonal yaltirash, "oqib turgan" rangli fon
    ===================================================================== */
 html body.light{
-  --lg:rgba(255,255,255,.26);--lg2:rgba(255,255,255,.34);
-  --rim:rgba(255,255,255,.85);--rim2:rgba(255,255,255,.35);
-  --lgs:0 14px 40px rgba(40,60,140,.16),0 2px 6px rgba(40,60,140,.08);
+  --lg:rgba(238,243,255,.72);--lg2:rgba(230,237,255,.85);
+  --rim:rgba(255,255,255,1);--rim2:rgba(140,160,215,.4);
+  --lgs:0 12px 34px rgba(40,60,140,.14),0 2px 6px rgba(40,60,140,.1);
   --tx:#0d1836;--mut:#52618a;--line:rgba(255,255,255,.5);--card:rgba(255,255,255,.26);--card2:rgba(255,255,255,.34)}
 html body:not(.light){
   --lg:rgba(255,255,255,.07);--lg2:rgba(255,255,255,.1);
@@ -804,10 +804,10 @@ html body:not(.light){
   --line:rgba(255,255,255,.14);--card:rgba(255,255,255,.07);--card2:rgba(255,255,255,.1)}
 
 /* Fon: jonli, sekin oqib turuvchi rangli dog'lar (shisha shularni sindiradi) */
-html body{background:#e9eefc!important}
-html body:not(.light){background:#060713!important}
+html body{background:#ffffff!important}
+html body:not(.light){background:linear-gradient(180deg,#0f2250 0%,#0a1838 55%,#07112b 100%) fixed!important}
 html body::before{
-  content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  display:none;content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
   background:
     radial-gradient(38% 30% at 18% 12%,#ff9ad5 0%,transparent 70%),
     radial-gradient(40% 32% at 88% 22%,#7aa8ff 0%,transparent 70%),
