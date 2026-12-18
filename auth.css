@@ -153,94 +153,58 @@ body.web .game:hover i{transform:none;box-shadow:none;border-color:var(--pr)}
 
 
 /* =========================================================
-   PREMIUM AUTH v4
+   PREMIUM AUTH v5 — high specificity
    ========================================================= */
 
-:root{
-  --halo:rgba(109,91,255,.22);
-}
-
-.au-card{
+html body .au-card{
   border-radius:24px !important;
   background:var(--card) !important;
   border:1px solid var(--line) !important;
-  box-shadow:0 24px 64px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06) !important;
+  box-shadow:0 24px 64px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06) !important;
   -webkit-backdrop-filter:none !important;
   backdrop-filter:none !important;
 }
 
-.au-logo{
+html body .au-logo{
   width:64px !important;
   height:64px !important;
   border-radius:18px !important;
-  box-shadow:0 12px 32px rgba(109,91,255,.35) !important;
+  box-shadow:0 12px 32px rgba(109,91,255,.32) !important;
   animation:none !important;
 }
 
-.au-card h1{
-  font-size:26px !important;
-  font-weight:800 !important;
-  letter-spacing:-.02em;
-}
-
-.au-tg{
+html body .au-tg{
   height:52px !important;
   border-radius:14px !important;
   background:linear-gradient(135deg, #34b7f1, #1d93d2) !important;
   box-shadow:0 8px 22px rgba(29,147,210,.35) !important;
   font-weight:600 !important;
-  transition:transform .15s, box-shadow .2s, filter .15s;
-}
-.au-tg:hover{
-  filter:brightness(1.06);
-  transform:translateY(-1px);
-  box-shadow:0 12px 28px rgba(29,147,210,.42) !important;
 }
 
-.au-go.pri{
-  background:linear-gradient(135deg, var(--pr), var(--pr2)) !important;
+html body .au-go.pri{
+  background:linear-gradient(135deg, #6d5bff, #9b7bff) !important;
   color:#fff !important;
   border:0 !important;
   box-shadow:0 8px 24px rgba(109,91,255,.35) !important;
 }
-.au-go.pri:hover{
-  filter:brightness(1.06);
-  box-shadow:0 12px 30px rgba(109,91,255,.42) !important;
-}
 
-.au-f input{
+html body .au-f input{
   height:52px !important;
   border-radius:14px !important;
   background:var(--card2) !important;
   border:1px solid var(--line) !important;
-  transition:border-color .2s, box-shadow .2s;
 }
-.au-f input:focus{
-  border-color:var(--pr) !important;
-  box-shadow:0 0 0 3px var(--halo) !important;
+html body .au-f input:focus{
+  border-color:#6d5bff !important;
+  box-shadow:0 0 0 3px rgba(109,91,255,.2) !important;
 }
 
-.ob{
+html body .ob{
   border-radius:14px !important;
   background:var(--card2) !important;
   border:1px solid var(--line) !important;
-  transition:border-color .2s, box-shadow .2s, transform .15s;
 }
-.ob.a{
-  border-color:var(--pr) !important;
-  box-shadow:0 0 0 3px var(--halo) !important;
-}
-
-.au-lang button.on{
-  background:var(--card2) !important;
-  color:var(--tx) !important;
-  border-color:var(--pr) !important;
-}
-
-/* Soft ambient on auth */
-#au .au-bg{display:none !important}
-body.web:not(.onlogin){
-  background:
-    radial-gradient(900px 520px at 50% -8%, rgba(109,91,255,.12), transparent 65%),
-    var(--bg) !important;
+html body .ob.a{
+  border-color:#6d5bff !important;
+  box-shadow:0 0 0 3px rgba(109,91,255,.2) !important;
 }
