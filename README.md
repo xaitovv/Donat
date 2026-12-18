@@ -93,3 +93,14 @@ Eslatma: deploy paytidagi buyurtmalar yo'qolishi mumkin, shuning uchun faol buyu
 
 ## Google Drive zaxirasi
 gdrive.gs faylidagi ko'rsatmaga qarang. Render: `GDRIVE_URL`, `GDRIVE_KEY`.
+
+## Xavfsizlik sozlamalari (muhim)
+- `AUTH_SECRET` — uzun tasodifiy matn. Email kodlari va marketdagi akkaunt login/parollarini shifrlash uchun. Bir marta qo'ying, keyin o'zgartirmang (eski kalitlar ham o'qish uchun sinab ko'riladi, lekin yangi kalitga o'tishni rejalashtiring).
+- Eski ochiq matndagi akkaunt ma'lumotlari birinchi ishga tushishda avtomatik shifrlanadi (`AUTH_SECRET`, `TENANT_KEY` yoki `BOT_TOKEN` bo'lsa).
+- Bazani zaxiralash: `persist.py` / `gdrive.py` / `cloud.py`.
+
+## Arxitektura (qisqa)
+`main.py` — bot + veb-API + admin; `database.py` — SQLite (har mijoz alohida baza); `webauth.py` — brauzer orqali kirish (email kod); `donatix.py` — avto yetkazib berish; `tenant.py` / `platform_api.py` — ko'p mijozli platforma; `receipt_ai.py` — chek tekshiruvi.
+
+## Test
+`pip install -r requirements.txt pytest && pytest -q` (CI: `.github/workflows/ci.yml`, shu yerda `pip-audit` ham ishlaydi).

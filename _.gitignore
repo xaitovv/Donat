@@ -1,0 +1,13 @@
+.env
+*.db
+*.db-wal
+*.db-shm
+tenants/
+__pycache__/
+*.sqlite
+*.log
+.venv/
+venv/
+.pytest_cache/
+*.pyc
+.DS_Store

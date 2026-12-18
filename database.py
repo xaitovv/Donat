@@ -1,9 +1,32 @@
-import json
+import json, base64
 import sqlite3, secrets, threading, hashlib, time, os
 import logging, persist, cloud, tenant as T
 _l = threading.Lock()
 _cl = threading.Lock()   # ulanish ochish uchun alohida qulf (q() ichidan chaqirilganda _l bilan to'qnashmasligi uchun)
 _INIT_HOOKS = []
+
+def _sec_keys():
+    """Shifrlash kalitlari: birinchisi bilan yoziladi, hammasi bilan o'qiladi (kalit manbai almashsa ham eski ma'lumot ochiladi)."""
+    from cryptography.fernet import Fernet
+    out = []
+    for n in ("AUTH_SECRET", "TENANT_KEY", "BOT_TOKEN"):
+        v = (os.getenv(n) or "").strip()
+        if v: out.append(Fernet(base64.urlsafe_b64encode(hashlib.sha256(("mk|" + v).encode()).digest())))
+    return out
+def sec_enc(s):
+    """Akkaunt login/parolini bazada shifrlab saqlaydi ('enc1:' belgisi bilan)."""
+    s = s or ""
+    if s.startswith("enc1:"): return s
+    ks = _sec_keys()
+    if not ks: logging.warning("AUTH_SECRET/BOT_TOKEN yo'q: akkaunt ma'lumoti shifrlanmadi"); return s
+    return "enc1:" + ks[0].encrypt(s.encode()).decode()
+def sec_dec(s):
+    s = s or ""
+    if not s.startswith("enc1:"): return s   # eski (shifrlanmagan) yozuv
+    for k in _sec_keys():
+        try: return k.decrypt(s[5:].encode()).decode()
+        except Exception: continue
+    logging.error("sec_dec: kalit mos kelmadi"); return ""
 def add_init(fn):
     """Boshqa modul (masalan webauth) o'z jadvallarini har bir mijoz bazasida yaratishi uchun."""
     _INIT_HOOKS.append(fn)
@@ -115,6 +138,11 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
                "UPDATE topups SET status='expired' WHERE status='pending' AND (method IS NULL OR method='')"):
         try: db.execute(_s)
         except sqlite3.Error: pass
+    try:   # eski ochiq matndagi akkaunt ma'lumotlarini shifrlaydi
+        if _sec_keys():
+            for _r in db.execute("SELECT id,secret FROM market WHERE secret IS NOT NULL AND secret!='' AND secret NOT LIKE 'enc1:%'").fetchall():
+                db.execute("UPDATE market SET secret=? WHERE id=?", (sec_enc(_r["secret"]), _r["id"]))
+    except sqlite3.Error as _e: logging.warning("market secret migratsiya: %r", _e)
     for _fn in _INIT_HOOKS: _fn(db)
 
 def _path(tid):
@@ -519,7 +547,7 @@ def promo_redeem(uid, code):
             db.execute("COMMIT"); return "ok", p["amount"]
         except BaseException:
             try: db.execute("ROLLBACK")
-            except Exception: pass
+            except Exception as _e: logging.getLogger("donat").warning("database.py:550 e'tiborsiz xato: %r", _e)
             raise
 
 def tn_price_apply(edits):
@@ -548,7 +576,7 @@ def buy_wholesale(uid, title, pid, price, game, item, fields, qty, src_tid, src_
             db.execute("COMMIT"); return oid
         except BaseException:
             try: db.execute("ROLLBACK")
-            except Exception: pass
+            except Exception as _e: logging.getLogger("donat").warning("database.py:579 e'tiborsiz xato: %r", _e)
             raise
 def credit(uid, amount, title):
     """Foydalanuvchi balansiga qo'shadi/ayiradi (atomik). Yangi balans yoki None (yetmaydi / foydalanuvchi yo'q)."""
@@ -632,7 +660,7 @@ def mk_add(uid, title, source, region, price, descr, secret, imgs, game="", leve
     with _l:
         if db.execute("SELECT COUNT(*) FROM market WHERE seller=? AND status IN('pending','active')", (uid,)).fetchone()[0] >= 5: return -1
         return db.execute("INSERT INTO market(seller,title,source,region,price,descr,secret,imgs,created,game,level) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                          (uid, title, source, region, price, descr, secret, json.dumps(imgs), time.time(), game, level)).lastrowid
+                          (uid, title, source, region, price, descr, sec_enc(secret), json.dumps(imgs), time.time(), game, level)).lastrowid
 def mk_get(mid): return q("SELECT * FROM market WHERE id=?", (mid,)).fetchone()
 def mk_set(mid, frm, to, uid=None):
     """holatni o'zgartiradi (faqat frm holatidan). uid berilsa — faqat shu sotuvchi."""

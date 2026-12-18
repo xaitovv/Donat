@@ -119,7 +119,7 @@ def verify_telegram(data):
 
 # ---------- email kodi ----------
 def _code_h(email, code):
-    return hmac.new((C.BOT_TOKEN or "k").encode(), ("%s:%s" % (email, code)).encode(), hashlib.sha256).hexdigest()
+    return hmac.new((C.AUTH_SECRET or C.BOT_TOKEN or "k").encode(), ("%s:%s" % (email, code)).encode(), hashlib.sha256).hexdigest()
 
 def issue_code(email):
     """(kod, sabab). sabab: None | 'wait' (juda tez) | 'locked' (ko'p xato urinish)."""

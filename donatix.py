@@ -88,7 +88,7 @@ def _az_norm(p):
     except Exception: return None
     rate = 0.0
     try: rate = float(RATE[0]() or 0)
-    except Exception: pass
+    except Exception as _e: logging.getLogger("donat").warning("donatix.py:91 e'tiborsiz xato: %r", _e)
     if price <= 0 or rate <= 0: return None   # kurs yozilmagan bo'lsa narxni hisoblab bo'lmaydi (main.py ham shuni so'raydi)
     g = _GK[gk]; title = str(p.get("title") or p["id"]).strip()
     mm = re.match(r"^([^\w]*)(.*)$", title, re.S); emo = (mm.group(1) or "").strip(); name = (mm.group(2) or title).strip() or title
@@ -120,7 +120,7 @@ def _az_ord(d):
         if isinstance(o, dict):
             if o.get("id") is not None: o["order_id"] = "az:" + str(o["id"])
             if o.get("reason"): o["error"] = str(o["reason"])
-    except Exception: pass
+    except Exception as _e: logging.getLogger("donat").warning("donatix.py:123 e'tiborsiz xato: %r", _e)
     return d
 async def az_balance():
     st, d = await acall("GET", "/balance")

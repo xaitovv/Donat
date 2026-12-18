@@ -6,6 +6,7 @@ import receipt_ai as AI
 from datetime import datetime, timezone, timedelta
 import logging
 logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("donat")
 import asyncio, base64, hmac, hashlib, json, time
 from urllib.parse import parse_qsl
 from aiohttp import web
@@ -129,11 +130,11 @@ async def chksub(c: CallbackQuery):
     if miss:
         await c.answer(_TS[l]["no"], show_alert=True)
         try: await c.message.edit_reply_markup(reply_markup=sub_kb(l, miss))
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:133 e'tiborsiz xato: %r", _e)
         return
     await c.answer()
     try: await c.message.delete()
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:137 e'tiborsiz xato: %r", _e)
     if not has_phone(c.from_user.id): return await ask_phone(c.from_user.id, l)
     await welcome(c.from_user.id, l)
 
@@ -177,12 +178,12 @@ class BlockMW(BaseMiddleware):
         u = getattr(event, "from_user", None)
         if u and not u.is_bot:
             try: D.q("UPDATE users SET username=? WHERE id=? AND COALESCE(username,'')!=?", (u.username or "", u.id, u.username or ""))
-            except Exception: pass
+            except Exception as _e: log.warning("main.py:181 e'tiborsiz xato: %r", _e)
             if is_blocked(u.id):
                 try:
                     if isinstance(event, CallbackQuery): await event.answer(blk_text(u.id, True), show_alert=True)
                     else: await event.answer(blk_text(u.id), parse_mode="HTML", reply_markup=ReplyKeyboardRemove())
-                except Exception: pass
+                except Exception as _e: log.warning("main.py:186 e'tiborsiz xato: %r", _e)
                 return
         return await handler(event, data)
 dp.message.outer_middleware(BlockMW()); dp.callback_query.outer_middleware(BlockMW())
@@ -252,7 +253,7 @@ async def pick_lang(c: CallbackQuery):
     D.q("UPDATE users SET lang=?, lang_set=1 WHERE id=?", (l, c.from_user.id))
     await c.answer()
     try: await c.message.delete()
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:256 e'tiborsiz xato: %r", _e)
     await proceed(c.from_user.id, c.from_user.id, l)
 
 def _frz_rows(tid):
@@ -273,7 +274,7 @@ async def _frz_done(c, tid, note):
     try: await c.message.edit_caption(caption=(c.message.html_text or "") + "\n\n" + note, parse_mode="HTML", reply_markup=kb)
     except Exception:
         try: await c.message.edit_reply_markup(reply_markup=kb)
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:277 e'tiborsiz xato: %r", _e)
 @dp.callback_query(F.data.regexp(r"^(fz|fu|zb|zc|fx)\d+$|^fr\d+:[1-4]$"))
 async def frz_cb(c: CallbackQuery):
     if c.from_user.id != C.ADMIN_ID: return await c.answer()
@@ -284,12 +285,12 @@ async def frz_cb(c: CallbackQuery):
     if uid == C.ADMIN_ID: return await c.answer("Adminga qo'llab bo'lmaydi", show_alert=True)
     if act == "fx":
         try: await c.message.edit_reply_markup(reply_markup=rcpt_kb(tid, _is_warn(c)))
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:288 e'tiborsiz xato: %r", _e)
         return await c.answer()
     if act == "fz":   # sabab tanlash
         rows = [[InlineKeyboardButton(text=v, callback_data=f"fr{tid}:{k}")] for k, v in FRZ_REASONS.items()] + [[InlineKeyboardButton(text="◀ Bekor", callback_data=f"fx{tid}")]]
         try: await c.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:293 e'tiborsiz xato: %r", _e)
         return await c.answer("Sababni tanlang — 24 soatga muzlatiladi")
     if act == "fr":
         reason = FRZ_REASONS[c.data.split(":")[1]]
@@ -303,7 +304,7 @@ async def frz_cb(c: CallbackQuery):
         bal = float(D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()["balance"] or 0)
         rows = [[InlineKeyboardButton(text=f"💥 Ha, {bal:.2f} c. ni 0 qilish", callback_data=f"zc{tid}")], [InlineKeyboardButton(text="◀ Bekor", callback_data=f"fx{tid}")]]
         try: await c.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:307 e'tiborsiz xato: %r", _e)
         return await c.answer(f"Mijoz balansi: {bal:.2f} c. Rostdan 0 qilasizmi?", show_alert=True)
     if act == "zc":
         old = do_zero(uid, "chek tekshiruvida (vzlom/firibgarlik)")
@@ -334,7 +335,7 @@ async def decide(c: CallbackQuery):
     try:
         if done: await c.message.edit_caption(caption=(c.message.html_text or "") + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
         else: await c.message.edit_reply_markup()
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:338 e'tiborsiz xato: %r", _e)
     await c.answer("OK" if done else "—")
 
 import html as H
@@ -436,7 +437,7 @@ async def notify(uid, kind, o, nick=""):
     if kind == "done":
         kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⭐" * n, callback_data=f"rt{o['id']}_{n}")] for n in range(5, 0, -1)])
     try: await bot.send_message(uid, text, parse_mode="HTML", reply_markup=kb)
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:440 e'tiborsiz xato: %r", _e)
 
 @dp.callback_query(F.data.startswith("done"))
 async def done(c: CallbackQuery):
@@ -454,7 +455,7 @@ async def ok_warn(c: CallbackQuery):
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Ha, bankda tekshirdim — tasdiqlayman", callback_data=f"ok{tid}")], [InlineKeyboardButton(text="❌ Rad etish", callback_data=f"no{tid}")]] + _frz_rows(tid))
     await c.answer("⚠️ AI bu chekni shubhali topdi. Pulni bank ilovangizda ko'rdingizmi?", show_alert=True)
     try: await c.message.edit_reply_markup(reply_markup=kb)
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:458 e'tiborsiz xato: %r", _e)
 
 @dp.callback_query(F.data.regexp(r"^rt\d+_[1-5]$"))
 async def rate(c: CallbackQuery):
@@ -563,7 +564,7 @@ async def sup_close_cb(c: CallbackQuery):
     ok = D.tk_close(int(c.data[2:]))
     await c.answer("✅ Yopildi" if ok else "Allaqachon yopiq")
     try: await c.message.edit_reply_markup()
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:567 e'tiborsiz xato: %r", _e)
 @dp.callback_query(F.data.regexp(r"^sv\d+$"))
 async def sup_view_cb(c: CallbackQuery):
     if c.from_user.id != C.ADMIN_ID: return await c.answer()
@@ -611,7 +612,7 @@ async def text_in(m: Message):
             D.q("UPDATE ratings SET reply=? WHERE oid=?", (txt, oid))
             l = lang_of(r["uid"])
             try: await bot.send_message(r["uid"], T[l]["rep"].format(q=H.escape(r["text"] or ""), a=H.escape(txt)), parse_mode="HTML", reply_markup=shop_kb(l))
-            except Exception: pass
+            except Exception as _e: log.warning("main.py:615 e'tiborsiz xato: %r", _e)
             await m.answer("✅ Sent")
 
 @dp.callback_query(F.data.regexp(r"^(od|or|ow)\d+$"))
@@ -630,7 +631,7 @@ async def order_decide(c: CallbackQuery):
     try:
         if done: await c.message.edit_text((c.message.html_text or "") + ("\n\n✅ <b>Bajarildi</b>" if okay else "\n\n⏳ <b>Keyinga qoldirildi (pul qaytarildi, mijozga 5 daqiqa kutish xabari yuborildi)</b>" if wait else "\n\n❌ <b>Rad etildi (pul qaytarildi)</b>"), parse_mode="HTML")
         else: await c.message.edit_reply_markup()
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:634 e'tiborsiz xato: %r", _e)
     await c.answer("OK" if done else "—")
 
 @dp.message(Command("pending"))
@@ -874,7 +875,7 @@ async def backup_db(force=False):
     if not force and (ch == bk["changes"] or time.time() - bk["t"] < 8): return False
     path = f"/tmp/diavex-backup-t{TN.current().id}.db"; D.snapshot(path)
     try: os.chmod(path, 0o600)
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:878 e'tiborsiz xato: %r", _e)
     name = "diavex-backup-" + datetime.now(timezone(timedelta(hours=C.TZ_HOURS))).strftime("%Y%m%d-%H%M") + ".db"
     cap = "💾 Baza zaxirasi. O'chirmang va qadalgan holda qoldiring: server qayta ishga tushganda balans va buyurtmalar shundan tiklanadi."
     mid = bk["mid"]
@@ -886,7 +887,7 @@ async def backup_db(force=False):
         if mid and not force and D.q("SELECT COUNT(*) c FROM users").fetchone()["c"] <= 1 and "TIKLANDI" not in str(persist.STATUSES.get(TN.current().id, "")) and "bor" not in str(persist.STATUSES.get(TN.current().id, "")):
             bk["blocked"] = True   # baza bo'sh, zaxira esa bor: ustidan yozib yubormaymiz
             try: await bot.send_message(C.ADMIN_ID, "⚠️ Baza bo'sh ishga tushdi va zaxira tiklanmadi. Eski zaxira o'chirilmadi. Qadalgan zaxira xabarini o'chirmang va Render'da servisni qayta ishga tushiring (Manual Deploy). Kerak bo'lsa /backup bilan majburan yangilang.")
-            except Exception: pass
+            except Exception as _e: log.warning("main.py:890 e'tiborsiz xato: %r", _e)
             return False
     sent = None
     if mid:
@@ -913,7 +914,7 @@ async def gd_backup(force=False):
         return None   # baza bo'sh: Drive'dagi eski zaxira ustidan yozib yubormaymiz
     path = f"/tmp/diavex-gd-t{TN.current().id}.db"; D.snapshot(path)
     try: os.chmod(path, 0o600)
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:917 e'tiborsiz xato: %r", _e)
     try:
         await asyncio.to_thread(GD.upload, f"diavex-backup-t{TN.current().id}.db", path)
         bk.update(gch=ch, gt=time.time()); return "ok"
@@ -923,7 +924,7 @@ async def gd_backup(force=False):
         if time.time() - GD_ERR["t"] > 21600 and TN.current().id == 0:   # 6 soatda bir marta ogohlantiradi
             GD_ERR["t"] = time.time()
             try: await bot.send_message(C.ADMIN_ID, f"⚠️ Google Drive zaxirasi ishlamadi: {e}"[:400] + "\nTelegram zaxirasi ishlashda davom etadi. Agar xato 'invalid_grant' bo'lsa, GDRIVE_REFRESH_TOKEN ni yangidan oling.")
-            except Exception: pass
+            except Exception as _e: log.warning("main.py:927 e'tiborsiz xato: %r", _e)
         return repr(e)
 async def bk_worker():
     while True:
@@ -1000,7 +1001,7 @@ async def guarded(req, handler):
         resp = await handler(req)
         ok = False
         try: ok = bool(isinstance(resp, web.Response) and resp.status == 200 and json.loads(resp.text).get("ok"))
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:1004 e'tiborsiz xato: %r", _e)
         if key:
             if ok: IDEM[key] = [now, resp.text, resp.status]
             else: IDEM.pop(key, None)   # xato bo'lsa qayta urinish mumkin
@@ -1366,7 +1367,7 @@ async def post_channel(oid):
         un = ""; nm = o["uname"]
         try:
             ch = await bot.get_chat(o["uid"]); un = ch.username or ""; nm = ch.full_name or nm
-        except Exception: pass   # foydalanuvchi ma'lumotini olib bo'lmasa, bazadagi ismi bilan yuboriladi
+        except Exception as _e: log.warning("main.py:1370 e'tiborsiz xato: %r", _e)   # foydalanuvchi ma'lumotini olib bo'lmasa, bazadagi ismi bilan yuboriladi
         await bot.send_message(ch_target(), ch_text(o, nm, un), parse_mode="HTML", disable_notification=True)
     except Exception as e:
         logging.exception("kanalga yuborib bo'lmadi")
@@ -1412,7 +1413,7 @@ def cfg_markup():
     """Aksiya vaqtida ustama PROMO_MARKUP% (faqat asosiy do'kon), aks holda admin belgilagan ustama."""
     try:
         if promo_on() and not TN.current().id: return float(getattr(C, "PROMO_MARKUP", 1.0)) / 100.0
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:1416 e'tiborsiz xato: %r", _e)
     return cfg_markup_base()
 def _final_owner(include_hidden=False):
     """Mini App ko'radigan katalog = Donatix/catalog.json + admin o'zgartirishlari (narx, nom, yashirish, qo'shilgan mahsulot va region)."""
@@ -2192,7 +2193,7 @@ def ai_report(res, want, value):
         dt = datetime.strptime(str(res.get("date")), "%Y-%m-%d %H:%M"); now = datetime.now(timezone(timedelta(hours=C.TZ_HOURS))).replace(tzinfo=None)
         if dt > now + timedelta(hours=1): L.append("⚠ Chek sanasi kelajakda"); warn = True
         elif dt < now - timedelta(hours=36): L.append("⚠ Chek eski (36 soatdan ortiq)"); warn = True
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:2196 e'tiborsiz xato: %r", _e)
     ts = [str(x) for x in (res.get("tamper_signs") or [])][:3]
     if ts: L.append("⚠ Tahrir belgilari: " + e(", ".join(ts))); warn = True
     info = []
@@ -2329,7 +2330,7 @@ async def dc_webhook(r):
     elif res == "late":
         await office(A1, f"⚠️ muddati o'tgan buyurtmaga pul tushdi ({o['unique_amount']:.2f}) — qo'shilmadi, admin tekshirsin")
         try: await bot.send_message(C.ADMIN_ID, f"⚠️ DC: muddati o'tgan buyurtmaga pul tushdi, AVTOMAT QO'SHILMADI.\nMijoz: <code>{o['user_id']}</code>\nSumma: {o['unique_amount']:.2f} (asos {o['base_amount']})\nMatn: {H.escape(text)}\nTekshirib, kerak bo'lsa qo'lda to'ldiring.", parse_mode="HTML")
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:2333 e'tiborsiz xato: %r", _e)
     elif not res: logging.info("dc-webhook: mos buyurtma topilmadi: %s", text[:200])
     return web.json_response({"ok": True, "result": res or "nomatch"})
 
@@ -2358,7 +2359,7 @@ async def mk_mine_api(r):
     sell, bought = D.mk_mine(r["u"]["id"])
     return web.json_response({"ok": True,
         "selling": [{**_mk_view(x), "status": x["status"]} for x in sell],
-        "bought": [{**_mk_view(x), "secret": x["secret"]} for x in bought]})
+        "bought": [{**_mk_view(x), "secret": D.sec_dec(x["secret"])} for x in bought]})
 async def mkimg(r):
     """E'londagi rasm: Telegram'dan olinadi (Render diskida saqlanmaydi). Faqat tasdiqlangan/sotilgan e'lonlar."""
     try: mid, n = int(r.match_info["id"]), int(r.match_info["n"])
@@ -2428,10 +2429,10 @@ async def mk_decide(c: CallbackQuery):
     if x and D.mk_set(mid, ("pending",), "active" if okay else "rejected"):
         await tell(x["seller"], "mk_ok" if okay else "mk_no", title=H.escape(x["title"]))
         try: await c.message.edit_text((c.message.html_text or "") + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:2432 e'tiborsiz xato: %r", _e)
         return await c.answer("OK")
     try: await c.message.edit_reply_markup()
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:2435 e'tiborsiz xato: %r", _e)
     await c.answer("—")
 async def mk_buy_api(r):
     if (f := _mk_forbid()): return f
@@ -2441,12 +2442,12 @@ async def mk_buy_api(r):
     res, x, get = D.mk_buy(mid, uid, C.MARKET_FEE)
     if res != "ok": return web.json_response({"error": res})
     t = H.escape(x["title"])
-    await tell(uid, "mk_bought", title=t, secret=H.escape(x["secret"]))
+    await tell(uid, "mk_bought", title=t, secret=H.escape(D.sec_dec(x["secret"])))
     await tell(x["seller"], "mk_sold", title=t, amt=f"{get:g}", fee=f"{C.MARKET_FEE:g}")
     try: await bot.send_message(C.ADMIN_ID, f"🛍 Akkaunt #{mid} sotildi: {x['price']:g} TJS (komissiya {x['price'] - get:g}). Sotuvchi <code>{D.cid(x['seller'])}</code>, xaridor <code>{D.cid(uid)}</code>", parse_mode="HTML")
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:2448 e'tiborsiz xato: %r", _e)
     bal = D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()[0]
-    return web.json_response({"ok": True, "secret": x["secret"], "title": x["title"], "balance": bal})
+    return web.json_response({"ok": True, "secret": D.sec_dec(x["secret"]), "title": x["title"], "balance": bal})
 async def mk_cancel_api(r):
     if (f := _mk_forbid()): return f
     try: mid = int((await r.json()).get("id"))
@@ -2501,7 +2502,7 @@ async def admin_user(r):
     bio = full = ""
     try:
         ch = await bot.get_chat(uid); bio = getattr(ch, "bio", "") or ""; full = " ".join(p for p in (ch.first_name, ch.last_name) if p)
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:2505 e'tiborsiz xato: %r", _e)
     orders = [{"id": o["id"], "title": o["title"], "price": o["price"], "status": o["status"], "ts": to_local(o["ts"])} for o in D.q("SELECT * FROM orders WHERE uid=? ORDER BY id DESC LIMIT 10", (uid,)).fetchall()]
     tops = [{"id": t["id"], "amount": t["amount"], "status": t["status"], "method": t["method"] or "", "ts": to_local(t["ts"])} for t in D.q("SELECT * FROM topups WHERE uid=? ORDER BY id DESC LIMIT 10", (uid,)).fetchall()]
     tot = D.q("SELECT COALESCE(SUM(amount),0) s FROM topups WHERE uid=? AND status='done'", (uid,)).fetchone()["s"]
@@ -2531,7 +2532,7 @@ async def do_freeze(uid, hours, reason):
     D.q("UPDATE users SET frozen_until=?, frozen_reason=? WHERE id=?", (until, reason, uid))
     adm_log(uid, "freeze", f"{hours} soat · {reason}")
     try: await bot.send_message(uid, blk_text(uid), parse_mode="HTML", reply_markup=ReplyKeyboardRemove())
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:2535 e'tiborsiz xato: %r", _e)
     return until
 def do_unfreeze(uid):
     D.q("UPDATE users SET frozen_until=0, frozen_reason='' WHERE id=?", (uid,)); adm_log(uid, "unfreeze", "")
@@ -2794,7 +2795,7 @@ async def sus_decide(c: CallbackQuery):
         D.q("UPDATE users SET blocked=1 WHERE id=?", (uid,))
         await c.answer("🔒 Qulflandi", show_alert=True)
         try: await c.message.edit_reply_markup(reply_markup=None)
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:2798 e'tiborsiz xato: %r", _e)
     else:
         u = D.user(uid)
         await c.message.reply(f"👤 {H.escape(u['name'] or '—')} | {('@' + H.escape(u['username'])) if u['username'] else '—'} | ID: <code>{uid}</code>\n"
@@ -2833,7 +2834,7 @@ async def run_broadcast(text, uids):
         if (i + 1) % 25 == 0: await asyncio.sleep(1.05)   # Telegram tezlik chegarasidan o'tmaslik uchun
     BCAST["running"] = False
     try: await bot.send_message(C.ADMIN_ID, f"📢 Xabar yuborish tugadi.\n✅ Yetib bordi: {BCAST['sent']}\n❌ Yetmadi: {BCAST['failed']}")
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:2837 e'tiborsiz xato: %r", _e)
 async def admin_broadcast(r):
     if not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
     try: b = await r.json()
@@ -2968,8 +2969,11 @@ async def keepalive():
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as s:
                 async with s.get(url + "/healthz") as r: await r.read()
-        except Exception: pass
+        except Exception as _e: log.warning("main.py:2972 e'tiborsiz xato: %r", _e)
 async def main():
+    try:
+        if not cfg_rate(): log.warning("USD_TJS yozilmagan: Donatix narxlari chiqmaydi")
+    except Exception as _e: log.warning("kurs tekshiruvi: %r", _e)
     app = web.Application(middlewares=[mw], client_max_size=8 * 1024 * 1024)
     app.on_response_prepare.append(_sec)
     app.add_routes([web.get("/api/catalog", catalog), web.get("/api/me", me), web.get("/api/saved", saved_api), web.post("/api/saved/del", saved_del),
@@ -3011,7 +3015,7 @@ async def main():
             os._exit(0)
         asyncio.get_running_loop().create_task(fin())
     try: asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, _bye)
-    except Exception: pass
+    except Exception as _e: log.warning("main.py:3018 e'tiborsiz xato: %r", _e)
     await dp.start_polling(bot_of(TN.OWNER))   # platforma egasining o'z boti polling'da qoladi (avvalgidek)
 if __name__ == "__main__":
     asyncio.run(main())

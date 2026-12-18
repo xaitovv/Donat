@@ -9,6 +9,7 @@ database.py (db, q), config.py (BOT_TOKEN, ADMIN_ID, PAY...) va main.py (bot) sh
 Platforma ma'lumotlari (mijozlar ro'yxati, ulgurji balans, yozuvlar) alohida master.db da turadi.
 """
 import base64, contextvars, hashlib, json, os, secrets, sqlite3, threading, time
+import logging
 import cloud
 
 CUR = contextvars.ContextVar("tenant", default=None)
@@ -91,7 +92,7 @@ def get(tid):
     if c is not None and c.row is not None and c.row["token_enc"] == row["token_enc"]:
         c.row = row; c.status = row["status"]
         try: c._cfg = json.loads(row["cfg"] or "{}")
-        except Exception: pass
+        except Exception as _e: logging.getLogger("donat").warning("tenant.py:94 e'tiborsiz xato: %r", _e)
         return c
     return _load(row)
 def active():
@@ -152,7 +153,7 @@ def wallet_add(tid, amount, kind, ref=""):
             _m.execute("COMMIT"); return bal
         except BaseException:
             try: _m.execute("ROLLBACK")
-            except Exception: pass
+            except Exception as _e: logging.getLogger("donat").warning("tenant.py:155 e'tiborsiz xato: %r", _e)
             raise
 def wallet_log(tid, limit=50):
     with _ml: return _m.execute("SELECT * FROM wallet_log WHERE tid=? ORDER BY id DESC LIMIT ?", (tid, limit)).fetchall()

@@ -2,6 +2,7 @@ import os, json
 from dotenv import load_dotenv
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+AUTH_SECRET = os.getenv("AUTH_SECRET", "").strip()   # email kodi va akkaunt ma'lumotlarini shifrlash uchun (BOT_TOKEN dan alohida; bir marta qo'ying, o'zgartirmang)
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 MINIAPP_URL = os.getenv("MINIAPP_URL", "")
 ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
