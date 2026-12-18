@@ -61,7 +61,7 @@ function render(){
   const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   const nn=v=="res"||(sub&&!["sup","tk"].includes(v));$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
-  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${k=="sup"?"chat ":""}${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i>${I(i,28)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");navLens();
+  $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i class="nbw">${I(i)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");navLens();
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
 window.goBack=()=>S.view=="adgs"&&S.asrc?(S.asrc=null,render()):go(({plat:"set",top:"friends",tk:"sup",admg:"adgs",adgs:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm",adp:"adm"})[S.view]||"menu");tg?.BackButton.onClick(goBack);
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
@@ -291,7 +291,7 @@ user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4 3.4-6.5 7.5-6.5s7.5 2.5
 globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9S14.6 18.4 12 21c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/>',
 moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
 bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/>',
-chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z"/>',
+chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z"/><path d="M8.5 10.2h7M8.5 13.8h4.5"/>',
 star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
 shield:'<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
 uplus:'<circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c0-3.7 2.9-6 6.5-6 1.3 0 2.5.3 3.5.9"/><path d="M18 14v6M15 17h6"/>',

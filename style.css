@@ -782,3 +782,8 @@ html body.light #nav a{color:#4b5568!important}
 html body.light #nav a.on{color:#0a6cf0!important}
 html body.light #nav .lens{background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(10,108,240,.14));border-color:rgba(10,108,240,.25);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(10,108,240,.25)}
 @media(prefers-reduced-motion:reduce){#nav .lens{transition:none}}
+
+/* Chat tugmasi: boshqa tablar bilan bir xil (tepaga chiqmaydi), belgi ichida 2 ta chiziq */
+html body #nav a i.nbw{position:relative;display:block;line-height:0;width:auto;height:auto;margin:0;background:none;box-shadow:none}
+html body #nav a i.nbw .sbd{position:absolute;top:-5px;right:-9px;animation:none}
+html body #nav a i.nbw .sbd{min-width:16px;height:16px;padding:0 4px;font-size:10px;top:-6px;right:-11px}
