@@ -1091,3 +1091,24 @@ html body .ring{
     transition-duration:.01ms !important;
   }
 }
+
+/* ===== DIAVEX: yangi yuqori qism va pastki navigatsiya ===== */
+.tbar.dx{gap:10px;margin-bottom:16px;align-items:center}
+.dxbrand{flex:1;min-width:0;display:flex;align-items:center;gap:10px;cursor:pointer}
+.dxbrand>div{min-width:0}
+.dxlogo{width:50px;height:50px;flex:none;border-radius:14px;object-fit:cover}
+.dxbrand b{display:block;font-size:clamp(19px,6vw,24px);font-weight:800;letter-spacing:.3px;line-height:1.1;color:var(--tx);white-space:nowrap}
+.dxbrand b span{color:#2f7bff}
+.dxbrand small{display:block;margin-top:2px;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .hbtn.dxb{width:44px;height:44px;border-radius:50%;color:#1a56db;background:rgba(255,255,255,.92);border:1px solid rgba(120,150,255,.28);box-shadow:0 6px 16px rgba(30,70,160,.16)}
+html body:not(.light) .hbtn.dxb{color:#8fbcff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:none}
+html body .hbtn.dxb svg{width:24px;height:24px}
+.dxdot{position:absolute;top:8px;right:9px;width:11px;height:11px;border-radius:50%;background:#ff8a00;border:2px solid #fff;box-sizing:border-box}
+html body:not(.light) .dxdot{border-color:#14224a}
+
+/* pastki panel: faol tab — to'q ko'k to'ldirilgan, oq belgi va yozuv */
+html body #nav a.on,html body.light #nav a.on{color:#fff!important}
+html body #nav a span{font-size:11px;font-weight:600}
+html body #nav .lens,html body.light #nav .lens{
+  background:linear-gradient(180deg,#2f86ff 0%,#0a56e8 100%);border:0;
+  box-shadow:0 8px 18px rgba(10,86,232,.45),inset 0 1px 0 rgba(255,255,255,.35)}

@@ -29,7 +29,7 @@ async function go(v){S.view=v;render();scrollTo(0,0);pgIn();
 function prefetch(){setTimeout(()=>{if(!S.locked)Object.keys(URLS).forEach(v=>{if(!HAVE[v])pull(v)})},300)}
 /* Liquid Glass: faol tab ostidagi "linza" pufagi keyingisiga sirpanib o'tadi */
 function navLens(){const n=document.getElementById("nav");if(!n||!n.offsetWidth)return;const l=document.createElement("i");l.className="lens";n.insertBefore(l,n.firstChild);const a=n.querySelector("a.on:not(.chat)");if(!a){l.style.opacity="0";return}const P=navLens.p,x=a.offsetLeft,w=a.offsetWidth;if(P){l.style.transition="none";l.style.width=P.w+"px";l.style.transform="translateX("+P.x+"px)";void l.offsetWidth;l.style.transition=""}l.style.width=w+"px";l.style.transform="translateX("+x+"px)";navLens.p={x:x,w:w}}
-const NAV=[["menu","grid","menu"],["games","pad","all_games"],["sup","chat","chat"],["friends","pct","discounts"],["hist","hist","history"]];
+const NAV=[["menu","home","home"],["games","pad","games"],["friends","gift","gifts"],["hist","hist","history"],["set","user","profile"]];
 const BK="dxboot"+(window.TN&&window.TN!="0"?window.TN:""),bootUid=()=>tg?.initDataUnsafe?.user?.id||0;
 function bootSave(){try{if(S.u&&S.u.ref!==undefined&&S.cat&&S.cat.games)localStorage.setItem(BK,JSON.stringify({uid:bootUid(),me:S.u,cat:S.cat}))}catch(e){}}
 function bootLoad(){try{const c=JSON.parse(localStorage.getItem(BK)||"null");return c&&c.uid==bootUid()&&c.me&&c.me.ref!==undefined&&c.cat&&c.cat.games?c:null}catch(e){return null}}
@@ -60,7 +60,7 @@ function render(){
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
   const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   const nn=v=="res"||(sub&&!["sup","tk"].includes(v));$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
-  const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat","adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
+  const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat"].includes(v)?"set":["adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i class="nbw">${I(i)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");navLens();
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
 window.goBack=()=>S.view=="adgs"&&S.asrc?(S.asrc=null,render()):go(({plat:"set",top:"friends",tk:"sup",admg:"adgs",adgs:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm",adp:"adm"})[S.view]||"menu");tg?.BackButton.onClick(goBack);
@@ -81,10 +81,9 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
   const body=S.tab=="acc"?(mkTop()+mkCards()+(accs||(S.mk&&S.mk.length?"":`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`))):`<div class="grid3">${games}</div>`;
-  return `<div class="tbar"><button class="hbtn flat" onclick="drOpen()" aria-label="${t("menu")}">${hi('<path d="M4 6h16M4 12h11M4 18h16"/>',30)}</button><div class="who" onclick="go('set')"><div class="av">${tgu.photo_url?`<img src="${esc(tgu.photo_url)}">`:ini(tgu.first_name)}</div><div><b>${esc(tgu.first_name||"")}</b>${tgu.username?`<small>@${esc(tgu.username)}</small>`:""}</div></div>
-  <button class="hbtn flat ok" onclick="sec()" aria-label="${t("security")}">${I("shield",28)}</button>
-  <button class="hbtn" onclick="go('hist')" aria-label="${t("history")}">${I("bell")}</button>
-  <button class="hbtn" onclick="go('sup')" aria-label="${t("support")}">${sbd(u.sup_unread)}${hi('<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H6a2 2 0 0 1-2-2zM20 14h-3v5h1a2 2 0 0 0 2-2zM17 19c0 1.500-2 2-5 2"/>')}</button></div>
+  return `<div class="tbar dx"><div class="dxbrand" onclick="drOpen()"><img class="dxlogo" src="/logo.png" alt=""><div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
+  <button class="hbtn dxb" onclick="go('hist')" aria-label="${t("history")}">${I("bell",24)}${u.sup_unread>0?'<i class="dxdot"></i>':""}</button>
+  <button class="hbtn dxb" onclick="go('set')" aria-label="${t("profile")}">${I("user",24)}</button></div>
   <div class="wrow"><div class="wcard${S.balLoad?" loading":""}"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
   <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button>
   <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
@@ -284,6 +283,7 @@ function rev(){const R=S.rv||{items:[],dist:{},count:0,avg:0},f=S.rf||{s:0,g:"",
   ${cards||`<p style="color:var(--mut);text-align:center;margin-top:40px">${t("noreviews")}</p>`}`}
 const P={
 chart:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20V13"/><path d="M4 20h16"/>',
+home:'<path d="M3.5 11.2L12 4l8.5 7.2"/><path d="M5.5 9.8V19a1 1 0 0 0 1 1H10v-5.2h4V20h3.5a1 1 0 0 0 1-1V9.8"/>',
 grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
 hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.8h4.8"/><path d="M12 7.5V12l3 1.8"/>',
 users:'<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c0-3.5 2.8-5.8 6.2-5.8s6.2 2.3 6.2 5.8"/><circle cx="17.3" cy="9" r="2.6"/><path d="M17.8 14.3c2.4.3 3.9 2 3.9 4.7"/>',
