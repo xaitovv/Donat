@@ -58,12 +58,20 @@ function render(){
   if(S.locked)return;
   const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,adgs,admg,adu,adus,ads,adt,ada,adb,pay:payv,plat:platv,adp,mkn,mkd,mkm},sub=["adt","mkn","mkd","mkm","game","topup","meth","pay","rev","res","sup","tk","adm","adgs","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
-  const hc=document.body.classList.contains("light")?"#f4f4f0":"#000000";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
+  const hc=document.body.classList.contains("light")?"#e6f0ff":"#030a1c";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
   const nn=v=="res"||(sub&&!["sup","tk"].includes(v));$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat"].includes(v)?"set":["adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i class="nbw">${I(i)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");navLens();
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
 window.goBack=()=>S.view=="adgs"&&S.asrc?(S.asrc=null,render()):go(({plat:"set",top:"friends",tk:"sup",admg:"adgs",adgs:"adm",adm:"set",adu:"adm",adus:"adu",ads:"adm",ada:"adm",adb:"adm",adp:"adm"})[S.view]||"menu");tg?.BackButton.onClick(goBack);
+const DMD=(id,w=100)=>`<svg class="dmd" width="${w}" viewBox="0 0 100 92" aria-hidden="true"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6f0ff"/><stop offset="1" stop-color="#58b2ff"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7accff"/><stop offset="1" stop-color="#1a5cf0"/></linearGradient><linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f84ff"/><stop offset="1" stop-color="#0a38b8"/></linearGradient></defs><polygon points="28,8 72,8 60,30 40,30" fill="url(#${id}a)"/><polygon points="5,30 28,8 40,30" fill="url(#${id}b)"/><polygon points="95,30 72,8 60,30" fill="url(#${id}c)"/><polygon points="5,30 40,30 50,88" fill="url(#${id}b)"/><polygon points="40,30 60,30 50,88" fill="url(#${id}a)" opacity=".92"/><polygon points="60,30 95,30 50,88" fill="url(#${id}c)"/><path d="M28 8 72 8 95 30 50 88 5 30Z M5 30H95M40 30 50 88 60 30M28 8 40 30M72 8 60 30" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+const GIFTART=()=>`<svg class="gart" viewBox="0 0 120 112" aria-hidden="true"><defs><linearGradient id="gbf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f93ff"/><stop offset="1" stop-color="#0c47d4"/></linearGradient><linearGradient id="gbs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b5ee8"/><stop offset="1" stop-color="#0a35a8"/></linearGradient><linearGradient id="gbt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc8ff"/><stop offset="1" stop-color="#3a8cff"/></linearGradient><linearGradient id="ggd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe99a"/><stop offset="1" stop-color="#f1a21b"/></linearGradient></defs>
+<ellipse cx="58" cy="106" rx="46" ry="6" fill="#000" opacity=".22"/>
+<rect x="20" y="62" width="62" height="44" rx="2" fill="url(#gbf)"/><polygon points="82,62 100,52 100,96 82,106" fill="url(#gbs)"/>
+<rect x="14" y="46" width="74" height="18" rx="3" fill="url(#gbf)"/><polygon points="14,46 32,36 106,36 88,46" fill="url(#gbt)"/><polygon points="88,46 106,36 106,54 88,64" fill="url(#gbs)"/>
+<rect x="45" y="46" width="14" height="60" fill="url(#ggd)"/><polygon points="45,46 63,36 77,36 59,46" fill="url(#ggd)"/><polygon points="59,46 77,36 77,54 59,64" fill="#d98a10"/>
+<path d="M56 36C38 38 28 20 42 15c9-3 14 10 14 21Z" fill="url(#ggd)"/><path d="M60 36C78 38 88 20 74 15c-9-3-14 10-14 21Z" fill="url(#ggd)"/><circle cx="58" cy="36" r="6" fill="#f5b52a"/>
+<g fill="#fff" opacity=".9"><circle cx="12" cy="24" r="2.2"/><circle cx="108" cy="22" r="2"/><circle cx="104" cy="70" r="1.6"/></g></svg>`;
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
 const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.webp?v=7`;
 const gi=g=>`<img class="gimg" src="${iu(g.id)}" onerror="this.style.display='none'">`;
@@ -78,20 +86,29 @@ async function reloadBal(){if(S.balLoad)return;S.balLoad=true;render();
 function buyAcc(n){const x=S.cat.accounts[n];modal(esc(x.title),t("acc_ask"),t("support"),()=>{navigator.clipboard?.writeText(`${x.title} — ${x.price} TJS (${x.id})`);go("sup")})}
 function gamesv(){return `<h1 style="margin:10px 0 16px">${t("all_games")}</h1><div class="grid3">${S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("")}</div>`}
 function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""};
-  const games=S.cat.games.map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
+  const games=S.cat.games.slice(0,6).map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
   const body=S.tab=="acc"?(mkTop()+mkCards()+(accs||(S.mk&&S.mk.length?"":`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`))):`<div class="grid3">${games}</div>`;
-  return `<div class="tbar dx"><div class="dxbrand" onclick="drOpen()"><img class="dxlogo" src="/logo.png" alt=""><div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
-  <button class="hbtn dxb" onclick="go('hist')" aria-label="${t("history")}">${I("bell",24)}${u.sup_unread>0?'<i class="dxdot"></i>':""}</button>
+  const pills=[10,9,8,7,6,5,4,3,2,1,0].map((n,i)=>`<i class="${i?"":"on"}" onclick="openReviews()">${n}</i>`).join("");
+  const qk=[["🚀","games","games"],["💎","gifts","friends"],["🏆","history","hist"],["",'profile',"set"]].map(([e,n,k])=>`<a onclick="go('${k}')"><i>${e||I("user",34)}</i><span>${t(n)}</span></a>`).join("");
+  const rt=u.rating&&u.rating.count?u.rating:null;
+  return `<div class="hm"><div class="tbar dx"><button class="hbtn dxb hmb" onclick="drOpen()" aria-label="menu">${hi('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
+  <div class="dxbrand" onclick="drOpen()">${DMD("lg",42)}<div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
+  <button class="hbtn dxb" onclick="go('hist')" aria-label="${t("history")}">${I("bell",24)}${u.sup_unread>0?`<i class="dxn">${u.sup_unread>9?"9+":u.sup_unread}</i>`:""}</button>
   <button class="hbtn dxb" onclick="go('set')" aria-label="${t("profile")}">${I("user",24)}</button></div>
-  <div class="wrow"><div class="wcard${S.balLoad?" loading":""}"><div class="wl"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
-  <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button>
-  <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
-  <div class="wfoot"><small id="wtime">${balTime()}</small></div></div>
-  <button class="wadd" onclick="go('topup')"><i class="wplus">${hi('<path d="M12 5v14M5 12h14"/>')}</i><span>${t("btn_topup")}</span></button></div></div>
+  <div class="bcard${S.balLoad?" loading":""}"><div class="bl"><div class="bh">${I("wallet",22)}<span>${t("balance")}:</span></div>
+   <div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
+   <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button></div>
+   <div class="bt">${hi('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',17)}<small id="wtime">${balTime()}</small>
+   <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>',17)}</button></div></div>
+   <div class="bgem">${DMD("bg",118)}</div>
+   <div class="bact"><button class="bplus" onclick="go('topup')"><i>${hi('<path d="M12 5v14M5 12h14"/>',22)}</i><span>${t("btn_topup")}</span></button><button class="bbon" onclick="openPromo()">${I("gift",24)}<span>${t("promo_title")}</span></button></div></div>
   ${nyBanner()||rwBanner()}
-  <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av tile" style="border-radius:14px">${I("star",26)}</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> ${rstars(u.rating&&u.rating.count?u.rating.avg:0)} <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
-  <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render();mkLoad()">${t("accounts")}</a></div>${body}`}
+  <div class="rtc" onclick="openReviews()"><div class="rtm">${I("star",28)}</div><div class="rtn"><b>${rt?rt.avg.toFixed(1):"—"}</b> ${rstars(rt?rt.avg:0)} <small>· ${(rt&&rt.count)||0} ${t("ratings_n")}</small></div><span class="rtch">${I("chev",22)}</span></div>
+  <div class="rate"><div class="rtop"><i class="rico">${I("pad",34)}</i><div class="rtx"><b>${t("rate_us")}</b><small>${t("rate_sub")}</small></div><em>10 → 0</em></div><div class="rpills">${pills}</div></div>
+  <div class="qk">${qk}</div>
+  <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render();mkLoad()">${t("accounts")}</a></div>
+  ${S.tab=="acc"?"":`<div class="sech"><b>🔥 ${t("popular")}</b><a onclick="go('games')">${t("see_all")} →</a></div>`}${body}</div>`}
 const gfields=g=>(g.fields&&g.fields.length)?g.fields:[{key:"player_id",label:""}];
 const flabel=f=>f.key=="player_id"?t("enterid"):f.key=="telegram_username"?"Telegram @username":(f.label||f.key);
 const gregs=g=>g.regions||[];
@@ -158,10 +175,10 @@ function clanv(g){const L=CL[LANG]||CL.ru,it=(Object.values(g.tabs)[0]||[])[0]||
 function clanUpd(){const b=$("#bbtn");if(b)b.disabled=!(S.ack1&&S.ack2&&S.region&&/^\d{5,14}$/.test((S.fv.player_id||"").trim()))}
 async function refreshMe(){const r=await api("/api/me");if(r&&!r.error)Object.assign(S.u,r)}
 const NYT={uz:["YANGI YIL CHEGIRMASI","31-dekabrgacha","Tugashiga qoldi","kun","soat","daq","son"],ru:["НОВОГОДНЯЯ СКИДКА","до 31 декабря","До конца акции","дн","час","мин","сек"],en:["NEW YEAR SALE","until December 31","Ends in","d","h","m","s"],tg:["ТАХФИФИ СОЛИ НАВ","то 31 декабр","То анҷом","рӯз","соат","дақ","сон"]};
-function nyLeft(){const e=S.cat&&S.cat.promo&&S.cat.promo.end,ms=e?e-Date.now():0;if(ms<=0)return null;const x=Math.floor(ms/1000),p=n=>String(n).padStart(2,"0"),T=NYT[LANG]||NYT.uz;
-  return [[Math.floor(x/86400),T[3]],[p(Math.floor(x%86400/3600)),T[4]],[p(Math.floor(x%3600/60)),T[5]],[p(x%60),T[6]]].map(([v,l])=>`<div class="nyb"><b>${v}</b><small>${l}</small></div>`).join("")}
+function nyLeft(){const e=S.cat&&S.cat.promo&&S.cat.promo.end,ms=e?e-Date.now():0;if(ms<=0)return null;const x=Math.floor(ms/1000),p=n=>String(n).padStart(2,"0"),T=NYT[LANG]||NYT.uz,E=["🪙","📅","⚡","🌙"];
+  return [[Math.floor(x/86400),T[3]],[p(Math.floor(x%86400/3600)),T[4]],[p(Math.floor(x%3600/60)),T[5]],[p(x%60),T[6]]].map(([v,l],i)=>`<div class="nyb"><em>${E[i]}</em><b>${v}</b><small>${l}</small></div>`).join("")}
 function nyBanner(){const pr=S.cat&&S.cat.promo,c=nyLeft();if(!pr||!c)return"";const T=NYT[LANG]||NYT.uz;
-  return `<div class="ny"><div class="nygift">${I("gift",58)}</div><div class="nyh">${T[0]}</div><div class="nyp">-${pr.pct}%</div><div class="nyd">${T[1]}</div><div class="nyl">${T[2]}</div><div class="nyc" id="nyc">${c}</div></div>`}
+  return `<div class="nyx"><div class="nyxl"><div class="nyxh">${T[0]}</div><div class="nyxp">-${pr.pct}%</div><div class="nyxd">${hi('<rect x="3.500" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17"/>',22)}<span>${T[1]}</span></div></div><div class="nyxa">${GIFTART()}</div></div><div class="nyt" id="nyc">${c}</div>`}
 setInterval(()=>{const el=document.getElementById("nyc");if(!el)return;const c=nyLeft();if(c==null)return render();el.innerHTML=c},1000);
 function rwBanner(){const w=S.u.reward;if(!w)return"";const ready=w.avail>0,sub=ready?t("rw_ready"):t("rw_desc").replace("{n}",w.need).replace("{p}",esc(w.name));
   return `<div class="rwb${ready?" ready":""}" onclick="go('friends')"><div class="rwbi">${I("gift",26)}</div><div style="flex:1;min-width:0"><b>${t("rw_title")}</b><small>${sub}</small></div><span class="rwbc">${Math.min(w.prog,w.need)}/${w.need}</span><span class="rwba">›</span></div>`}
@@ -764,7 +781,7 @@ function drClose(){
 
 // Balans katta bo'lsa summa o'zi kichrayadi (ko'z va yangilash belgilari bir qatorda qoladi)
 (function(){let q=0;
-  function fit(){q=0;const s=document.querySelector(".wcard .wsum");if(!s)return;
+  function fit(){q=0;const s=document.querySelector(".bcard .wsum");if(!s)return;
     s.style.removeProperty("font-size");let f=parseFloat(getComputedStyle(s).fontSize)||28;
     while(s.scrollWidth>s.clientWidth+1&&f>11){f-=1;s.style.setProperty("font-size",f+"px","important")}}
   const go=()=>{if(!q)q=requestAnimationFrame(fit)};
