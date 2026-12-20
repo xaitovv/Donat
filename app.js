@@ -90,22 +90,22 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
   const body=S.tab=="acc"?(mkTop()+mkCards()+(accs||(S.mk&&S.mk.length?"":`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`))):`<div class="grid3">${games}</div>`;
   const pills=[10,9,8,7,6,5,4,3,2,1,0].map((n,i)=>`<i class="${i?"":"on"}" onclick="openReviews()">${n}</i>`).join("");
-  const qk=[["🚀","games","games"],["💎","gifts","friends"],["🏆","history","hist"],["",'profile',"set"]].map(([e,n,k])=>`<a onclick="go('${k}')"><i>${e||I("user",34)}</i><span>${t(n)}</span></a>`).join("");
+  const qk=[["rocket","games","games"],["diam","gifts","friends"],["trophy","history","hist"],["person",'profile',"set"]].map(([e,n,k])=>`<a onclick="go('${k}')"><i class="ar ar-${e}"></i><span>${t(n)}</span></a>`).join("");
   const rt=u.rating&&u.rating.count?u.rating:null;
   return `<div class="hm"><div class="tbar dx"><button class="hbtn dxb hmb" onclick="drOpen()" aria-label="menu">${hi('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
-  <div class="dxbrand" onclick="drOpen()">${DMD("lg",42)}<div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
+  <div class="dxbrand" onclick="drOpen()"><i class="ar ar-logo"></i><div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
   <button class="hbtn dxb" onclick="go('hist')" aria-label="${t("history")}">${I("bell",24)}${u.sup_unread>0?`<i class="dxn">${u.sup_unread>9?"9+":u.sup_unread}</i>`:""}</button>
   <button class="hbtn dxb" onclick="go('set')" aria-label="${t("profile")}">${I("user",24)}</button></div>
-  <div class="bcard${S.balLoad?" loading":""}"><div class="bl"><div class="bh">${I("wallet",22)}<span>${t("balance")}:</span></div>
+  <div class="bcard${S.balLoad?" loading":""}"><div class="bl"><div class="bh"><i class="ar ar-wallet"></i><span>${t("balance")}:</span></div>
    <div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
    <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button></div>
-   <div class="bt">${hi('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',17)}<small id="wtime">${balTime()}</small>
+   <div class="bt"><i class="ar ar-clock"></i><small id="wtime">${balTime()}</small>
    <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>',17)}</button></div></div>
-   <div class="bgem">${DMD("bg",118)}</div>
-   <div class="bact"><button class="bplus" onclick="go('topup')"><i>${hi('<path d="M12 5v14M5 12h14"/>',22)}</i><span>${t("btn_topup")}</span></button><button class="bbon" onclick="openPromo()">${I("gift",24)}<span>${t("promo_title")}</span></button></div></div>
+   <div class="bgem"><i class="ar ar-gem"></i></div>
+   <div class="bact"><button class="bplus" onclick="go('topup')"><i>${hi('<path d="M12 5v14M5 12h14"/>',22)}</i><span>${t("btn_topup")}</span></button><button class="bbon" onclick="openPromo()"><i class="ar ar-bgift"></i><span>${t("promo_title")}</span></button></div></div>
   ${nyBanner()||rwBanner()}
-  <div class="rtc" onclick="openReviews()"><div class="rtm">${I("star",28)}</div><div class="rtn"><b>${rt?rt.avg.toFixed(1):"—"}</b> ${rstars(rt?rt.avg:0)} <small>· ${(rt&&rt.count)||0} ${t("ratings_n")}</small></div><span class="rtch">${I("chev",22)}</span></div>
-  <div class="rate"><div class="rtop"><i class="rico">${I("pad",34)}</i><div class="rtx"><b>${t("rate_us")}</b><small>${t("rate_sub")}</small></div><em>10 → 0</em></div><div class="rpills">${pills}</div></div>
+  <div class="rtc" onclick="openReviews()"><i class="ar ar-medal"></i><div class="rtn"><b>${rt?rt.avg.toFixed(1):"—"}</b> ${rstars(rt?rt.avg:0)} <small>· ${(rt&&rt.count)||0} ${t("ratings_n")}</small></div><span class="rtch">${I("chev",22)}</span></div>
+  <div class="rate"><div class="rtop"><i class="ar ar-pad"></i><div class="rtx"><b>${t("rate_us")}</b><small>${t("rate_sub")}</small></div><em>10 → 0</em></div><div class="rpills">${pills}</div></div>
   <div class="qk">${qk}</div>
   <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render();mkLoad()">${t("accounts")}</a></div>
   ${S.tab=="acc"?"":`<div class="sech"><b>🔥 ${t("popular")}</b><a onclick="go('games')">${t("see_all")} →</a></div>`}${body}</div>`}
@@ -175,10 +175,10 @@ function clanv(g){const L=CL[LANG]||CL.ru,it=(Object.values(g.tabs)[0]||[])[0]||
 function clanUpd(){const b=$("#bbtn");if(b)b.disabled=!(S.ack1&&S.ack2&&S.region&&/^\d{5,14}$/.test((S.fv.player_id||"").trim()))}
 async function refreshMe(){const r=await api("/api/me");if(r&&!r.error)Object.assign(S.u,r)}
 const NYT={uz:["YANGI YIL CHEGIRMASI","31-dekabrgacha","Tugashiga qoldi","kun","soat","daq","son"],ru:["НОВОГОДНЯЯ СКИДКА","до 31 декабря","До конца акции","дн","час","мин","сек"],en:["NEW YEAR SALE","until December 31","Ends in","d","h","m","s"],tg:["ТАХФИФИ СОЛИ НАВ","то 31 декабр","То анҷом","рӯз","соат","дақ","сон"]};
-function nyLeft(){const e=S.cat&&S.cat.promo&&S.cat.promo.end,ms=e?e-Date.now():0;if(ms<=0)return null;const x=Math.floor(ms/1000),p=n=>String(n).padStart(2,"0"),T=NYT[LANG]||NYT.uz,E=["🪙","📅","⚡","🌙"];
-  return [[Math.floor(x/86400),T[3]],[p(Math.floor(x%86400/3600)),T[4]],[p(Math.floor(x%3600/60)),T[5]],[p(x%60),T[6]]].map(([v,l],i)=>`<div class="nyb"><em>${E[i]}</em><b>${v}</b><small>${l}</small></div>`).join("")}
+function nyLeft(){const e=S.cat&&S.cat.promo&&S.cat.promo.end,ms=e?e-Date.now():0;if(ms<=0)return null;const x=Math.floor(ms/1000),p=n=>String(n).padStart(2,"0"),T=NYT[LANG]||NYT.uz,E=["coin","cal","bolt","moon"];
+  return [[Math.floor(x/86400),T[3]],[p(Math.floor(x%86400/3600)),T[4]],[p(Math.floor(x%3600/60)),T[5]],[p(x%60),T[6]]].map(([v,l],i)=>`<div class="nyb"><em class="ar ar-${E[i]}"></em><b>${v}</b><small>${l}</small></div>`).join("")}
 function nyBanner(){const pr=S.cat&&S.cat.promo,c=nyLeft();if(!pr||!c)return"";const T=NYT[LANG]||NYT.uz;
-  return `<div class="nyx"><div class="nyxl"><div class="nyxh">${T[0]}</div><div class="nyxp">-${pr.pct}%</div><div class="nyxd">${hi('<rect x="3.500" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.500 10h17"/>',22)}<span>${T[1]}</span></div></div><div class="nyxa">${GIFTART()}</div></div><div class="nyt" id="nyc">${c}</div>`}
+  return `<div class="nyx"><div class="nyxl"><div class="nyxh">${T[0]}</div><div class="nyxp">-${pr.pct}%</div><div class="nyxd"><i class="ar ar-bcal"></i><span>${T[1]}</span></div></div><div class="nyxa"><i class="ar ar-banner"></i></div></div><div class="nyt" id="nyc">${c}</div>`}
 setInterval(()=>{const el=document.getElementById("nyc");if(!el)return;const c=nyLeft();if(c==null)return render();el.innerHTML=c},1000);
 function rwBanner(){const w=S.u.reward;if(!w)return"";const ready=w.avail>0,sub=ready?t("rw_ready"):t("rw_desc").replace("{n}",w.need).replace("{p}",esc(w.name));
   return `<div class="rwb${ready?" ready":""}" onclick="go('friends')"><div class="rwbi">${I("gift",26)}</div><div style="flex:1;min-width:0"><b>${t("rw_title")}</b><small>${sub}</small></div><span class="rwbc">${Math.min(w.prog,w.need)}/${w.need}</span><span class="rwba">›</span></div>`}
