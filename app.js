@@ -84,11 +84,11 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   return `<div class="tbar dx"><div class="dxbrand" onclick="drOpen()"><img class="dxlogo" src="/logo.png" alt=""><div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
   <button class="hbtn dxb" onclick="go('hist')" aria-label="${t("history")}">${I("bell",24)}${u.sup_unread>0?'<i class="dxdot"></i>':""}</button>
   <button class="hbtn dxb" onclick="go('set')" aria-label="${t("profile")}">${I("user",24)}</button></div>
-  <div class="wrow"><div class="wcard${S.balLoad?" loading":""}"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
+  <div class="wrow"><div class="wcard${S.balLoad?" loading":""}"><div class="wl"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
   <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button>
   <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
   <div class="wfoot"><small id="wtime">${balTime()}</small><a onclick="openPromo()">${t("btn_bonus")} ›</a></div></div>
-  <button class="wadd" onclick="go('topup')">${I("wallet",30)}<span>${t("btn_topup")}</span></button></div>
+  <button class="wadd" onclick="go('topup')"><i class="wplus">${hi('<path d="M12 5v14M5 12h14"/>')}</i><span>${t("btn_topup")}</span></button></div></div>
   ${nyBanner()||rwBanner()}
   <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av tile" style="border-radius:14px">${I("star",26)}</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> ${rstars(u.rating&&u.rating.count?u.rating.avg:0)} <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
   <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render();mkLoad()">${t("accounts")}</a></div>${body}`}
