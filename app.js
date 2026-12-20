@@ -59,7 +59,7 @@ function render(){
   const v=S.view,m={games:gamesv,menu,game,topup,meth,hist,friends,set,rev,sup:supv,tk:tkv,top:topv,res:resv,adm,adgs,admg,adu,adus,ads,adt,ada,adb,pay:payv,plat:platv,adp,mkn,mkd,mkm},sub=["adt","mkn","mkd","mkm","game","topup","meth","pay","rev","res","sup","tk","adm","adgs","admg","adu","adus","ads","ada","adb","adp","plat"].includes(v);
   $("#app").innerHTML=URLS[v]&&!HAVE[v]?'<div class="ld"></div>':m[v]();
   const hc=document.body.classList.contains("light")?"#e6f0ff":"#030a1c";try{tg?.setHeaderColor?.(hc);tg?.setBackgroundColor?.(hc)}catch(e){}
-  const nn=v=="res"||(sub&&!["sup","tk"].includes(v));$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
+  const nn=v=="res"||v=="tk"||(sub&&!["sup","tk"].includes(v));document.body.classList.toggle("chatv",v=="tk");$("#nav").style.display=nn?"none":"";document.body.classList.toggle("nonav",nn);
   const at=["sup","tk"].includes(v)?"sup":v=="top"?"friends":["set","plat"].includes(v)?"set":["adm","adgs","admg","adu","adus","ads","adt","ada","adb","adp"].includes(v)?"":sub?"menu":v;
   $("#nav").innerHTML=NAV.map(([k,i,n])=>`<a class="${at==k?"on":""}" onclick="go('${k}')">${k=="sup"?`<i class="nbw">${I(i)}${sbd(S.u.sup_unread)}</i>`:I(i)}<span>${t(n)}</span></a>`).join("");navLens();
   if(tg)tg.BackButton[(sub||v=="top")?"show":"hide"]();if(window.webBack)webBack(sub||v=="top")}
@@ -582,18 +582,24 @@ init();
 setInterval(async()=>{if(S.view!="friends"||!S.u||document.hidden)return;const o=(S.u.refs||0)+"/"+((S.u.reward||{}).prog||0);await refreshMe();if(S.view=="friends"&&o!=(S.u.refs||0)+"/"+((S.u.reward||{}).prog||0))render()},15000);
 const TKS={wait:"tk_wait",new:"tk_newr",closed:"tk_closed",open:"tk_open"};
 const sbd=n=>n>0?`<b class="sbd">${n>99?"99+":n}</b>`:"";
+const SUPAV=(w,id)=>`<i class="cxav" style="width:${w}px;height:${w}px">${DMD(id,Math.round(w*.58))}</i>`;
+const cxHead=(back,sub,right)=>`<div class="cxh"><button class="cxback" onclick="${back}" aria-label="back">${I("back",22)}</button>${SUPAV(46,"sa")}<div class="cxt"><b>DIAVEX SHOP</b><small>${sub}</small></div>${right||""}</div>`;
+const supWelcome=()=>`<div class="cxw"><div class="cxbig">${DMD("sb",54)}</div><b>DIAVEX SHOP</b><small>${t("sup_sub")}</small></div><div class="tkm ot"><div class="tkw">DIAVEX SHOP</div><div class="tkt">${t("sup_hello")}</div></div>`;
 function supv(){const A=!!S.u.admin,L=S.sup.items||[];
-  const head=`<div class="flex" style="align-items:center;justify-content:space-between;margin:10px 0 16px"><h1>${t("support")}${A&&S.sup.unread?" "+sbd(S.sup.unread).replace('class="sbd"','class="sbd st"'):""}</h1><div class="av" style="background:var(--card);border:1px solid var(--line);color:var(--tx)" onclick="go('sup')">${I("refresh",22)}</div></div>`;
-  const nw=A?"":`<button class="btn" style="margin-bottom:14px" onclick="tkNew()">＋ ${t("tk_new")}</button>`;
+  const right=`<button class="cxr" onclick="go('sup')" aria-label="refresh">${I("refresh",22)}</button>`;
+  const sub=A?t("support")+(S.sup.unread?" · "+S.sup.unread:""):t("sup_online");
+  const nw=A?"":`<button class="cxnew" onclick="tkNew()"><i>＋</i><span>${t("tk_new").replace(/^[＋+]\s*/,"")}</span></button>`;
   const rows=L.map(x=>`<div class="tkc" onclick="openTk(${x.id})"><div style="flex:1;min-width:0"><div class="sm">${fdt(x.ts)}${A?" · "+esc(x.name):""}</div><b class="tr">${esc(x.last||"—")}</b><div class="sm2">#${x.id}</div></div><div style="text-align:right;flex:none"><span class="tb ${x.status}">${t(TKS[x.status])}</span>${x.unread>0?`<div>${sbd(x.unread).replace('class="sbd"','class="sbd st"')}</div>`:""}</div></div>`).join("");
-  return head+nw+(rows||`<p class="hem">${t("tk_none")}</p>`)}
-const tkMsgs=()=>{const T=S.tk,A=!!S.u.admin;return (T.msgs||[]).map(m=>{const me=A?m.f=="a":m.f=="u",who=me?"🛟 "+t("tk_you"):(A?"👤 "+esc(T.name||"—"):"🛟 "+t("tk_sup"));return `<div class="tkm ${me?"me":"ot"}"><div class="tkw">${who} · ${fdt(m.ts)}</div><div class="tkt">${esc(m.t).replace(/\n/g,"<br>")}</div></div>`}).join("")};
+  return `<div class="cx">${cxHead("go('menu')",sub,right)}${nw}${rows?`<div class="cxl">${rows}</div>`:(A?`<p class="hem">${t("tk_none")}</p>`:supWelcome())}</div>`}
+const tkMsgs=()=>{const T=S.tk,A=!!S.u.admin;return (T.msgs||[]).map(m=>{const me=A?m.f=="a":m.f=="u",who=me?t("tk_you"):(A?"👤 "+esc(T.name||"—"):"DIAVEX SHOP");return `<div class="tkm ${me?"me":"ot"}"><div class="tkw">${who}</div><div class="tkt">${esc(m.t).replace(/\n/g,"<br>")}</div><div class="tkd">${fdt(m.ts)}</div></div>`}).join("")};
+function tkGrow(e){e.style.height="auto";e.style.height=Math.min(e.scrollHeight,112)+"px"}
+function tkChip(k){const x=$("#tkx");if(x){x.value=t(k);x.focus();tkGrow(x)}}
 function tkv(){const T=S.tk,A=!!S.u.admin,nw=!T.id;
-  return `<div class="flex" style="align-items:center;justify-content:space-between;margin:10px 0 14px"><h1>${nw?t("tk_new"):"#"+T.id}</h1>${nw?"":`<span class="tb ${T.status}">${t(TKS[T.status])}</span>`}</div>
-  ${A&&!nw?`<div class="sm" style="margin:-6px 0 12px">👤 ${esc(T.name||"—")}${T.username?" · @"+esc(T.username):""} · <code>${T.uid}</code></div>`:""}
-  <div id="tkm" class="tkl">${nw?`<p class="hem">${t("tk_intro")}</p>`:tkMsgs()}</div>
-  <textarea id="tkx" placeholder="${esc(T.closed?t("tk_ph_closed"):t("tk_ph"))}"></textarea>
-  <div class="flex" style="gap:10px"><button class="btn" id="tks" onclick="tkSend()">${t("tk_send")}</button>${A&&!nw&&!T.closed?`<button class="btn" style="background:#374151;flex:none;width:auto;padding:14px 18px" onclick="tkClose()">✅ ${t("tk_close")}</button>`:""}</div>`}
+  const sub=nw?t("sup_online"):"#"+T.id+" · "+t(TKS[T.status]);
+  const adm=A&&!nw?`<div class="cxadm">👤 ${esc(T.name||"—")}${T.username?" · @"+esc(T.username):""} · <code>${T.uid}</code></div>`:"";
+  const chips=(!A&&nw)?`<div class="cxchips"><a onclick="tkChip('sup_q1')">${t("sup_q1")}</a><a onclick="tkChip('sup_q2')">${t("sup_q2")}</a></div>`:"";
+  return `<div class="cx cxchat">${cxHead("go('sup')",sub)}${adm}<div id="tkm" class="cxm">${nw?supWelcome():tkMsgs()}</div>
+  <div class="cxf">${chips}<div class="cxc"><textarea id="tkx" rows="1" oninput="tkGrow(this)" placeholder="${esc(T.closed?t("tk_ph_closed"):t("tk_ph"))}"></textarea>${A&&!nw&&!T.closed?`<button class="cxs cxx" onclick="tkClose()" aria-label="${t("tk_close")}">✅</button>`:""}<button class="cxs" id="tks" onclick="tkSend()" aria-label="${t("tk_send")}">${hi('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>',22)}</button></div></div></div>`}
 function tkScroll(){const e=$("#tkm");if(e)e.scrollTop=e.scrollHeight}
 async function openTk(id){const r=await api((S.u.admin?"/api/admin/ticket?id=":"/api/ticket?id=")+id);if(!r||r.error)return alert(t("tk_err"));S.tk=r;S.view="tk";S._me=0;render();scrollTo(0,0);tkScroll()}
 function tkNew(){S.tk={id:0,msgs:[],status:"wait"};S.view="tk";render();scrollTo(0,0)}
