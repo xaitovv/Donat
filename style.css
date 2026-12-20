@@ -1112,3 +1112,55 @@ html body #nav a span{font-size:11px;font-weight:600}
 html body #nav .lens,html body.light #nav .lens{
   background:linear-gradient(180deg,#2f86ff 0%,#0a56e8 100%);border:0;
   box-shadow:0 8px 18px rgba(10,86,232,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+
+/* ===== Tugmalar rangi: #03A9F4 (eng oxirida, hammasini bosib o'tadi) ===== */
+html body .btn:not(.sec):not(.ghost):not(:disabled),
+html body a.btn:not(.sec):not(.ghost),
+html body .white,
+html body .rwbtn,
+html body .au-go.pri,
+html body .au-tg,
+html body .seg a.on,
+html body .reg.chips a.on,
+html body .rchips a.on,
+html body.light .seg a.on,
+html body.light .reg.chips a.on,
+html body.light .rchips a.on{
+  background:#03A9F4 !important;
+  color:#fff !important;
+  border-color:#03A9F4 !important;
+  text-shadow:none !important;
+  box-shadow:0 6px 18px rgba(3,169,244,.4), inset 0 1px 0 rgba(255,255,255,.3) !important;
+}
+html body .btn:not(.sec):not(.ghost):not(:disabled)::before,
+html body .white::before,
+html body .rwbtn::before,
+html body .au-go.pri::before,
+html body .au-tg::before,
+html body .seg a.on::before{
+  background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0)) !important;
+}
+html body .au-tg svg{fill:#fff !important}
+html body .btn:not(.sec):not(.ghost):not(:disabled):active,
+html body .white:active,html body .rwbtn:active,html body .seg a.on:active{background:#0397DB !important}
+/* pastki panel faol tugma va yuqoridagi/ikkilamchi tugmalar */
+html body #nav .lens,html body.light #nav .lens{
+  background:#03A9F4 !important;border:0 !important;
+  box-shadow:0 8px 18px rgba(3,169,244,.45), inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+html body #nav a.on,html body.light #nav a.on{color:#fff !important}
+html body .wadd,html body.light .wadd,
+html body .hbtn.dxb,html body.light .hbtn.dxb,html body:not(.light) .hbtn.dxb{color:#03A9F4 !important}
+
+/* ===== Yangi yil banneri: o'ng tarafdagi sovg'a ===== */
+.ny .nygift{position:absolute;right:16px;top:50%;margin-top:-46px;width:92px;height:92px;border-radius:50%;
+  display:grid;place-items:center;color:#03A9F4;pointer-events:none;
+  background:radial-gradient(circle,rgba(3,169,244,.22),rgba(3,169,244,.06) 70%,transparent 72%);
+  animation:nygift 3s ease-in-out infinite !important}
+.ny .nygift svg{width:58px;height:58px;stroke-width:1.5;filter:drop-shadow(0 6px 10px rgba(3,169,244,.35))}
+.ny .nygift::after{content:"✨";position:absolute;right:2px;top:4px;font-size:16px}
+@keyframes nygift{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+@media (max-width:380px){
+  .ny .nygift{top:14px;margin-top:0;width:64px;height:64px;right:12px}
+  .ny .nygift svg{width:40px;height:40px}
+}

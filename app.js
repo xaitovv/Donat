@@ -161,7 +161,7 @@ const NYT={uz:["YANGI YIL CHEGIRMASI","31-dekabrgacha","Tugashiga qoldi","kun","
 function nyLeft(){const e=S.cat&&S.cat.promo&&S.cat.promo.end,ms=e?e-Date.now():0;if(ms<=0)return null;const x=Math.floor(ms/1000),p=n=>String(n).padStart(2,"0"),T=NYT[LANG]||NYT.uz;
   return [[Math.floor(x/86400),T[3]],[p(Math.floor(x%86400/3600)),T[4]],[p(Math.floor(x%3600/60)),T[5]],[p(x%60),T[6]]].map(([v,l])=>`<div class="nyb"><b>${v}</b><small>${l}</small></div>`).join("")}
 function nyBanner(){const pr=S.cat&&S.cat.promo,c=nyLeft();if(!pr||!c)return"";const T=NYT[LANG]||NYT.uz;
-  return `<div class="ny"><div class="nyh">${T[0]}</div><div class="nyp">-${pr.pct}%</div><div class="nyd">${T[1]}</div><div class="nyl">${T[2]}</div><div class="nyc" id="nyc">${c}</div></div>`}
+  return `<div class="ny"><div class="nygift">${I("gift",58)}</div><div class="nyh">${T[0]}</div><div class="nyp">-${pr.pct}%</div><div class="nyd">${T[1]}</div><div class="nyl">${T[2]}</div><div class="nyc" id="nyc">${c}</div></div>`}
 setInterval(()=>{const el=document.getElementById("nyc");if(!el)return;const c=nyLeft();if(c==null)return render();el.innerHTML=c},1000);
 function rwBanner(){const w=S.u.reward;if(!w)return"";const ready=w.avail>0,sub=ready?t("rw_ready"):t("rw_desc").replace("{n}",w.need).replace("{p}",esc(w.name));
   return `<div class="rwb${ready?" ready":""}" onclick="go('friends')"><div class="rwbi">${I("gift",26)}</div><div style="flex:1;min-width:0"><b>${t("rw_title")}</b><small>${sub}</small></div><span class="rwbc">${Math.min(w.prog,w.need)}/${w.need}</span><span class="rwba">›</span></div>`}
