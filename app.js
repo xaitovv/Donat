@@ -89,8 +89,6 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   const games=S.cat.games.slice(0,6).map(g=>`<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs=(S.u.tenant?[]:S.cat.accounts||[]).map((x,n)=>`<div class="card acc">${x.img?`<img src="${esc(x.img)}" onerror="this.remove()">`:""}<b>${esc(x.title)}</b><small>${esc(x.game||"")}</small>${x.desc?`<p>${esc(x.desc)}</p>`:""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
   const body=S.tab=="acc"?(mkTop()+mkCards()+(accs||(S.mk&&S.mk.length?"":`<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`))):`<div class="grid3">${games}</div>`;
-  const pills=[10,9,8,7,6,5,4,3,2,1,0].map((n,i)=>`<i class="${i?"":"on"}" onclick="openReviews()">${n}</i>`).join("");
-  const qk=[["rocket","games","games"],["diam","gifts","friends"],["trophy","history","hist"],["person",'profile',"set"]].map(([e,n,k])=>`<a onclick="go('${k}')"><i class="ar ar-${e}"></i><span>${t(n)}</span></a>`).join("");
   const rt=u.rating&&u.rating.count?u.rating:null;
   return `<div class="hm"><div class="tbar dx"><button class="hbtn dxb hmb" onclick="drOpen()" aria-label="menu">${hi('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
   <div class="dxbrand" onclick="drOpen()"><i class="ar ar-logo"></i><div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
@@ -105,8 +103,6 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
    <div class="bact"><button class="bplus" onclick="go('topup')"><i>${hi('<path d="M12 5v14M5 12h14"/>',22)}</i><span>${t("btn_topup")}</span></button><button class="bbon" onclick="openPromo()"><i class="ar ar-bgift"></i><span>${t("promo_title")}</span></button></div></div>
   ${nyBanner()||rwBanner()}
   <div class="rtc" onclick="openReviews()"><i class="ar ar-medal"></i><div class="rtn"><b>${rt?rt.avg.toFixed(1):"—"}</b> ${rstars(rt?rt.avg:0)} <small>· ${(rt&&rt.count)||0} ${t("ratings_n")}</small></div><span class="rtch">${I("chev",22)}</span></div>
-  <div class="rate"><div class="rtop"><i class="ar ar-pad"></i><div class="rtx"><b>${t("rate_us")}</b><small>${t("rate_sub")}</small></div><em>10 → 0</em></div><div class="rpills">${pills}</div></div>
-  <div class="qk">${qk}</div>
   <div class="seg"><a class="${S.tab!="acc"?"on":""}" onclick="S.tab='games';render()">${t("games")}</a><a class="${S.tab=="acc"?"on":""}" onclick="S.tab='acc';render();mkLoad()">${t("accounts")}</a></div>
   ${S.tab=="acc"?"":`<div class="sech"><b>🔥 ${t("popular")}</b><a onclick="go('games')">${t("see_all")} →</a></div>`}${body}</div>`}
 const gfields=g=>(g.fields&&g.fields.length)?g.fields:[{key:"player_id",label:""}];
