@@ -3,10 +3,10 @@
 Bu so'rovlar FAQAT platforma egasining Mini App'idan (ID=0) keladi. Mijozning o'z botida bu yo'llar yopiq.
 Ulgurji balans mijozning platforma botidagi oddiy balansidan to'ldiriladi (mavjud to'lov/chek tizimi o'zgarmaydi).
 """
-import json, logging, re, time, urllib.request
+import json, logging, re, urllib.request
 from aiohttp import web
 import asyncio
-import config as C, database as D, tenant as TN
+import database as D, tenant as TN
 
 MAX_BOTS = 3                      # bitta foydalanuvchi ulay oladigan botlar soni
 MIN_FUND, MAX_FUND = 10, 20000    # bir marta o'tkaziladigan summa chegarasi (somoni)
@@ -91,7 +91,6 @@ def _tn_admin(r):
 async def tn_get(r):
     t = _tn_admin(r)
     if not t: return web.json_response({"error": "forbidden"}, status=403)
-    row = TN.get(t.id).row
     try: plat = (await _deps["owner_bot"]().me()).username or ""
     except Exception: plat = ""
     return web.json_response({"ok": True, "wallet": _bal(t.owner_uid), "cfg": {k: t.cfg(k) for k in TN.CFG_KEYS}, "plat_bot": plat,

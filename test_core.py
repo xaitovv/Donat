@@ -1,9 +1,9 @@
-import os, sys, tempfile, time
+import os, sys, tempfile
 os.environ.setdefault("BOT_TOKEN", "123:TEST")
 os.environ["TENANT_DIR"] = tempfile.mkdtemp()
 os.environ["DATA_DIR"] = os.environ["TENANT_DIR"]
 os.environ["AUTH_SECRET"] = "test-secret"
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import database as D
 
 
@@ -52,3 +52,11 @@ def test_email_code_lockout():
     assert code and why is None
     for _ in range(W.MAX_TRIES): assert W.check_code("t@example.com", "000000") is False
     assert W.check_code("t@example.com", code) is False    # urinishlar tugagach to'g'ri kod ham o'tmaydi
+
+
+def test_heal_rolls_back_stale_transaction():
+    D._begin()
+    assert D.db.in_transaction
+    D.q("SELECT 1")                      # q() stale tranzaksiyani tuzatishi kerak
+    assert not D.db.in_transaction
+    D._begin(); D.db.execute("COMMIT")   # keyingi BEGIN buzilmaydi

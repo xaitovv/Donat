@@ -19,7 +19,7 @@ Botda (faqat admin): /dx /dxcats /dxfind matn /dxauto o'yin_id /dxset item_id RE
 
 ## Donatix katalogi (avto)
 Botda (admin): /dxsync - Donatix'dan o'yinlar va paketlarni oladi (Free Fire, PUBG, Mobile Legends, Clash of Clans, Telegram Premium/Stars),
-narxga ustama qo'shadi (DX_MARKUP, standart 30%), kursi USD_TJS. Keyin har 30 daqiqada o'zi yangilanadi.
+narxga ustama qo'shadi (DX_MARKUP, standart 27%), kursi USD_TJS. Keyin har 30 daqiqada o'zi yangilanadi.
 Topilmasa: /dxcats so'z, /dxcat o'yin_id kategoriya_id, so'ng /dxsync o'yin_id. Tuzatish: /dxraw yo'l (masalan glory/regions)
 
 ## Chekni AI bilan tekshirish (ixtiyoriy)
@@ -92,7 +92,7 @@ Mini App mijozni `?tn=<ID>` havolasi va `X-Tenant` sarlavhasi bilan aniqlaydi; `
 Eslatma: deploy paytidagi buyurtmalar yo'qolishi mumkin, shuning uchun faol buyurtma yo'q paytda deploy qiling.
 
 ## Google Drive zaxirasi
-gdrive.gs faylidagi ko'rsatmaga qarang. Render: `GDRIVE_URL`, `GDRIVE_KEY`.
+Google Apps Script orqali (`GDRIVE_URL`, `GDRIVE_KEY`, cloud.py) yoki OAuth orqali (`GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`, gdrive.py).
 
 ## Xavfsizlik sozlamalari (muhim)
 - `AUTH_SECRET` — uzun tasodifiy matn. Email kodlari va marketdagi akkaunt login/parollarini shifrlash uchun. Bir marta qo'ying, keyin o'zgartirmang (eski kalitlar ham o'qish uchun sinab ko'riladi, lekin yangi kalitga o'tishni rejalashtiring).
@@ -104,3 +104,8 @@ gdrive.gs faylidagi ko'rsatmaga qarang. Render: `GDRIVE_URL`, `GDRIVE_KEY`.
 
 ## Test
 `pip install -r requirements.txt pytest && pytest -q` (CI: `.github/workflows/ci.yml`, shu yerda `pip-audit` ham ishlaydi).
+
+
+## Qo'shimcha muhit o'zgaruvchilari
+`ALMAZ_KEY`, `ALMAZ_URL` (https tavsiya), `AZ_MIN_BALANCE`, `PROMO_END`, `PROMO_PCT`, `PROMO_MARKUP`,
+`INIT_MAX_AGE` (Mini App sessiya muddati, soniya, standart 3600), `ICON_BASE`, `ICON_TPL`, `TOPUP_MIN`, `TOPUP_MAX`.

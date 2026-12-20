@@ -15,7 +15,7 @@ def _token():
     try:
         with urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token", data=data), timeout=20) as r: j = json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
-        raise RuntimeError("token olinmadi: " + e.read().decode("utf-8", "ignore")[:300].replace("\n", " "))
+        raise RuntimeError("token olinmadi: " + e.read().decode("utf-8", "ignore")[:300].replace("\n", " ")) from None
     _tok.update(v=j["access_token"], exp=time.time() + int(j.get("expires_in", 3000)))
     return _tok["v"]
 def _req(url, method="GET", data=None, headers=None, timeout=60):
@@ -29,7 +29,8 @@ def _find(name):
 
 def upload(name, path):
     """Bitta fayl nomi bilan saqlaydi: bor bo'lsa ustiga yozadi (Drive eski versiyalarni o'zi saqlaydi), yo'q bo'lsa yaratadi."""
-    data = open(path, "rb").read(); fid = _find(name)
+    with open(path, "rb") as f: data = f.read()
+    fid = _find(name)
     if fid:
         _req(f"https://www.googleapis.com/upload/drive/v3/files/{fid}?uploadType=media", "PATCH", data, {"Content-Type": "application/octet-stream"}, 120)
     else:

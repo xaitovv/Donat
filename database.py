@@ -170,8 +170,21 @@ class _DB:
     """`D.db` — joriy mijozning ulanishiga yo'naltiruvchi proksi (eski kod o'zgarmasdan ishlaydi)."""
     def __getattr__(self, name): return getattr(conn(), name)
 db = _DB()
+def _heal():
+    """Faqat `_l` ichida chaqiriladi. Barcha tranzaksiyalar `_l` ichida ochilib yopiladi, shuning uchun qulfni olgach ochiq tranzaksiya bo'lsa,
+    u oldingi xato (COMMIT/ROLLBACK ga yetmagan) qoldig'i: bekor qilinadi, aks holda keyingi BEGIN "within a transaction" xatosi bilan hamma narsa to'xtab qolardi."""
+    try:
+        if db.in_transaction:
+            logging.error("database: ochiq qolgan tranzaksiya topildi, ROLLBACK qilindi")
+            db.execute("ROLLBACK")
+    except sqlite3.Error: logging.exception("database: _heal")
+def _begin():
+    """BEGIN IMMEDIATE (faqat `_l` ichida)."""
+    _heal(); db.execute("BEGIN IMMEDIATE")
 def q(sql, a=()):
-    with _l: return db.execute(sql, a)
+    with _l:
+        _heal()
+        return db.execute(sql, a)
 def user(uid, name="", inviter=None):
     u = q("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     if not u:
@@ -192,7 +205,7 @@ def has_pending(uid, kind="topup"):
 def buy(uid, title, pid, price, game="", item="", fields="", qty=1, reward=None):
     """Atomik: -1 = tasdiqlanmagan so'rov bor, -2 = xuddi shu buyurtma hozirgina berilgan, None = mablag' yetarli emas, aks holda buyurtma raqami."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         if _pending(uid, "order") >= MAX_ORDERS:
             db.execute("ROLLBACK"); return -1
         if db.execute("SELECT 1 FROM orders WHERE uid=? AND title=? AND pid=? AND price=? AND status!='cancelled' AND ts > datetime('now','-15 seconds')", (uid, title, pid, price)).fetchone():
@@ -211,7 +224,7 @@ def buy(uid, title, pid, price, game="", item="", fields="", qty=1, reward=None)
 def add_topup(uid, amount, method):
     """Atomik: -1 = tasdiqlanmagan so'rov bor, aks holda so'rov raqami."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         if _pending(uid, "topup") >= MAX_TOPUPS:
             db.execute("ROLLBACK"); return -1
         tid = db.execute("INSERT INTO topups(uid,amount,method) VALUES(?,?,?)", (uid, amount, method)).lastrowid
@@ -219,7 +232,7 @@ def add_topup(uid, amount, method):
 def cancel_order(oid):
     """Buyurtmani rad etadi va pulni mijozga qaytaradi (faqat 'pending' bo'lsa, ikki marta qaytarilmaydi)."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         o = db.execute("SELECT * FROM orders WHERE id=? AND status IN ('pending','processing')", (oid,)).fetchone()
         if not o:
             db.execute("ROLLBACK"); return None
@@ -231,7 +244,7 @@ def cancel_order(oid):
 def approve_topup(tid, pct):
     """Faqat 'pending' bo'lsa — bitta to'lov ikki marta qabul qilinmaydi."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         t = db.execute("SELECT * FROM topups WHERE id=? AND status='pending'", (tid,)).fetchone()
         if not t:
             db.execute("ROLLBACK"); return None
@@ -261,7 +274,7 @@ def order_finish(oid):
 
 def dxcat_replace(game_id, rows):
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         db.execute("UPDATE dxcat SET active=0 WHERE game_id=?", (game_id,))
         for r in rows:
             ex = db.execute("SELECT game_id, active FROM dxcat WHERE product_id=?", (r[0],)).fetchone()
@@ -316,7 +329,7 @@ def info_set(gid, blocks):
     import time as _t
     ver = int(_t.time() * 1000)
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         try:
             db.execute("DELETE FROM gameinfo WHERE game_id=?", (gid,))
             for i, (txt, img) in enumerate(blocks): db.execute("INSERT INTO gameinfo(game_id,pos,img,txt,ver) VALUES(?,?,?,?,?)", (gid, i, img, txt, ver))
@@ -338,7 +351,7 @@ def ghide_all(): return {r["game_id"] for r in q("SELECT game_id FROM gamehide")
 def admin_apply(gid, edits, adds, dels, regions, hide_game, settings, tabren=None):
     """Admin o'zgartirishlarini bitta tranzaksiyada saqlaydi."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         try:
             for e in edits:
                 iid = e["id"]
@@ -460,7 +473,7 @@ def tk_new(uid, text):
     """Yangi murojaat. -1 = ochiq murojaatlar juda ko'p."""
     now = time.time()
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         if db.execute("SELECT COUNT(*) FROM tickets WHERE uid=? AND closed=0", (uid,)).fetchone()[0] >= SUP_MAX_OPEN:
             db.execute("ROLLBACK"); return -1
         tid = db.execute("INSERT INTO tickets(uid,ts,upd,last_from,a_unread) VALUES(?,?,?,'u',1)", (uid, now, now)).lastrowid
@@ -471,7 +484,7 @@ def tk_add(tid, frm, text, uid=None):
     Qaytaradi: murojaat egasining uid; None = topilmadi / egasi emas; -1 = ochiq murojaatlar limiti."""
     now = time.time()
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         t = db.execute("SELECT * FROM tickets WHERE id=?", (tid,)).fetchone()
         if not t or (frm == "u" and t["uid"] != uid):
             db.execute("ROLLBACK"); return None
@@ -486,7 +499,7 @@ def tk_add(tid, frm, text, uid=None):
 def tk_close(tid):
     """Yopadi. Qaytaradi: egasining uid yoki None (topilmadi / allaqachon yopiq)."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         t = db.execute("SELECT uid FROM tickets WHERE id=? AND closed=0", (tid,)).fetchone()
         if not t:
             db.execute("ROLLBACK"); return None
@@ -532,7 +545,7 @@ def promo_redeem(uid, code):
     """Atomik. Qaytaradi (holat, summa): ok / notfound / off / expired / used_up / already."""
     now = time.time()
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         try:
             p = db.execute("SELECT * FROM promos WHERE code=?", (code,)).fetchone()
             if not p: db.execute("ROLLBACK"); return "notfound", 0
@@ -547,13 +560,13 @@ def promo_redeem(uid, code):
             db.execute("COMMIT"); return "ok", p["amount"]
         except BaseException:
             try: db.execute("ROLLBACK")
-            except Exception as _e: logging.getLogger("donat").warning("database.py:550 e'tiborsiz xato: %r", _e)
+            except Exception as _e: logging.getLogger("donat").warning("e'tiborsiz xato: %r", _e)
             raise
 
 def tn_price_apply(edits):
     """Mijozning sotuv narxlari: [(mahsulot_id, narx yoki None=standartga qaytarish)]. Atomik."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         try:
             for iid, p in edits:
                 if p is None: db.execute("DELETE FROM catover WHERE item_id=?", (iid,))
@@ -566,7 +579,7 @@ def buy_wholesale(uid, title, pid, price, game, item, fields, qty, src_tid, src_
     """Mijoz (tenant) buyurtmasi platforma egasi bazasida oddiy xarid kabi yoziladi: mijozning DIAVEX SHOP balansidan yechiladi.
     Javob: buyurtma raqami yoki None (mablag' yetmaydi). Navbat chegarasi va takror himoyasi yo'q: bitta mijozda ko'p xaridorlar bor."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         try:
             if db.execute("UPDATE users SET balance=balance-?,spent=spent+? WHERE id=? AND balance>=?", (price, price, uid, price)).rowcount == 0:
                 db.execute("ROLLBACK"); return None
@@ -576,12 +589,12 @@ def buy_wholesale(uid, title, pid, price, game, item, fields, qty, src_tid, src_
             db.execute("COMMIT"); return oid
         except BaseException:
             try: db.execute("ROLLBACK")
-            except Exception as _e: logging.getLogger("donat").warning("database.py:579 e'tiborsiz xato: %r", _e)
+            except Exception as _e: logging.getLogger("donat").warning("e'tiborsiz xato: %r", _e)
             raise
 def credit(uid, amount, title):
     """Foydalanuvchi balansiga qo'shadi/ayiradi (atomik). Yangi balans yoki None (yetmaydi / foydalanuvchi yo'q)."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         if db.execute("UPDATE users SET balance=balance+? WHERE id=? AND balance+?>=0", (amount, uid, amount)).rowcount == 0:
             db.execute("ROLLBACK"); return None
         db.execute("INSERT INTO fin(uid,title,amount) VALUES(?,?,?)", (uid, title, amount))
@@ -597,7 +610,7 @@ def dc_create(uid, base):
     import random
     base = int(base); now = time.time()
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         db.execute("UPDATE dc_orders SET status='expired' WHERE status='pending' AND expires_at<?", (now,))
         o = db.execute("SELECT * FROM dc_orders WHERE user_id=? AND status='pending'", (uid,)).fetchone()
         if o and o["base_amount"] == base:
@@ -617,7 +630,7 @@ def dc_pay(ucents, pct):
     """('paid', order) | ('dup', order) | ('late', order) | (None, None). Avval buyurtma yopiladi, keyin base_amount qo'shiladi (bitta tranzaksiya)."""
     now = time.time()
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         db.execute("UPDATE dc_orders SET status='expired' WHERE status='pending' AND expires_at<?", (now,))
         o = db.execute("SELECT * FROM dc_orders WHERE ucents=? AND status='pending'", (ucents,)).fetchone()
         if not o:
@@ -649,7 +662,7 @@ def cid(uid):
         r = db.execute("SELECT cid FROM users WHERE id=?", (uid,)).fetchone()
         if not r: return uid
         if r["cid"]: return r["cid"]
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         if uid == C.ADMIN_ID and not db.execute("SELECT 1 FROM users WHERE cid=?", (CID_START,)).fetchone(): n = CID_START
         else: n = max(db.execute("SELECT COALESCE(MAX(cid),0) FROM users").fetchone()[0], CID_START) + 1
         db.execute("UPDATE users SET cid=? WHERE id=?", (n, uid))
@@ -675,7 +688,7 @@ def mk_mine(uid):
 def mk_buy(mid, uid, fee):
     """('ok', e'lon, sotuvchiga tushgan summa) | ('gone'|'own'|'money', ...). Hammasi bitta tranzaksiyada: pul ikki marta yechilmaydi."""
     with _l:
-        db.execute("BEGIN IMMEDIATE")
+        _begin()
         m = db.execute("SELECT * FROM market WHERE id=? AND status='active'", (mid,)).fetchone()
         if not m: db.execute("ROLLBACK"); return "gone", None, 0
         if m["seller"] == uid: db.execute("ROLLBACK"); return "own", None, 0

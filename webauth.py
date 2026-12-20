@@ -64,7 +64,7 @@ def create_identity(provider, subject, name, email="", pw="", lang="ru"):
     with D._l:
         row = D.db.execute("SELECT uid FROM webident WHERE provider=? AND subject=?", (provider, subject)).fetchone()
         if row: return row["uid"], False
-        D.db.execute("BEGIN IMMEDIATE")
+        D._begin()
         try:
             m = D.db.execute("SELECT MAX(id) m FROM users WHERE id>=?", (WEB_BASE,)).fetchone()["m"]
             uid = WEB_BASE if m is None else m + 1
@@ -109,7 +109,7 @@ def verify_telegram(data):
     if not isinstance(h, str) or len(data) > 12: return None
     check = "\n".join(sorted("%s=%s" % (k, v) for k, v in data.items() if k != "hash" and v is not None))
     calc = hmac.new(hashlib.sha256(C.BOT_TOKEN.encode()).digest(), check.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(calc, h): return None
+    if not hmac.compare_digest(calc.encode(), h.encode()): return None   # bytes: ASCII bo'lmagan hash TypeError (500) bermasin
     try:
         if time.time() - int(data.get("auth_date", 0)) > 86400: return None
         int(data["id"])

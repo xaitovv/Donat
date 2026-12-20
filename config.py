@@ -52,6 +52,8 @@ DONATIX_KEY = os.getenv("DONATIX_KEY", "").strip()          # faqat Render Envir
 DONATIX_URL = os.getenv("DONATIX_URL", "https://donatix.tj/api/v1").rstrip("/")
 USD_TJS = float(os.getenv("USD_TJS", "0") or 0)             # 1 USD = ? somoni (tannarx tekshiruvi uchun, ixtiyoriy)
 DX_MIN_BALANCE = float(os.getenv("DX_MIN_BALANCE", "5") or 5)  # Donatix balansi shundan kam bo'lsa ogohlantiradi (USD)
+ICON_BASE = (os.getenv("ICON_BASE", "").strip() or DONATIX_URL.split("/api")[0])   # Donatix rasm havolalari nisbiy bo'lsa, shu manzilga qo'shiladi (avval bu o'zgaruvchi yo'q edi: /dxicons va /dximport xato berardi)
+ICON_TPL = os.getenv("ICON_TPL", "").strip()                # ixtiyoriy shablon: https://.../{cat}.png (Donatix rasm bermasa)
 DX_CATEGORIES = {"freefire": "free_fire", "pubg": "pubg_mobile", "mlbb": "mobile_legends", **_jenv("DX_CATEGORIES")}
 DX_QUERIES = {"freefire": "ff", "pubg": "pubg", "mlbb": "mobile legends", **_jenv("DX_QUERIES")}   # Donatix qidiruv so'zi (o'yin id -> matn)
 
@@ -110,6 +112,7 @@ REWARD_MATCH = os.getenv("REWARD_MATCH", "110").strip()             # Donatix ka
 REWARD_REGION = os.getenv("REWARD_REGION", "CIS").strip().upper()   # bir nechta region bo'lsa, shu region tanlanadi (topilmasa — eng arzoni)
 REWARD_REPEAT = os.getenv("REWARD_REPEAT", "1") != "0"              # 1: har 10 ta do'st = 1 sovg'a; 0: faqat bir marta
 REWARD_NEED_PAID = os.getenv("REWARD_NEED_PAID", "1") != "0"        # 1: faqat kamida bir marta to'lov qilgan do'stlar hisoblanadi (soxta akkauntlardan himoya)
+INIT_MAX_AGE = int(os.getenv("INIT_MAX_AGE", "3600") or 3600)        # Telegram initData necha soniya amal qiladi (standart 1 soat; Mini App 1 soatdan ortiq ochiq tursa sessiya tugaydi)
 PROXY_HOPS = max(1, int(os.getenv("PROXY_HOPS", "1") or 1))          # serveringiz oldidagi proksilar soni (Render: 1). IP X-Forwarded-For ning OXIRIDAN olinadi (soxtalashtirib bo'lmaydi)
 TOP_MASK = os.getenv("TOP_MASK", "1") != "0"                         # 1: "Eng yaxshilar" ro'yxatida ism yashiriladi (Al***). 0: to'liq ism
 
@@ -174,6 +177,6 @@ ALMAZ_URL = os.getenv("ALMAZ_URL", "http://222.167.220.118:8080/api/v1").rstrip(
 AZ_MIN_BALANCE = float(os.getenv("AZ_MIN_BALANCE", "30") or 30)     # Almaz balansi (TJS) shundan kam bo'lsa ogohlantiradi
 
 # Yangi yil aksiyasi: shu vaqtgacha ustama PROMO_MARKUP%, bannerda PROMO_PCT% yoziladi (Dushanbe vaqti, UTC+5)
-PROMO_END = "2026-12-31T23:59:59+05:00"
-PROMO_PCT = 50
-PROMO_MARKUP = 1.0
+PROMO_END = os.getenv("PROMO_END", "2026-12-31T23:59:59+05:00").strip()   # ISO sana; bo'sh yoki o'tgan sana = aksiya o'chiq
+PROMO_PCT = int(os.getenv("PROMO_PCT", "50") or 50)                          # bannerda ko'rsatiladigan foiz
+PROMO_MARKUP = float(os.getenv("PROMO_MARKUP", "1.0") or 1.0)               # aksiya vaqtidagi haqiqiy ustama, %

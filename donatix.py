@@ -1,7 +1,7 @@
 """Ta'minotchilar: Donatix (https://donatix.tj/api/v1) va Almaz TJ API. Kalitlar faqat Render Environment'da.
 Almaz TJ: Free Fire, PUBG Mobile, Telegram Stars/Premium. Qolgan o'yinlar Donatix'da qoladi.
 Almaz mahsulot/buyurtma kodlari 'az:' bilan boshlanadi — shu orqali so'rov kerakli ta'minotchiga boradi."""
-import asyncio, json, logging, re, time, urllib.request, urllib.error
+import asyncio, json, logging, re, time, urllib.request, urllib.error, urllib.parse
 import os
 import config as C
 
@@ -9,6 +9,8 @@ import config as C
 ALMAZ_KEY = getattr(C, "ALMAZ_KEY", os.getenv("ALMAZ_KEY", "").strip())
 ALMAZ_URL = getattr(C, "ALMAZ_URL", os.getenv("ALMAZ_URL", "http://222.167.220.118:8080/api/v1").rstrip("/"))
 
+if ALMAZ_KEY and ALMAZ_URL.startswith("http://"):
+    logging.warning("ALMAZ_URL shifrlanmagan (http://): API kalit va buyurtmalar ochiq tarmoqda ketadi. Ta'minotchidan https manzil so'rang yoki ALMAZ_URL ni https:// ga o'zgartiring.")
 _CACHE = {}; LAST = {}
 RATE = [lambda: C.USD_TJS]            # main.py o'rnatadi: 1 USD = ? TJS (Almaz narxlarini ichki USD ga o'tkazish uchun)
 def enabled(): return bool(C.DONATIX_KEY or ALMAZ_KEY)
@@ -88,7 +90,7 @@ def _az_norm(p):
     except Exception: return None
     rate = 0.0
     try: rate = float(RATE[0]() or 0)
-    except Exception as _e: logging.getLogger("donat").warning("donatix.py:91 e'tiborsiz xato: %r", _e)
+    except Exception as _e: logging.getLogger("donat").warning("e'tiborsiz xato: %r", _e)
     if price <= 0 or rate <= 0: return None   # kurs yozilmagan bo'lsa narxni hisoblab bo'lmaydi (main.py ham shuni so'raydi)
     g = _GK[gk]; title = str(p.get("title") or p["id"]).strip()
     mm = re.match(r"^([^\w]*)(.*)$", title, re.S); emo = (mm.group(1) or "").strip(); name = (mm.group(2) or title).strip() or title
@@ -120,7 +122,7 @@ def _az_ord(d):
         if isinstance(o, dict):
             if o.get("id") is not None: o["order_id"] = "az:" + str(o["id"])
             if o.get("reason"): o["error"] = str(o["reason"])
-    except Exception as _e: logging.getLogger("donat").warning("donatix.py:123 e'tiborsiz xato: %r", _e)
+    except Exception as _e: logging.getLogger("donat").warning("e'tiborsiz xato: %r", _e)
     return d
 async def az_balance():
     st, d = await acall("GET", "/balance")
@@ -147,8 +149,8 @@ async def _dx_products(category, q, kind, limit, pages):
     if not C.DONATIX_KEY: return out
     for p in range(pages):
         path = f"/products?kind={kind}&limit={limit}&offset={p * limit}"
-        if category: path += f"&category_id={urllib.request.quote(category)}"
-        if q: path += f"&q={urllib.request.quote(q)}"
+        if category: path += f"&category_id={urllib.parse.quote(category)}"
+        if q: path += f"&q={urllib.parse.quote(q)}"
         st, d = await call("GET", path)
         items = (d or {}).get("items") or []
         if st != 200 or not items: break
@@ -177,7 +179,7 @@ async def product(pid, fresh=False):
         return next((p for p in await _az_all(fresh) if p["product_id"] == str(pid)), None)
     c = _CACHE.get(pid)
     if c and not fresh and time.time() - c[0] < 600: return c[1]
-    st, d = await call("GET", f"/products/{urllib.request.quote(pid)}")
+    st, d = await call("GET", f"/products/{urllib.parse.quote(pid)}")
     p = None
     if st == 200 and isinstance(d, dict) and d.get("ok"):
         p = d.get("product") or d.get("item") or ((d.get("items") or [None])[0])
@@ -218,9 +220,9 @@ async def create_order(sku, fields, key, qty=None):
 async def order_status(dx_id):
     s = str(dx_id)
     if s.startswith("az:"):
-        st, d = await acall("GET", f"/orders/{urllib.request.quote(s[3:])}")
+        st, d = await acall("GET", f"/orders/{urllib.parse.quote(s[3:])}")
         return st, _az_ord(d)
-    return await call("GET", f"/orders/{urllib.request.quote(s)}")
+    return await call("GET", f"/orders/{urllib.parse.quote(s)}")
 
 def hint(st, code=""):
     if st == 0: return "Donatix'ga ulanib bo'lmadi (tarmoq xatosi yoki manzil noto'g'ri). DONATIX_URL ni tekshiring."
