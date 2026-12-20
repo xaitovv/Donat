@@ -87,7 +87,7 @@ function menu(){const u=S.u,tgu=tg?.initDataUnsafe?.user||{first_name:S.u.name||
   <div class="wrow"><div class="wcard${S.balLoad?" loading":""}"><div class="wl"><div class="wtop"><b class="wsum">${S.hideBal?"••••":fmt(u.balance)} <span>TJS</span></b>
   <button class="wi" onclick="toggleBal()" aria-label="${t("balance")}">${hi('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'+(S.hideBal?'<path d="M4 4l16 16"/>':""))}</button>
   <button class="wi" id="wref" onclick="reloadBal()" aria-label="refresh">${hi('<path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/>')}</button></div>
-  <div class="wfoot"><small id="wtime">${balTime()}</small><a onclick="openPromo()">${t("btn_bonus")} ›</a></div></div>
+  <div class="wfoot"><small id="wtime">${balTime()}</small></div></div>
   <button class="wadd" onclick="go('topup')"><i class="wplus">${hi('<path d="M12 5v14M5 12h14"/>')}</i><span>${t("btn_topup")}</span></button></div></div>
   ${nyBanner()||rwBanner()}
   <div class="card" style="display:flex;align-items:center;gap:14px;padding:16px 18px" onclick="openReviews()"><div class="av tile" style="border-radius:14px">${I("star",26)}</div><div style="flex:1"><b style="font-size:24px">${(u.rating&&u.rating.count)?u.rating.avg.toFixed(1):"—"}</b> ${rstars(u.rating&&u.rating.count?u.rating.avg:0)} <small style="color:var(--mut)">· ${(u.rating&&u.rating.count)||0} ${t("ratings_n")}</small></div><span style="color:var(--mut)">›</span></div>
@@ -552,6 +552,7 @@ function set(){const u=S.u,tu=tg?.initDataUnsafe?.user||{first_name:S.u.name||""
   <div class="card" style="background:linear-gradient(160deg,#171a33,#0d0f1c);padding:22px"><div class="flex" style="align-items:center;gap:16px;margin-bottom:18px"><div class="ring"><div>${av}</div></div><div style="min-width:0"><b style="font-size:20px">${nm}</b><br><small style="color:var(--mut)">${tu.username?"@"+esc(tu.username):""}</small><div class="chip" onclick="cp(${tu.id||0})">ID: ${tu.id||""} ${I("copy",14)}</div></div></div>
   <div class="flex" style="margin-bottom:16px">${mini("balance",u.balance,"var(--tx)")}${mini("spent",u.spent,"#f59a0b")}</div><button class="btn" style="background:#3b3399" onclick="go('topup')">${t("topup")}</button></div>
   <div class="card" style="padding:0"><div class="mr" style="border:0;padding-bottom:12px"><div class="ti" style="background:#12303a;color:#38bdf8">${I("globe",22)}</div><b>${t("lang")}</b></div><div style="padding:0 16px 16px"><div class="seg" style="margin:0">${[["uz","O'zbek"],["tg","Тоҷикӣ"],["ru","Русский"],["en","English"]].map(([k,n])=>`<a class="${LANG==k?"on":""}" onclick="chLang('${k}')">${n}</a>`).join("")}</div></div>
+  <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="openPromo()"><div class="ti" style="background:#33290f;color:#facc15">${I("gift",22)}</div><b>${t("promo_title")}</b><span class="chv">${I("chev",20)}</span></div>
   <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="document.body.classList.toggle('light');localStorage.setItem('light',document.body.classList.contains('light')?1:'');render()"><div class="ti" style="background:#1d2347;color:#8b7bff">${I("moon",22)}</div><b>${t("night")}</b><div class="sw ${light?"off":""}"></div></div></div>
   <div class="card" style="padding:0">${rows}</div>
   ${u.web?`<div class="card" style="padding:0"><div class="mr" style="border:0" onclick="webLogout()"><div class="ti" style="background:#3a1a22;color:#ff6b6b">🚪</div><b>${window.authT?authT("logout"):"Log out"}</b></div></div>`:""}`}
@@ -717,7 +718,7 @@ function drNode(id){
     R("user",t("profile"),{fn:to(()=>go("set"))}),
     R("globe",t("lang"),{sub:"lang",val:(LN.find(x=>x[0]==LANG)||[])[1]}),
     R("moon",t("night"),{tog:!light,fn:()=>{document.body.classList.toggle("light");localStorage.setItem("light",document.body.classList.contains("light")?1:"");render();drPaint()}}),
-    R("bell",t("notif"),{fn:to(note)}),R("star",t("reviews"),{fn:to(openReviews)}),R("shield",t("security"),{fn:to(sec)})];
+    R("gift",t("promo_title"),{fn:to(openPromo)}),R("bell",t("notif"),{fn:to(note)}),R("star",t("reviews"),{fn:to(openReviews)}),R("shield",t("security"),{fn:to(sec)})];
     if(u.admin)rows.push(R("tools","Admin panel",{fn:to(()=>admOpen())}));
     if(!window.TN||window.TN=="0")rows.push(R("users",pt("title"),{fn:to(plOpen)}));
     return{title:t("settings"),rows}}
@@ -760,3 +761,13 @@ function drPaint(){
 function drClose(){
   const o=DR.el;if(!o)return;DR.el=null;removeEventListener("keydown",DR.key);document.body.style.overflow="";
   o.classList.remove("open");setTimeout(()=>o.remove(),280)}
+
+// Balans katta bo'lsa summa o'zi kichrayadi (ko'z va yangilash belgilari bir qatorda qoladi)
+(function(){let q=0;
+  function fit(){q=0;const s=document.querySelector(".wcard .wsum");if(!s)return;
+    s.style.removeProperty("font-size");let f=parseFloat(getComputedStyle(s).fontSize)||28;
+    while(s.scrollWidth>s.clientWidth+1&&f>11){f-=1;s.style.setProperty("font-size",f+"px","important")}}
+  const go=()=>{if(!q)q=requestAnimationFrame(fit)};
+  new MutationObserver(go).observe(document.body,{childList:true,subtree:true});
+  addEventListener("resize",go);
+})();

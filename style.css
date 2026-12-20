@@ -1194,3 +1194,8 @@ html body .wcard .wadd::before,html body .wcard .wadd::after{display:none !impor
   box-shadow:0 6px 16px rgba(3,169,244,.45)}
 .wcard .wplus svg{width:26px;height:26px;stroke-width:2.6}
 .wcard .wadd span{color:#111}
+
+/* Balans: bir qatorda, katta summa kichrayadi */
+.wcard .wtop{flex-wrap:nowrap !important}
+html body .wcard .wsum{flex:0 1 auto !important;min-width:0;overflow:hidden;white-space:nowrap}
+html body .wcard .wsum span{flex:none}
