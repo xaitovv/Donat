@@ -73,7 +73,7 @@ const GIFTART=()=>`<svg class="gart" viewBox="0 0 120 112" aria-hidden="true"><d
 <path d="M56 36C38 38 28 20 42 15c9-3 14 10 14 21Z" fill="url(#ggd)"/><path d="M60 36C78 38 88 20 74 15c-9-3-14 10-14 21Z" fill="url(#ggd)"/><circle cx="58" cy="36" r="6" fill="#f5b52a"/>
 <g fill="#fff" opacity=".9"><circle cx="12" cy="24" r="2.2"/><circle cx="108" cy="22" r="2"/><circle cx="104" cy="70" r="1.6"/></g></svg>`;
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
-const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.webp?v=7`;
+const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.webp?v=8`;
 const gi=g=>`<img class="gimg" src="${iu(g.id)}" onerror="this.style.display='none'">`;
 const hi=(p,w=24)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 S.hideBal=!!localStorage.getItem("hidebal");
