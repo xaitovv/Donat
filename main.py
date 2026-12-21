@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 import logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(filename)s:%(lineno)d %(message)s")   # xato joyi (fayl:qator) logning o'zida avtomatik chiqadi
 log = logging.getLogger("donat")
-import asyncio, base64, hmac, json, time
+import asyncio, base64, gzip, hmac, json, time
 from urllib.parse import parse_qsl
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F, BaseMiddleware
@@ -1077,8 +1077,13 @@ async def _sec(req, resp):
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
     h["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"   # Telegram kirish oynasi (popup) uchun
     if req.path == "/" or req.path.endswith(".html"): h["Content-Security-Policy"] = CSP
-    if req.path == "/" or req.path.endswith((".html", ".js", ".css")): h["Cache-Control"] = "no-cache"   # brauzer eski app.js/auth.js ni ushlab qolmasin (har safar yangilikni tekshiradi)
+    if "Cache-Control" not in h and (req.path == "/" or req.path.endswith((".html", ".js", ".css"))): h["Cache-Control"] = "no-cache"   # brauzer eski app.js/auth.js ni ushlab qolmasin (har safar yangilikni tekshiradi)
     if req.path.startswith("/api/"): h["Cache-Control"] = "no-store"   # balans va shaxsiy ma'lumotlar keshda qolmasin
+    # Matn/JSON javoblarni gzip bilan siqish (trafik 5-10 marta kam, mobil tarmoqda tezroq)
+    if (type(resp) is web.Response and resp.status == 200 and "Content-Encoding" not in h and isinstance(resp.body, (bytes, bytearray)) and len(resp.body) > 700
+            and ((resp.content_type or "").startswith("text/") or resp.content_type in ("application/json", "application/javascript"))):
+        try: resp.enable_compression()
+        except Exception: pass
 
 _CAT_CACHE = {}   # mijoz ID -> {"t":..., "v":...}
 async def catalog(r):
@@ -2917,6 +2922,26 @@ async def info_img(r):
     if not row or not row[0]: return web.Response(status=404)
     b = row[0]; ct = "image/jpeg" if b[:3] == b"\xff\xd8\xff" else "image/png" if b[:4] == b"\x89PNG" else "image/webp"
     return web.Response(body=b, content_type=ct, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+_ST = {}
+_CT = {".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg"}
+def _static(f):
+    """Statik fayl: xotirada saqlanadi, matn fayllar oldindan gzip qilinadi, ETag bilan 304 qaytadi.
+    URL da ?v=... bo'lsa brauzer 1 yil keshlaydi (fayl o'zgarsa index.html dagi v raqamini oshiring)."""
+    p = os.path.join(HERE, f); ext = os.path.splitext(f)[1]; ct = _CT.get(ext, "application/octet-stream"); text = ext in (".js", ".css", ".json")
+    async def h(r):
+        try: mt = os.stat(p).st_mtime_ns
+        except OSError: return web.Response(status=404)
+        e = _ST.get(f)
+        if not e or e[0] != mt:
+            with open(p, "rb") as fh: raw = fh.read()
+            e = _ST[f] = (mt, raw, gzip.compress(raw, 9, mtime=0) if text and len(raw) > 600 else None, '"%x-%x"' % (mt, len(raw)))
+        _, raw, gz, et = e
+        hd = {"ETag": et, "Vary": "Accept-Encoding", "Cache-Control": "public, max-age=31536000, immutable" if "v" in r.query else ("no-cache" if text else "public, max-age=86400")}
+        if r.headers.get("If-None-Match") == et: return web.Response(status=304, headers=hd)
+        body = raw
+        if gz and "gzip" in r.headers.get("Accept-Encoding", ""): hd["Content-Encoding"] = "gzip"; body = gz
+        return web.Response(body=body, content_type=ct, charset="utf-8" if text else None, headers=hd)
+    return h
 def _img(path):
     async def h(r):
         p = path
@@ -2999,7 +3024,7 @@ async def main():
     app.router.add_post("/wh/{tid}/{sec}", webhook)
     app.router.add_post("/dc-webhook", dc_webhook)
     for f in ("style.css", "app.js", "platform.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
-        app.router.add_get("/" + f, lambda r, f=f: web.FileResponse(os.path.join(HERE, f)))
+        app.router.add_get("/" + f, _static(f))
     for g in C.CATALOG["games"]:
         _regimg(app, g["id"])
     _have = {g["id"] for g in C.CATALOG["games"]}

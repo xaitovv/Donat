@@ -74,7 +74,7 @@ const GIFTART=()=>`<svg class="gart" viewBox="0 0 120 112" aria-hidden="true"><d
 <g fill="#fff" opacity=".9"><circle cx="12" cy="24" r="2.2"/><circle cx="108" cy="22" r="2"/><circle cx="104" cy="70" r="1.6"/></g></svg>`;
 const bdg=g=>g.dx?'<b class="bdg a">AUTO</b>':g.new?'<b class="bdg n">NEW</b>':"";
 const iu=id=>String(id).startsWith("g_")?`/ico/${id}`:`/${id}.webp?v=8`;
-const gi=g=>`<img class="gimg" src="${iu(g.id)}" onerror="this.style.display='none'">`;
+const gi=g=>`<img class="gimg" decoding="async" loading="lazy" src="${iu(g.id)}" onerror="this.style.display='none'">`;
 const hi=(p,w=24)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 S.hideBal=!!localStorage.getItem("hidebal");
 const balTime=()=>{const d=S.balAt;if(!d)return"";const p=n=>String(n).padStart(2,"0");return `${p(d.getDate())}.${p(d.getMonth()+1)}.${p(d.getFullYear()%100)} - ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
@@ -227,7 +227,7 @@ async function buy(){const g=S.game,bt=document.querySelector(".buy .btn");if(bt
   if(r?.error=="closed"){if(bt)bt.disabled=false;return alert(pt("closed"))}
   if(r?.ok){S.u.balance=r.balance;if(r.reward){S.reward=false;refreshMe()}const rows=`<div class="lbl" style="text-align:center">${t("product_l")}</div><b style="font-size:19px">${esc(r.game)} · ${esc(r.item)}</b><div style="color:var(--mut);margin-top:6px">${r.nick?"«"+esc(r.nick)+"» · ":""}${esc(Object.values(S.fv).join(" / "))}</div><div style="color:#8b7bff;font-weight:700;margin-top:6px">${r.reward?t("rw_free"):fmt(r.price)+" "+t("cur")}</div>`;showRes({head:t("res_wait"),title:t("ord_title"),body:t("ord_body"),rows})}else{if(bt)bt.disabled=false;alert(t("err")+(r&&r.error?" ("+r.error+")":" (net)"))}}
 const CPY='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b7bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-left:6px"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
-const pi=id=>`<img class="gimg" src="${iu(id)}" onerror="this.style.display='none'">`;
+const pi=id=>`<img class="gimg" decoding="async" loading="lazy" src="${iu(id)}" onerror="this.style.display='none'">`;
 function modal(title,body,btn,cb,icon,bg){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px";
  const ic=icon||'<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#22c993" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
  o.innerHTML=`<div style="background:var(--card);border:1px solid var(--line);border-radius:34px;padding:42px 28px 28px;width:100%;max-width:460px;text-align:center"><div style="width:124px;height:124px;border-radius:50%;background:${bg||"#22c99322"};display:grid;place-items:center;margin:0 auto 26px">${ic}</div><h2 style="font-size:28px;line-height:1.2;margin-bottom:14px">${title}</h2><p style="color:var(--mut);font-size:18px;line-height:1.5;margin-bottom:30px">${body}</p><button class="btn" style="padding:20px;font-size:19px">${btn}</button></div>`;
@@ -336,7 +336,7 @@ const rstars=a=>{const r=Math.round(a||0);return `<span class="stars"><b>${"★"
 const I=(k,w=24)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`;
 const ini=s=>esc([...String(s||"?")][0]||"?");
 const gic=n=>{const id=gid(n);return id?`<img src="${iu(id)}" style="width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:4px;object-fit:cover" onerror="this.remove()">`:"🎮 "};
-const avi=(u,i)=>u?`<img class="gimg" src="${u}" onerror="this.remove()">`:"";
+const avi=(u,i)=>u?`<img class="gimg" decoding="async" loading="lazy" src="${u}" onerror="this.remove()">`:"";
 const gid=n=>{const g=(S.cat.games||[]).find(x=>x.name==n);return g?g.id:""};
 const ST={done:"st_done",pending:"st_wait",processing:"st_wait",cancelled:"st_cancel"};
 function setH(k,v){S[k]=v;render()}

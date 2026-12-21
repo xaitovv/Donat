@@ -46,7 +46,7 @@ def _init(db):
     db.execute("CREATE TABLE IF NOT EXISTS rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, oid INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
     db.execute("CREATE TABLE IF NOT EXISTS dc_orders(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, base_amount INTEGER, unique_amount REAL, ucents INTEGER, status TEXT DEFAULT 'pending', created_at REAL, expires_at REAL, paid_at REAL)")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_dc_pending ON dc_orders(ucents) WHERE status='pending'")
-    for _p in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL", "PRAGMA busy_timeout=5000"):
+    for _p in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL", "PRAGMA busy_timeout=5000", "PRAGMA temp_store=MEMORY", "PRAGMA cache_size=-16000", "PRAGMA mmap_size=134217728"):
         try: db.execute(_p)
         except sqlite3.Error: pass
     db.executescript("""
