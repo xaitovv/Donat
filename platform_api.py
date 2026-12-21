@@ -9,7 +9,7 @@ import asyncio
 import database as D, tenant as TN
 
 MAX_BOTS = 3                      # bitta foydalanuvchi ulay oladigan botlar soni
-MIN_FUND, MAX_FUND = 10, 20000    # bir marta o'tkaziladigan summa chegarasi (somoni)
+MIN_FUND, MAX_FUND = 10, 20000    # bir marta o'tkaziladigan summa chegarasi (TJS)
 TOKEN_RE = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,50}$")
 _deps = {}
 def init(rl, set_webhook, bot_of_owner):

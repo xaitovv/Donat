@@ -524,7 +524,7 @@ def tk_get(tid, uid=None):
     return t, msgs
 
 # ---------- PROMOKODLAR ----------
-# Admin yaratadi: kod, necha marta ishlatilishi (max_uses), muddati (expires) va nima berishi (amount, somoni balansga).
+# Admin yaratadi: kod, necha marta ishlatilishi (max_uses), muddati (expires) va nima berishi (amount, TJS balansga).
 # Mijoz faqat kodni yozadi. Bir mijoz bitta kodni faqat bir marta ishlata oladi.
 def promo_create(code, amount, max_uses, expires):
     """None = bu kod allaqachon bor, aks holda promokod raqami."""

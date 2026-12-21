@@ -338,7 +338,7 @@ async def decide(c: CallbackQuery):
     except Exception as _e: log.warning("e'tiborsiz xato: %r", _e)
     await c.answer("OK" if done else "—")
 
-CUR = {"ru": "сомони", "uz": "somoni", "tg": "сомонӣ", "en": "TJS"}
+CUR = {"ru": "TJS", "uz": "TJS", "tg": "TJS", "en": "TJS"}
 LINE = "━━━━━━━━━━━━━━━━━━"
 T = {
  "tg": dict(
@@ -366,14 +366,14 @@ _T2 = {
 }
 for _l, _d in _T2.items(): T[_l].update(_d)
 _T3 = {
- "tg": dict(rcv="⏳ <b>Пардохти шумо қабул шуд!</b>\n\n💵 Маблағ: <b>{amt} сомонӣ</b>\n🏦 Усул: <b>{method}</b>\n🔢 Дархост #: {no}\n\nСистема тафтишотро анҷом медиҳад, маблағ ба зудӣ ба балансатон илова мешавад ✅",
-  okd="✅ <b>Пардохти шумо тасдиқ шуд!</b>\n\n💰 <b>+{amt} сомонӣ</b> ба балансатон илова шуд.\n🆔 Депозит: #{no}",
+ "tg": dict(rcv="⏳ <b>Пардохти шумо қабул шуд!</b>\n\n💵 Маблағ: <b>{amt} TJS</b>\n🏦 Усул: <b>{method}</b>\n🔢 Дархост #: {no}\n\nСистема тафтишотро анҷом медиҳад, маблағ ба зудӣ ба балансатон илова мешавад ✅",
+  okd="✅ <b>Пардохти шумо тасдиқ шуд!</b>\n\n💰 <b>+{amt} TJS</b> ба балансатон илова шуд.\n🆔 Депозит: #{no}",
   rej="❌ <b>Пардохти шумо рад карда шуд.</b>\n\n🔢 Дархост #: {no}\nАгар хато шуда бошад, ба дастгирӣ нависед.", kind_phone="Телефон", kind_card="Корт"),
- "ru": dict(rcv="⏳ <b>Ваш платёж принят!</b>\n\n💵 Сумма: <b>{amt} сомони</b>\n🏦 Способ: <b>{method}</b>\n🔢 Заявка #: {no}\n\nСистема проверяет платёж, сумма скоро поступит на ваш баланс ✅",
-  okd="✅ <b>Ваш платёж подтверждён!</b>\n\n💰 <b>+{amt} сомони</b> зачислено на ваш баланс.\n🆔 Депозит: #{no}",
+ "ru": dict(rcv="⏳ <b>Ваш платёж принят!</b>\n\n💵 Сумма: <b>{amt} TJS</b>\n🏦 Способ: <b>{method}</b>\n🔢 Заявка #: {no}\n\nСистема проверяет платёж, сумма скоро поступит на ваш баланс ✅",
+  okd="✅ <b>Ваш платёж подтверждён!</b>\n\n💰 <b>+{amt} TJS</b> зачислено на ваш баланс.\n🆔 Депозит: #{no}",
   rej="❌ <b>Ваш платёж отклонён.</b>\n\n🔢 Заявка #: {no}\nЕсли это ошибка, напишите в поддержку.", kind_phone="Телефон", kind_card="Карта"),
- "uz": dict(rcv="⏳ <b>To'lovingiz qabul qilindi!</b>\n\n💵 Summa: <b>{amt} somoni</b>\n🏦 Usul: <b>{method}</b>\n🔢 So'rov #: {no}\n\nTizim tekshiruvni amalga oshiradi, summa tez orada balansingizga qo'shiladi ✅",
-  okd="✅ <b>To'lovingiz tasdiqlandi!</b>\n\n💰 <b>+{amt} somoni</b> balansingizga qo'shildi.\n🆔 Depozit: #{no}",
+ "uz": dict(rcv="⏳ <b>To'lovingiz qabul qilindi!</b>\n\n💵 Summa: <b>{amt} TJS</b>\n🏦 Usul: <b>{method}</b>\n🔢 So'rov #: {no}\n\nTizim tekshiruvni amalga oshiradi, summa tez orada balansingizga qo'shiladi ✅",
+  okd="✅ <b>To'lovingiz tasdiqlandi!</b>\n\n💰 <b>+{amt} TJS</b> balansingizga qo'shildi.\n🆔 Depozit: #{no}",
   rej="❌ <b>To'lovingiz rad etildi.</b>\n\n🔢 So'rov #: {no}\nXato bo'lgan bo'lsa, yordamga yozing.", kind_phone="Telefon", kind_card="Karta"),
  "en": dict(rcv="⏳ <b>Your payment has been received!</b>\n\n💵 Amount: <b>{amt} TJS</b>\n🏦 Method: <b>{method}</b>\n🔢 Request #: {no}\n\nThe system is checking it, the amount will be added to your balance shortly ✅",
   okd="✅ <b>Your payment is confirmed!</b>\n\n💰 <b>+{amt} TJS</b> has been added to your balance.\n🆔 Deposit: #{no}",
@@ -401,16 +401,16 @@ async def tell(uid, key, **kw):
     try: await bot.send_message(uid, T[lang_of(uid)][key].format(**kw), parse_mode="HTML")
     except Exception: logging.exception("tell failed")
 _T4 = {
- "tg": dict(ordrej="❌ <b>Фармоиши шумо рад карда шуд.</b>\n\n🏷 Фармоиш: #{no}\n💰 <b>+{amt} сомонӣ</b> ба балансатон баргардонида шуд.\nАгар хато шуда бошад, ба дастгирӣ нависед."),
- "ru": dict(ordrej="❌ <b>Ваш заказ отклонён.</b>\n\n🏷 Заказ: #{no}\n💰 <b>+{amt} сомони</b> возвращено на ваш баланс.\nЕсли это ошибка, напишите в поддержку."),
- "uz": dict(ordrej="❌ <b>Buyurtmangiz rad etildi.</b>\n\n🏷 Buyurtma: #{no}\n💰 <b>+{amt} somoni</b> balansingizga qaytarildi.\nXato bo'lgan bo'lsa, yordamga yozing."),
+ "tg": dict(ordrej="❌ <b>Фармоиши шумо рад карда шуд.</b>\n\n🏷 Фармоиш: #{no}\n💰 <b>+{amt} TJS</b> ба балансатон баргардонида шуд.\nАгар хато шуда бошад, ба дастгирӣ нависед."),
+ "ru": dict(ordrej="❌ <b>Ваш заказ отклонён.</b>\n\n🏷 Заказ: #{no}\n💰 <b>+{amt} TJS</b> возвращено на ваш баланс.\nЕсли это ошибка, напишите в поддержку."),
+ "uz": dict(ordrej="❌ <b>Buyurtmangiz rad etildi.</b>\n\n🏷 Buyurtma: #{no}\n💰 <b>+{amt} TJS</b> balansingizga qaytarildi.\nXato bo'lgan bo'lsa, yordamga yozing."),
  "en": dict(ordrej="❌ <b>Your order was declined.</b>\n\n🏷 Order: #{no}\n💰 <b>+{amt} TJS</b> has been returned to your balance.\nIf this is a mistake, contact support."),
 }
 for _l, _d in _T4.items(): T[_l].update(_d)
 _T5 = {
- "tg": dict(ordwait="⏳ <b>Фармоиши шумо бекор карда шуд.</b>\n\n🏷 Фармоиш: #{no}\n💰 <b>+{amt} сомонӣ</b> ба балансатон баргардонида шуд.\n🔁 Лутфан, пас аз 5 дақиқа дубора фармоиш диҳед."),
- "ru": dict(ordwait="⏳ <b>Ваш заказ отменён.</b>\n\n🏷 Заказ: #{no}\n💰 <b>+{amt} сомони</b> возвращено на ваш баланс.\n🔁 Пожалуйста, оформите заказ заново через 5 минут."),
- "uz": dict(ordwait="⏳ <b>Buyurtmangiz bekor qilindi.</b>\n\n🏷 Buyurtma: #{no}\n💰 <b>+{amt} somoni</b> balansingizga qaytarildi.\n🔁 Iltimos, 5 daqiqadan so'ng qayta buyurtma qiling."),
+ "tg": dict(ordwait="⏳ <b>Фармоиши шумо бекор карда шуд.</b>\n\n🏷 Фармоиш: #{no}\n💰 <b>+{amt} TJS</b> ба балансатон баргардонида шуд.\n🔁 Лутфан, пас аз 5 дақиқа дубора фармоиш диҳед."),
+ "ru": dict(ordwait="⏳ <b>Ваш заказ отменён.</b>\n\n🏷 Заказ: #{no}\n💰 <b>+{amt} TJS</b> возвращено на ваш баланс.\n🔁 Пожалуйста, оформите заказ заново через 5 минут."),
+ "uz": dict(ordwait="⏳ <b>Buyurtmangiz bekor qilindi.</b>\n\n🏷 Buyurtma: #{no}\n💰 <b>+{amt} TJS</b> balansingizga qaytarildi.\n🔁 Iltimos, 5 daqiqadan so'ng qayta buyurtma qiling."),
  "en": dict(ordwait="⏳ <b>Your order was cancelled.</b>\n\n🏷 Order: #{no}\n💰 <b>+{amt} TJS</b> has been returned to your balance.\n🔁 Please place the order again in 5 minutes."),
 }
 for _l, _d in _T5.items(): T[_l].update(_d)
@@ -838,7 +838,7 @@ async def dx_sync_cmd(m: Message, command: CommandObject):
     for gid, v in rep.items():
         if isinstance(v, tuple):
             n, regs, r, src = v
-            lines.append(f"✅ <b>{H.escape(gid)}</b>: {n} ta" + (f" ({', '.join(regs)}) · region manbasi: {src}" if regs else " · ⚠ region topilmadi, /dxraw products?kind=topup&limit=2 natijasini yuboring") + f"\n    namuna: {H.escape(str(r[4]))} → ${r[7]} → <b>{dx_price_tjs(r[7])}</b> somoni")
+            lines.append(f"✅ <b>{H.escape(gid)}</b>: {n} ta" + (f" ({', '.join(regs)}) · region manbasi: {src}" if regs else " · ⚠ region topilmadi, /dxraw products?kind=topup&limit=2 natijasini yuboring") + f"\n    namuna: {H.escape(str(r[4]))} → ${r[7]} → <b>{dx_price_tjs(r[7])}</b> TJS")
         else: lines.append(f"❌ <b>{H.escape(gid)}</b>: {H.escape(str(v))}")
     await say_chunks(m, lines + ["", f"Ustama: +{cfg_markup() * 100:g}%" + (" (aksiya!)" if promo_on() else "") + f" · kurs: {cfg_rate():g}", "Topilmaganlar uchun: /dxcats so'z va /dxcat o'yin_id kategoriya"])
 
@@ -1286,7 +1286,7 @@ def to_local(ts):
     except Exception: return str(ts or "—")
 def order_caption(oid, game, product, pid, price, uid, full, un, when, nick=""):
     e = H.escape
-    return (f"🛒 <b>Buyurtma #{oid}</b>\n🎮 O'yin: <b>{e(game)}</b>\n📦 Mahsulot: <b>{e(product)}</b>\n🆔 O'yinchi ID: <code>{e(str(pid))}</code>\n🎭 Nik: {("<b>" + e(nick) + "</b>") if nick else "⚠ tasdiqlanmagan"}\n💰 Summa: <b>{price:g} somoni</b>\n"
+    return (f"🛒 <b>Buyurtma #{oid}</b>\n🎮 O'yin: <b>{e(game)}</b>\n📦 Mahsulot: <b>{e(product)}</b>\n🆔 O'yinchi ID: <code>{e(str(pid))}</code>\n🎭 Nik: {("<b>" + e(nick) + "</b>") if nick else "⚠ tasdiqlanmagan"}\n💰 Summa: <b>{price:g} TJS</b>\n"
             f"👤 Ism: {e(full)}\n🔗 Username: {e(un)}\n🆔 ID: <code>{D.cid(uid)}</code>\n✈️ Telegram ID: <code>{uid}</code>\n🕒 Vaqt: {when}")
 def order_kb(oid, postpone=False):
     rows = [[InlineKeyboardButton(text="✅ Bajarildi", callback_data=f"od{oid}"), InlineKeyboardButton(text="❌ Rad etish", callback_data=f"or{oid}")]]
@@ -1347,9 +1347,9 @@ async def dx_manual(oid, reason):
     if o and o["status"] == "pending":
         await admin_say(cap + f"\n\n⚠ <b>Avto yuborilmadi:</b> {H.escape(str(reason))}\n👉 Qo'lda bajaring yoki rad eting.", order_kb(oid, postpone="insufficient" in str(reason).lower()))
 CH_T = {
- "tg": dict(head="✅ <b>Фармоиш иҷро шуд!</b>", game="🎮 Бозӣ", prod="📦 Маҳсулот", pid="🆔 ID бозингар", nick="🎭 Никнейм", amt="💰 Маблағ", cur="сомонӣ", order="🏷 Фармоиш", user="👤 Корбар"),
- "ru": dict(head="✅ <b>Заказ выполнен!</b>", game="🎮 Игра", prod="📦 Товар", pid="🆔 ID игрока", nick="🎭 Никнейм", amt="💰 Сумма", cur="сомони", order="🏷 Заказ", user="👤 Пользователь"),
- "uz": dict(head="✅ <b>Buyurtma bajarildi!</b>", game="🎮 O'yin", prod="📦 Mahsulot", pid="🆔 O'yinchi ID", nick="🎭 Nik", amt="💰 Summa", cur="somoni", order="🏷 Buyurtma", user="👤 Foydalanuvchi"),
+ "tg": dict(head="✅ <b>Фармоиш иҷро шуд!</b>", game="🎮 Бозӣ", prod="📦 Маҳсулот", pid="🆔 ID бозингар", nick="🎭 Никнейм", amt="💰 Маблағ", cur="TJS", order="🏷 Фармоиш", user="👤 Корбар"),
+ "ru": dict(head="✅ <b>Заказ выполнен!</b>", game="🎮 Игра", prod="📦 Товар", pid="🆔 ID игрока", nick="🎭 Никнейм", amt="💰 Сумма", cur="TJS", order="🏷 Заказ", user="👤 Пользователь"),
+ "uz": dict(head="✅ <b>Buyurtma bajarildi!</b>", game="🎮 O'yin", prod="📦 Mahsulot", pid="🆔 O'yinchi ID", nick="🎭 Nik", amt="💰 Summa", cur="TJS", order="🏷 Buyurtma", user="👤 Foydalanuvchi"),
  "en": dict(head="✅ <b>Order completed!</b>", game="🎮 Game", prod="📦 Product", pid="🆔 Player ID", nick="🎭 Nickname", amt="💰 Amount", cur="TJS", order="🏷 Order", user="👤 User"),
 }
 def _mask(s, keep=3):
@@ -1635,7 +1635,7 @@ async def admin_save(r):
     return web.json_response({"ok": True})
 DX.RATE[0] = cfg_rate   # Almaz TJ narxlari (TJS) ichki hisobda USD ga o'tkaziladi
 def dx_price_tjs(usd, qty=1):
-    """Donatix narxi (USD) -> bizning narx (somoni): kurs va ustama (standart +30%) bilan, 0.1 ga yuqoriga yaxlitlanadi."""
+    """Donatix narxi (USD) -> bizning narx (TJS): kurs va ustama (standart +30%) bilan, 0.1 ga yuqoriga yaxlitlanadi."""
     return max(0.1, math.ceil(float(usd) * qty * cfg_rate() * (1 + cfg_markup()) * 10 - 1e-9) / 10)
 nz = lambda s: re.sub(r"[^a-z0-9]", "", str(s or "").lower())
 def _qty(name):
@@ -1960,7 +1960,7 @@ async def dx_place(oid, price, sku, fields, qty=None):
             try: cost = float(prod.get("price_usd")) * (qty or 1) * cfg_rate()
             except Exception: cost = None
             if cost is not None and price > 0 and cost > price:   # bepul (aksiya) buyurtmada tannarx tekshirilmaydi
-                return await dx_manual(oid, f"tannarx {cost:.2f} somoni sotuv narxidan ({price:g}) yuqori")
+                return await dx_manual(oid, f"tannarx {cost:.2f} TJS sotuv narxidan ({price:g}) yuqori")
         key = f"diavex-t{TN.current().id}-{oid}" if TN.current().id else f"diavex-{oid}"   # bir xil kalit: qayta urinishda pul ikki marta yechilmaydi (mijozlarning buyurtma raqamlari to'qnashmasligi uchun mijoz ID si qo'shiladi)
         for n in range(len(DX_RETRY) + 1):
             st, d = await DX.create_order(sku, fields, key, qty); code = DX.err_code(d)
@@ -2129,13 +2129,13 @@ async def order(r):
         if wo is None:   # DIAVEX SHOP'dagi balans yetmadi: xaridorning puli qaytariladi
             D.cancel_order(oid)
             bal = diavex_balance(TN.current().owner_uid)
-            asyncio.create_task(admin_say(f"⚠️ <b>DIAVEX SHOP balansingizda mablag' yetarli emas</b> ({bal:.2f} somoni, kerak {wc:.2f}). Buyurtma #{oid} bekor qilindi, xaridorning puli qaytarildi.\nBalansni asosiy botda «Hisobni to'ldirish» orqali to'ldiring."))
+            asyncio.create_task(admin_say(f"⚠️ <b>DIAVEX SHOP balansingizda mablag' yetarli emas</b> ({bal:.2f} TJS, kerak {wc:.2f}). Buyurtma #{oid} bekor qilindi, xaridorning puli qaytarildi.\nBalansni asosiy botda «Hisobni to'ldirish» orqali to'ldiring."))
             return web.json_response({"error": "closed"})
         D.q("UPDATE orders SET wcost=? WHERE id=?", (wc, oid))
         nb = diavex_balance(TN.current().owner_uid)
         if nb < WALLET_LOW and time.time() - WALLET_WARN.get(TN.current().id, 0) > 6 * 3600:
             WALLET_WARN[TN.current().id] = time.time()
-            asyncio.create_task(admin_say(f"⚠️ DIAVEX SHOP balansingiz kam: <b>{nb:.2f}</b> somoni. Tugasa, xaridorlar buyurtma bera olmaydi."))
+            asyncio.create_task(admin_say(f"⚠️ DIAVEX SHOP balansingiz kam: <b>{nb:.2f}</b> TJS. Tugasa, xaridorlar buyurtma bera olmaydi."))
     if nick: D.q("UPDATE orders SET nick=? WHERE id=?", (nick, oid))
     full = f"{tg.get('first_name', '')} {tg.get('last_name', '')}".strip() or "—"
     un = f"@{tg['username']}" if tg.get("username") else "—"
@@ -2294,7 +2294,7 @@ async def receipt_api(r):
     when = datetime.now(timezone(timedelta(hours=C.TZ_HOURS))).strftime("%d.%m.%Y %H:%M")
     full = f"{tg.get('first_name', '')} {tg.get('last_name', '')}".strip() or "—"
     un = f"@{tg['username']}" if tg.get("username") else "—"
-    cap = (f"💳 <b>Balans to'ldirish #{tid}</b>\n🏦 Usul: <b>{e(x['name'].upper())}</b>\n💵 Mablag': <b>{a:g} somoni</b>\n"
+    cap = (f"💳 <b>Balans to'ldirish #{tid}</b>\n🏦 Usul: <b>{e(x['name'].upper())}</b>\n💵 Mablag': <b>{a:g} TJS</b>\n"
            f"🆔 ID: <code>{D.cid(uid)}</code>\n✈️ Telegram ID: <code>{uid}</code>\n👤 Ism: {e(full)}\n🔗 Username: {e(un)}\n🕒 Vaqt: {when}")
     kb = rcpt_kb(tid)
     if AI.enabled(): cap += "\n\n🤖 AI tekshirmoqda..."
@@ -2732,7 +2732,7 @@ async def admin_export(r):
     except Exception:
         logging.exception("excel export"); return web.json_response({"ok": False, "msg": "Excel yaratishda xato"})
     fname = f"buyurtmalar_{'hammasi' if days is None else str(days)+'kun'}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
-    try: await bot.send_document(C.ADMIN_ID, BufferedInputFile(data, fname), caption=f"📊 Eksport: {n} ta buyurtma, bajarilganlar jami {total:.2f} somoni")
+    try: await bot.send_document(C.ADMIN_ID, BufferedInputFile(data, fname), caption=f"📊 Eksport: {n} ta buyurtma, bajarilganlar jami {total:.2f} TJS")
     except Exception:
         logging.exception("send export"); return web.json_response({"ok": False, "msg": "Botga yuborishda xato"})
     return web.json_response({"ok": True})
@@ -2749,7 +2749,7 @@ async def xls_worker():
                     data, n, total = build_orders_xlsx(7)
                     fname = f"haftalik_hisobot_{datetime.now().strftime('%Y%m%d')}.xlsx"
                     await bot.send_document(C.ADMIN_ID, BufferedInputFile(data, fname),
-                                             caption=f"📊 <b>Haftalik hisobot</b>\n🧾 Bajarilgan buyurtmalar: {n}\n💰 Jami: {total:.2f} somoni", parse_mode="HTML")
+                                             caption=f"📊 <b>Haftalik hisobot</b>\n🧾 Bajarilgan buyurtmalar: {n}\n💰 Jami: {total:.2f} TJS", parse_mode="HTML")
             except Exception: logging.exception("xls_worker t%s", t.id)
 @dp.message(Command("excel"))
 async def excel_cmd(m: Message, command: CommandObject):
@@ -2764,8 +2764,8 @@ async def excel_cmd(m: Message, command: CommandObject):
 
 # ---------- SHUBHALI FAOLIYAT (avtomatik aniqlash) ----------
 SUS_NEW_HOURS = 24          # "yangi mijoz" hisoblanadigan muddat
-SUS_ORDER_AMOUNT = 150      # yangi mijoz uchun shubhali hisoblanadigan bitta buyurtma narxi (somoni)
-SUS_TOPUP_AMOUNT = 300      # yangi mijoz uchun shubhali hisoblanadigan bitta to'ldirish summasi (somoni)
+SUS_ORDER_AMOUNT = 150      # yangi mijoz uchun shubhali hisoblanadigan bitta buyurtma narxi (TJS)
+SUS_TOPUP_AMOUNT = 300      # yangi mijoz uchun shubhali hisoblanadigan bitta to'ldirish summasi (TJS)
 SUS_ORDER_BURST = (5, 600)  # 10 daqiqada shuncha buyurtma bo'lsa shubhali
 SUS_TOPUP_BURST = (4, 3600) # 1 soatda shuncha to'lov so'rovi bo'lsa shubhali
 def _acc_age_h(u):

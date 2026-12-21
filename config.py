@@ -21,7 +21,7 @@ def find_item(game_id, item_id):
                         return g, i
     return None, None
 
-RATE = float(os.getenv("RUB_RATE", "0.108"))  # 1 RUB = RATE somoni
+RATE = float(os.getenv("RUB_RATE", "0.108"))  # 1 RUB = RATE TJS
 PAY = []
 # Dushanbe City (DC) - telefon raqami bilan, Render'da: DCITY_PHONE, DCITY_HOLDER
 DCITY_PHONE = os.getenv("DCITY_PHONE", os.getenv("DCITY_CARD", "")).strip()   # eski DCITY_CARD ham ishlayveradi
@@ -50,7 +50,7 @@ IDCHECK_NICK = os.getenv("IDCHECK_NICK", "nickname")  # javobdagi nik joyi, masa
 # --- Donatix (avto yetkazib berish) ---
 DONATIX_KEY = os.getenv("DONATIX_KEY", "").strip()          # faqat Render Environment'da!
 DONATIX_URL = os.getenv("DONATIX_URL", "https://donatix.tj/api/v1").rstrip("/")
-USD_TJS = float(os.getenv("USD_TJS", "0") or 0)             # 1 USD = ? somoni (tannarx tekshiruvi uchun, ixtiyoriy)
+USD_TJS = float(os.getenv("USD_TJS", "0") or 0)             # 1 USD = ? TJS (tannarx tekshiruvi uchun, ixtiyoriy)
 DX_MIN_BALANCE = float(os.getenv("DX_MIN_BALANCE", "5") or 5)  # Donatix balansi shundan kam bo'lsa ogohlantiradi (USD)
 ICON_BASE = (os.getenv("ICON_BASE", "").strip() or DONATIX_URL.split("/api")[0])   # Donatix rasm havolalari nisbiy bo'lsa, shu manzilga qo'shiladi (avval bu o'zgaruvchi yo'q edi: /dxicons va /dximport xato berardi)
 ICON_TPL = os.getenv("ICON_TPL", "").strip()                # ixtiyoriy shablon: https://.../{cat}.png (Donatix rasm bermasa)
