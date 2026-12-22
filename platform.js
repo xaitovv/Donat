@@ -28,3 +28,20 @@ function tnCard(){const x=S.tn;if(!x)return `<div class="card"><small style="col
  <div class="card"><div class="lbl" style="margin-top:0">${pt("pay").toUpperCase()}</div><input id="tn_pv" value="${esc(x.cfg.pay_value||"")}" placeholder="${pt("pay")}" style="margin-bottom:10px"><input id="tn_ph" value="${esc(x.cfg.pay_holder||"")}" placeholder="${pt("holder")}" style="margin-bottom:10px"><input id="tn_sp" value="${esc(x.cfg.support||"")}" placeholder="${pt("sup")}" style="margin-bottom:12px"><button class="btn" onclick="tnSave()">${pt("save")}</button><small style="color:var(--mut);display:block;margin-top:10px">${pt("floor")}</small></div>`}
 async function tnSave(){const r=await api("/api/admin/tn",{pay_value:$("#tn_pv").value,pay_holder:$("#tn_ph").value,support:$("#tn_sp").value});
  if(r&&r.ok){toast(pt("saved"));S.cat=(await api("/api/catalog"))||S.cat;tnLoad()}else alert((r&&r.msg)||pt("err"))}
+/* ---- Platforma egasining admin paneli: ulangan botlar ---- */
+async function abLoad(){const r=await api("/api/admin/bots");if(r&&r.ok){S.ab=r;if(S.view=="adm"||S.view=="abots"){const y=scrollY;render();scrollTo(0,y)}}else if(S.view=="abots")alert(t("err"))}
+function abOpen(){go("abots");abLoad()}
+function abCard(){const x=S.ab;
+ return `<div class="card gr" onclick="abOpen()" style="margin-bottom:10px"><div class="av" style="width:64px;height:64px;background:#2a2150;color:#a78bfa;border-radius:16px;flex:none;font-size:28px">🤖</div><div style="flex:1;min-width:0"><b style="font-size:18px">Ulangan botlar: ${x?x.total:"..."}</b><br><small style="color:var(--mut);font-size:14px">${x?`Faol: ${x.active} · O'chirilgan: ${x.total-x.active}`:"Yuklanmoqda"}</small></div><span style="font-size:22px;color:var(--mut)">›</span></div>`}
+function abv(){const x=S.ab,head=`<div class="adm-wrap">`+admBack("adm","🤖 Ulangan botlar");
+ if(!x)return head+`<p style="color:var(--mut)">Yuklanmoqda...</p></div>`;
+ const row=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span style="color:var(--mut)">${k}</span><b style="text-align:right;word-break:break-all">${v}</b></div>`,
+  txt=v=>v?esc(String(v)):"—",num=v=>v==null?"—":v,money=v=>v==null?"—":fmt(v)+" "+t("cur");
+ const list=x.bots.map(b=>`<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px"><b style="font-size:19px;word-break:break-all">${b.bot?"@"+esc(b.bot):"#"+b.id}</b><span class="pill">${b.status=="active"?"faol":"o'chirilgan"}</span></div>`
+  +row("Bot raqami","#"+b.id)+row("Ulangan sana",b.created?new Date(b.created*1000).toLocaleDateString("ru-RU"):"—")
+  +row("Egasi",txt(b.owner_name))+row("Username",b.owner_username?"@"+esc(b.owner_username):"—")+row("Telegram ID",b.owner_uid)+row("Telefon",txt(b.owner_phone))
+  +row("Egasining balansi",money(b.balance))+row("Ustama",b.markup+"%")
+  +row("Mijozlar",num(b.users))+row("Bajarilgan buyurtmalar",num(b.orders))+row("Savdo summasi",money(b.sales))
+  +row("Karta / telefon",txt(b.pay_value))+row("Karta egasi",txt(b.pay_holder))+row("Qo'llab-quvvatlash",txt(b.support))
+  +(b.bot?`<button class="btn" style="background:var(--card2);margin-top:10px" onclick="openCh('https://t.me/${esc(b.bot)}')">Botga o'tish</button>`:"")+`</div>`).join("");
+ return head+`<div class="card"><b style="font-size:20px">Jami: ${x.total}</b><br><small style="color:var(--mut)">Faol: ${x.active} · O'chirilgan: ${x.total-x.active}</small></div>`+(list||`<p style="color:var(--mut)">Hali bot ulanmagan.</p>`)+`</div>`}

@@ -6,7 +6,7 @@ Ulgurji balans mijozning platforma botidagi oddiy balansidan to'ldiriladi (mavju
 import json, logging, re, urllib.request
 from aiohttp import web
 import asyncio
-import database as D, tenant as TN
+import config as C, database as D, tenant as TN
 
 MAX_BOTS = 3                      # bitta foydalanuvchi ulay oladigan botlar soni
 MIN_FUND, MAX_FUND = 10, 20000    # bir marta o'tkaziladigan summa chegarasi (TJS)
@@ -116,7 +116,30 @@ async def disconnect(r):
     except Exception: logging.exception("disconnect: delete_webhook")
     TN.set_status(t.id, "paused"); return web.json_response({"ok": True})
 
+# ---- Platforma egasi: barcha ulangan botlar ro'yxati (token qaytarilmaydi) ----
+def _bot_info(row):
+    cfg = json.loads(row["cfg"] or "{}")
+    x = {"id": row["id"], "bot": row["bot_username"] or "", "status": row["status"], "created": row["created"],
+         "owner_uid": row["owner_uid"], "owner_name": "", "owner_username": "", "owner_phone": "", "balance": _bal(row["owner_uid"]),
+         "markup": row["markup"] or 0, "pay_value": cfg.get("pay_value", ""), "pay_holder": cfg.get("pay_holder", ""), "support": cfg.get("support", ""),
+         "users": None, "orders": None, "sales": None}
+    o = D.conn(0).execute("SELECT name, username, phone FROM users WHERE id=?", (row["owner_uid"],)).fetchone()
+    if o: x.update(owner_name=o["name"] or "", owner_username=o["username"] or "", owner_phone=o["phone"] or "")
+    try:
+        c = D.conn(row["id"])
+        x["users"] = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        n, s = c.execute("SELECT COUNT(*), COALESCE(SUM(price),0) FROM orders WHERE status='done'").fetchone()
+        x["orders"], x["sales"] = n, round(s, 2)
+    except Exception: logging.exception("admin bots: t%s bazasi", row["id"])   # bitta buzuq baza ro'yxatni to'xtatmasin
+    return x
+
+async def admin_bots(r):
+    if TN.current().id or r["u"]["id"] != C.ADMIN_ID: return web.json_response({"error": "forbidden"}, status=403)
+    with TN._ml: rows = TN._m.execute("SELECT * FROM tenants WHERE status!='deleted' ORDER BY id DESC").fetchall()
+    bots = [_bot_info(x) for x in rows]
+    return web.json_response({"ok": True, "total": len(bots), "active": sum(b["status"] == "active" for b in bots), "bots": bots})
+
 def routes():
     return [web.get("/api/platform/mine", mine), web.post("/api/platform/connect", connect), web.post("/api/platform/settings", settings),
             web.get("/api/platform/wallet", wallet_log), web.post("/api/platform/disconnect", disconnect),
-            web.get("/api/admin/tn", tn_get), web.post("/api/admin/tn", tn_set)]
+            web.get("/api/admin/bots", admin_bots), web.get("/api/admin/tn", tn_get), web.post("/api/admin/tn", tn_set)]
