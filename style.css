@@ -4,3 +4,4 @@
 .hm .tbar.dx{align-items:center!important}
 html body.light #nav a:nth-of-type(3).on span{color:#0a52dc!important}html body:not(.light) #nav a:nth-of-type(3).on span{color:#fff!important}html body #nav a:nth-of-type(3).on::before{box-shadow:0 0 0 4px rgba(40,140,255,.22),0 0 20px rgba(40,140,255,.8),inset 0 1px 0 rgba(255,255,255,.5)}
 div.hm{overflow:visible!important;text-overflow:clip}
+html body #nav a:nth-of-type(3),html body #nav a:nth-of-type(3).on,html body.light #nav a:nth-of-type(3).on,html body:not(.light) #nav a:nth-of-type(3).on{background:none!important;box-shadow:none!important}
