@@ -1516,9 +1516,20 @@ def final_catalog(include_hidden=False):
     return base
 @owner
 def info_list(gid): return [{"img": (f"/gi/{gid}/{b['pos']}?v={b['ver']}" if b["has"] else ""), "txt": b["txt"] or ""} for b in D.info_get(gid)]
+def local_icon(gid, name=""):
+    """Repodagi ikonka fayli: <id>.png yoki <o'yin nomi>.png (/ico/ uchun)."""
+    nz = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())
+    want = {nz(gid), nz(gid[2:] if gid.startswith("g_") else gid), nz(name)} - {""}
+    return next((os.path.join(HERE, f) for f in os.listdir(HERE) if f.lower().endswith(".png") and nz(f[:-4]) in want), None)
+def has_icon(g):
+    gid = g["id"]
+    if not gid.startswith("g_"):   # app.js bu o'yinlar uchun /<id>.webp so'raydi (bo'lmasa .png beriladi)
+        return any(os.path.exists(os.path.join(HERE, gid + e)) for e in (".webp", ".png"))
+    return bool(local_icon(gid, g["name"])) or str(owner(D.icon_get)(gid) or "").startswith("https://")
 def public_catalog():
     gs = final_catalog()
     for g in gs:
+        g["ico"] = has_icon(g)
         for k in ("hidden", "hidden_regions", "tabmap"): g.pop(k, None)
         if g.get("stars"): g["stars"].pop("auto", None); g["stars"].pop("hidden", None); g["stars"].pop("ov", None)
         if g.get("infoblocks"): g["info"] = info_list(g["id"])
@@ -1808,10 +1819,8 @@ def _dl_icon(url, path):
     open(path, "wb").write(data); open(path + ".ct", "w").write(ct)
 async def ico(r):
     gid = re.sub(r"[^a-z0-9_]", "", r.match_info["g"].lower()); u = owner(D.icon_get)(gid)
-    nz = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())
     gm = next((x for x in all_games() if x["id"] == gid), None)
-    want = {nz(gid), nz(gid[2:] if gid.startswith("g_") else gid)} | ({nz(gm["name"])} if gm else set())
-    loc = next((os.path.join(HERE, f) for f in os.listdir(HERE) if f.lower().endswith(".png") and nz(f[:-4]) in want), None)   # o'yin nomi.png yoki id.png
+    loc = local_icon(gid, gm["name"] if gm else "")   # o'yin nomi.png yoki id.png
     if loc: return web.FileResponse(loc, headers={"Cache-Control": "public, max-age=3600"})
     path = os.path.join(ICO_DIR, gid)
     if not u or not u.startswith("https://"): return web.Response(status=404)

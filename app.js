@@ -74,7 +74,7 @@ const GIFTART = () => `<svg class="gart" viewBox="0 0 120 112" aria-hidden="true
 <g fill="#fff" opacity=".9"><circle cx="12" cy="24" r="2.2"/><circle cx="108" cy="22" r="2"/><circle cx="104" cy="70" r="1.6"/></g></svg>`;
 const bdg = (g) => g.dx ? '<b class="bdg a">AUTO</b>' : g.new ? '<b class="bdg n">NEW</b>' : "";
 const iu = (id) => String(id).startsWith("g_") ? `/ico/${id}` : `/${id}.webp?v=8`;
-const gi = (g) => `<img class="gimg" decoding="async" loading="lazy" src="${iu(g.id)}" onerror="this.style.display='none'">`;
+const gi = (g, fail = "this.style.display='none'") => `<img class="gimg" decoding="async" loading="lazy" src="${iu(g.id)}" onerror="${fail}">`;
 const hi = (p, w = 24) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 S.hideBal = !!localStorage.getItem("hidebal");
 const balTime = () => {const d = S.balAt;if (!d) return "";const p = (n) => String(n).padStart(2, "0");return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${p(d.getFullYear() % 100)} - ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;};
@@ -86,7 +86,7 @@ async function reloadBal() {if (S.balLoad) return;S.balLoad = true;render();
 function buyAcc(n) {const x = S.cat.accounts[n];modal(esc(x.title), t("acc_ask"), t("support"), () => {var _navigator$clipboard;(_navigator$clipboard = navigator.clipboard) === null || _navigator$clipboard === void 0 || _navigator$clipboard.writeText(`${x.title} — ${x.price} TJS (${x.id})`);go("sup");});}
 function gamesv() {return `<h1 style="margin:10px 0 16px">${t("all_games")}</h1><div class="grid3">${S.cat.games.map((g) => `<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("")}</div>`;}
 function menu() {var _tg$initDataUnsafe2;const u = S.u,tgu = (tg === null || tg === void 0 || (_tg$initDataUnsafe2 = tg.initDataUnsafe) === null || _tg$initDataUnsafe2 === void 0 ? void 0 : _tg$initDataUnsafe2.user) || { first_name: S.u.name || "" };
-  const games = S.cat.games.slice(0, 6).map((g) => `<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g)}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
+  const games = S.cat.games.filter((g) => g.ico !== false).map((g) => `<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g, "this.closest('.game').remove()")}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs = (S.u.tenant ? [] : S.cat.accounts || []).map((x, n) => `<div class="card acc">${x.img ? `<img src="${esc(x.img)}" onerror="this.remove()">` : ""}<b>${esc(x.title)}</b><small>${esc(x.game || "")}</small>${x.desc ? `<p>${esc(x.desc)}</p>` : ""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
   const body = S.tab == "acc" ? mkTop() + mkCards() + (accs || (S.mk && S.mk.length ? "" : `<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`)) : `<div class="grid3">${games}</div>`;
   const rt = u.rating && u.rating.count ? u.rating : null;
