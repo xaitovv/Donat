@@ -396,9 +396,26 @@ async def auto_note(kind, uid, amount, note=""):
         nm = H.escape(str((u["name"] if u else "") or "—"))
         await bot.send_message(C.ADMIN_ID, f"✅ <b>Avto qabul #{n}</b> · {kind}\n👤 {nm} · ID <code>{D.cid(uid)}</code>\n💰 <b>+{float(amount):g} TJS</b> balansga qo'shildi\n🕒 {now.strftime('%H:%M:%S')}" + (f"\n{note}" if note else "") + f"\n\n📊 Bugun: <b>{n} ta</b>, jami <b>{sm:g} TJS</b>", parse_mode="HTML")
     except Exception: logging.exception("auto_note")
+OPEN_BOT = "🤖 Открыть бот"
+def open_btn():
+    """Shaxsiy chat uchun: Mini App'ni ochadigan tugma qatori (havola sozlanmagan bo'lsa bo'sh)."""
+    url = app_url("/")
+    return [[InlineKeyboardButton(text=OPEN_BOT, web_app=WebAppInfo(url=url))]] if url else []
+BAL_T = {
+ "tg": "💳 Баланси ҳозира: <b>{bal} TJS</b>",
+ "ru": "💳 Текущий баланс: <b>{bal} TJS</b>",
+ "uz": "💳 Hozirgi balans: <b>{bal} TJS</b>",
+ "en": "💳 Current balance: <b>{bal} TJS</b>",
+}
 async def tell(uid, key, **kw):
     if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
-    try: await bot.send_message(uid, T[lang_of(uid)][key].format(**kw), parse_mode="HTML")
+    try:
+        l = lang_of(uid); text = T[l][key].format(**kw); kb = None
+        if key in ("okd", "dcpaid"):   # balans to'ldirildi: qancha qo'shildi va hozir qancha
+            u = D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()
+            if u: text += "\n\n" + BAL_T[l].format(bal=f"{u['balance']:.2f}")
+            rows = open_btn(); kb = InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+        await bot.send_message(uid, text, parse_mode="HTML", reply_markup=kb)
     except Exception: logging.exception("tell failed")
 _T4 = {
  "tg": dict(ordrej="❌ <b>Фармоиши шумо рад карда шуд.</b>\n\n🏷 Фармоиш: #{no}\n💰 <b>+{amt} TJS</b> ба балансатон баргардонида шуд.\nАгар хато шуда бошад, ба дастгирӣ нависед."),
@@ -469,7 +486,7 @@ async def rate(c: CallbackQuery):
     if o and D.q("INSERT OR IGNORE INTO ratings(oid,uid,stars,ts) VALUES(?,?,?,datetime('now'))", (oid, c.from_user.id, n)).rowcount:
         t = T[lang_of(c.from_user.id)]
         await c.message.edit_reply_markup()
-        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t["wr"], callback_data=f"rv{oid}")]])
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=t["wr"], callback_data=f"rv{oid}")]] + open_btn())
         await c.message.answer(t["thx"].format(s="⭐" * n), reply_markup=kb)
         await bot.send_message(C.ADMIN_ID, f"⭐ {n}/5 — #{oid}")
     await c.answer()
@@ -1379,7 +1396,12 @@ async def post_channel(oid):
         try:
             ch = await bot.get_chat(o["uid"]); un = ch.username or ""; nm = ch.full_name or nm
         except Exception as _e: log.warning("e'tiborsiz xato: %r", _e)   # foydalanuvchi ma'lumotini olib bo'lmasa, bazadagi ismi bilan yuboriladi
-        await bot.send_message(ch_target(), ch_text(o, nm, un), parse_mode="HTML", disable_notification=True)
+        kb = None
+        try:   # kanalda web_app tugmasi ishlamaydi, shuning uchun botga oddiy havola
+            me_ = await bot.me()
+            kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=OPEN_BOT, url=f"https://t.me/{me_.username}")]])
+        except Exception as _e: log.warning("e'tiborsiz xato: %r", _e)
+        await bot.send_message(ch_target(), ch_text(o, nm, un), parse_mode="HTML", disable_notification=True, reply_markup=kb)
     except Exception as e:
         logging.exception("kanalga yuborib bo'lmadi")
         if time.time() - CH_WARN["t"] > 3600:   # adminga soatiga bir marta xabar beramiz
