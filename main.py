@@ -3025,6 +3025,7 @@ async def main():
     app.router.add_post("/dc-webhook", dc_webhook)
     for f in ("style.css", "app.js", "platform.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
         app.router.add_get("/" + f, _static(f))
+    app.router.add_get("/auth-bg.webp", _img(os.path.join(HERE, "auth-bg.webp")))   # kirish ekrani foni
     for g in C.CATALOG["games"]:
         _regimg(app, g["id"])
     _have = {g["id"] for g in C.CATALOG["games"]}
