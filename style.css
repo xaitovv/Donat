@@ -5,3 +5,12 @@
 html body.light #nav a:nth-of-type(3).on span{color:#0a52dc!important}html body:not(.light) #nav a:nth-of-type(3).on span{color:#fff!important}html body #nav a:nth-of-type(3).on::before{box-shadow:0 0 0 4px rgba(40,140,255,.22),0 0 20px rgba(40,140,255,.8),inset 0 1px 0 rgba(255,255,255,.5)}
 div.hm{overflow:visible!important;text-overflow:clip}
 html body #nav a:nth-of-type(3),html body #nav a:nth-of-type(3).on,html body.light #nav a:nth-of-type(3).on,html body:not(.light) #nav a:nth-of-type(3).on{background:none!important;box-shadow:none!important}
+
+/* Telefon: sahifa yon tomonga siljimasin */
+html{overflow-x:hidden;overscroll-behavior-x:none}
+html body{overflow-x:clip;max-width:100%}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.game{min-width:0;overflow-wrap:anywhere}
+.hm .qk,.hm .nyt{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:360px){html body .htabs{margin:-12px -12px 10px}}
+div.hm{white-space:normal}

@@ -60,3 +60,24 @@ def test_heal_rolls_back_stale_transaction():
     D.q("SELECT 1")                      # q() stale tranzaksiyani tuzatishi kerak
     assert not D.db.in_transaction
     D._begin(); D.db.execute("COMMIT")   # keyingi BEGIN buzilmaydi
+
+
+def _bal(uid):
+    return D.q("SELECT balance FROM users WHERE id=?", (uid,)).fetchone()["balance"]
+
+
+def test_order_debit_and_single_refund():
+    D.user(10, "c"); D.q("UPDATE users SET balance=50 WHERE id=10")
+    assert D.buy(10, "UC", "1", 80) is None and _bal(10) == 50      # mablag' yetmaydi
+    oid = D.buy(10, "UC", "1", 30)
+    assert oid > 0 and _bal(10) == 20
+    assert D.buy(10, "UC", "1", 30) == -2 and _bal(10) == 20        # ikki marta bosish
+    assert D.cancel_order(oid) and _bal(10) == 50
+    assert D.cancel_order(oid) is None and _bal(10) == 50           # ikki marta qaytmaydi
+
+
+def test_topup_approved_only_once():
+    D.user(11, "d")
+    tid = D.add_topup(11, 25, "dc")
+    assert D.approve_topup(tid, 2) and _bal(11) == 25
+    assert D.approve_topup(tid, 2) is None and _bal(11) == 25

@@ -3043,13 +3043,17 @@ async def main():
     _k = asyncio.create_task(keepalive()); TASKS.add(_k)
     import signal
     def _bye():
+        async def one(t):   # har bir do'kon (mijoz) bazasi alohida saqlanadi
+            async with TN.use(t):
+                BK.get(t.id, {}).update(t=0.0, gt=0.0)   # "hozirgina saqlandi" cheklovini o'chiramiz
+                await backup_db(); await gd_backup()
         async def fin():
-            try: await asyncio.wait_for(backup_db(), 8)
+            try: await asyncio.wait_for(asyncio.gather(*(one(t) for t in TN.active()), return_exceptions=True), 20)
             except Exception: logging.exception("yakuniy zaxira")
             os._exit(0)
         asyncio.get_running_loop().create_task(fin())
     try: asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, _bye)
     except Exception as _e: log.warning("e'tiborsiz xato: %r", _e)
-    await dp.start_polling(bot_of(TN.OWNER))   # platforma egasining o'z boti polling'da qoladi (avvalgidek)
+    await dp.start_polling(bot_of(TN.OWNER), handle_signals=False)   # platforma egasining o'z boti polling'da qoladi (avvalgidek)
 if __name__ == "__main__":
     asyncio.run(main())
