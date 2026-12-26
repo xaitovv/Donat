@@ -660,17 +660,19 @@ function ptrIcon(d, spin) {
   const p = Math.min(d / PTR_MIN, 1);e.className = p >= 1 ? "on" : "";
   e.style.opacity = p;e.style.transform = `translate(-50%,${Math.round(p * 46)}px) rotate(${Math.round(p * 270)}deg)`;}
 (function () {
-  let y0 = null, x0 = 0, d = 0;
+  let y0 = null, x0 = 0, d = 0, scrolledAt = 0;
+  const top = () => Math.max(scrollY, document.documentElement.scrollTop, document.body.scrollTop) <= 0;
+  addEventListener("scroll", () => {scrolledAt = Date.now();}, { passive: true, capture: true });
   const can = (el) => {
-    if (ptrBusy || S.locked || PTR_SKIP.includes(S.view) || scrollY > 0 || !el.closest || !(el == document.body || el == document.documentElement || el.closest("#app")) || el.closest("input,textarea,select") || document.querySelector("#chk,#hsh")) return false;
-    for (let n = el; n && n != document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
+    if (ptrBusy || S.locked || PTR_SKIP.includes(S.view) || !top() || Date.now() - scrolledAt < 400 || !el.closest || !(el == document.body || el == document.documentElement || el.closest("#app")) || el.closest("input,textarea,select") || document.querySelector("#chk,#hsh")) return false;
+    for (let n = el; n; n = n.parentElement) if (n.scrollTop > 0) return false;
     return true;};
-  document.addEventListener("touchstart", (e) => {d = 0;y0 = e.touches.length == 1 && can(e.target) ? e.touches[0].clientY : null;if (y0 !== null) x0 = e.touches[0].clientX;}, { passive: true });
+  document.addEventListener("touchstart", (e) => {d = 0;y0 = e.touches.length == 1 && e.touches[0].clientY < innerHeight * .4 && can(e.target) ? e.touches[0].clientY : null;if (y0 !== null) x0 = e.touches[0].clientX;}, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (y0 === null) return;
     const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
-    if (scrollY > 0 || dy <= 0 || !d && dx > dy) {y0 = null;d = 0;ptrIcon(0);return;}
-    d = dy * .55;if (e.cancelable) e.preventDefault();ptrIcon(d);}, { passive: false });
+    if (!top() || dy <= 0 || !d && dx > dy) {y0 = null;d = 0;ptrIcon(0);return;}
+    d = dy * .55;ptrIcon(d);}, { passive: true });
   const end = (e) => {if (y0 === null) return;y0 = null;if (e.type == "touchend" && d >= PTR_MIN) ptrRefresh();else ptrIcon(0);d = 0;};
   document.addEventListener("touchend", end);document.addEventListener("touchcancel", end);
 })();
