@@ -557,18 +557,26 @@ function friends() {const l = `https://t.me/${S.cat.bot}?start=${S.u.ref}`,c = (
 
 const note = () => modal(t("notif"), t("notif_body"), t("gotit"));
 const sec = () => modal(t("security"), t("security_body"), t("gotit"));
+const PFL = { tg: ["Ҳисоб", "Танзимот", "Дастгирӣ"], ru: ["Аккаунт", "Настройки", "Поддержка"], uz: ["Hisob", "Sozlamalar", "Yordam"], en: ["Account", "Preferences", "Support"] };
+const LNG = [["uz", "O'zbek"], ["tg", "Тоҷикӣ"], ["ru", "Русский"], ["en", "English"]];
+const toggleTheme = () => {document.body.classList.toggle("light");localStorage.setItem("light", document.body.classList.contains("light") ? 1 : "");render();};
 function set() {var _tg$initDataUnsafe5;const u = S.u,tu = (tg === null || tg === void 0 || (_tg$initDataUnsafe5 = tg.initDataUnsafe) === null || _tg$initDataUnsafe5 === void 0 ? void 0 : _tg$initDataUnsafe5.user) || { first_name: S.u.name || "" },nm = esc(((tu.first_name || "") + " " + (tu.last_name || "")).trim() || "—"),light = document.body.classList.contains("light");
-  const av = tu.photo_url ? `<img src="${esc(tu.photo_url)}" style="width:100%;height:100%;object-fit:cover">` : ini(tu.first_name);
-  const mini = (lb, val, col) => `<div style="flex:1;background:#ffffff0d;border:1px solid #ffffff14;border-radius:18px;padding:14px 16px"><small style="color:var(--mut);font-weight:700;letter-spacing:.06em">${t(lb).toUpperCase()}</small><div style="font-size:26px;font-weight:800;margin-top:6px;color:${col}">${fmt(val)} <small style="font-size:13px;color:var(--mut);font-weight:600">${t("cur")}</small></div></div>`;
-  const rows = [["uplus", "#12302a", "#22c993", "invite", "go('friends')"], ["bell", "#33290f", "#facc15", "notif", "note()"], ["chat", "#12303a", "#38bdf8", "support", "go('sup')"], ["star", "#33290f", "#facc15", "reviews", "openReviews()"], ["shield", "#1d2347", "#8b7bff", "security", "sec()"]].concat(S.u.admin ? [["tools", "#2a2150", "#a78bfa", "!Admin panel (narx va mahsulotlar)", "admOpen()"]] : []).concat(!window.TN || window.TN == "0" ? [["users", "#12303a", "#38bdf8", "!" + pt("title"), "plOpen()"]] : []).map(([ic, bg, col, k, fn]) => `<div class="mr" onclick="${fn}"><div class="ti" style="background:${bg};color:${col}">${I(ic, 22)}</div><b>${k[0] == "!" ? k.slice(1) : t(k)}</b><span class="chv">${I("chev", 20)}</span></div>`).join("");
-  return `<h1 style="margin:10px 0 16px">${t("profile")}</h1>
-  <div class="card" style="background:linear-gradient(160deg,#171a33,#0d0f1c);padding:22px"><div class="flex" style="align-items:center;gap:16px;margin-bottom:18px"><div class="ring"><div>${av}</div></div><div style="min-width:0"><b style="font-size:20px">${nm}</b><br><small style="color:var(--mut)">${tu.username ? "@" + esc(tu.username) : ""}</small><div class="chip" onclick="cp(${tu.id || 0})">ID: ${tu.id || ""} ${I("copy", 14)}</div></div></div>
-  <div class="flex" style="margin-bottom:16px">${mini("balance", u.balance, "var(--tx)")}${mini("spent", u.spent, "#f59a0b")}</div><button class="btn" style="background:#3b3399" onclick="go('topup')">${t("topup")}</button></div>
-  <div class="card" style="padding:0"><div class="mr" style="border:0;padding-bottom:12px"><div class="ti" style="background:#12303a;color:#38bdf8">${I("globe", 22)}</div><b>${t("lang")}</b></div><div style="padding:0 16px 16px"><div class="seg" style="margin:0">${[["uz", "O'zbek"], ["tg", "Тоҷикӣ"], ["ru", "Русский"], ["en", "English"]].map(([k, n]) => `<a class="${LANG == k ? "on" : ""}" onclick="chLang('${k}')">${n}</a>`).join("")}</div></div>
-  <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="openPromo()"><div class="ti" style="background:#33290f;color:#facc15">${I("gift", 22)}</div><b>${t("promo_title")}</b><span class="chv">${I("chev", 20)}</span></div>
-  <div class="mr" style="border-top:1px solid var(--line);border-bottom:0" onclick="document.body.classList.toggle('light');localStorage.setItem('light',document.body.classList.contains('light')?1:'');render()"><div class="ti" style="background:#1d2347;color:#8b7bff">${I("moon", 22)}</div><b>${t("night")}</b><div class="sw ${light ? "off" : ""}"></div></div></div>
-  <div class="card" style="padding:0">${rows}</div>
-  ${u.web ? `<div class="card" style="padding:0"><div class="mr" style="border:0" onclick="webLogout()"><div class="ti" style="background:#3a1a22;color:#ff6b6b">🚪</div><b>${window.authT ? authT("logout") : "Log out"}</b></div></div>` : ""}`;}
+  const av = tu.photo_url ? `<img src="${esc(tu.photo_url)}" alt="">` : ini(tu.first_name);
+  const row = (ic, label, fn, val, right) => `<div class="pf-row" onclick="${fn}">${I(ic, 20)}<b>${label}</b>${val ? `<small>${val}</small>` : ""}${right || '<span class="pf-ar">→</span>'}</div>`;
+  const group = (title, rows) => `<div class="pf-lbl">${title}</div><div class="pf-box">${rows}</div>`;
+  const L = PFL[LANG] || PFL.tg,lang = (LNG.find((x) => x[0] == LANG) || ["", ""])[1];
+  const langs = S.langOpen ? `<div class="pf-langs">${LNG.map(([k, n]) => `<a class="${LANG == k ? "on" : ""}" onclick="S.langOpen=false;chLang('${k}')">${n}</a>`).join("")}</div>` : "";
+  const account = row("uplus", t("invite"), "go('friends')") + row("bell", t("notif"), "note()") + row("shield", t("security"), "sec()") +
+    (u.admin ? row("tools", "Admin panel", "admOpen()") : "") + (!window.TN || window.TN == "0" ? row("users", pt("title"), "plOpen()") : "");
+  const prefs = row("globe", t("lang"), "S.langOpen=!S.langOpen;render()", lang) + langs +
+    row("moon", t("night"), "toggleTheme()", "", `<div class="sw ${light ? "off" : ""}"></div>`) + row("gift", t("promo_title"), "openPromo()");
+  const help = row("chat", t("support"), "go('sup')") + row("star", t("reviews"), "openReviews()");
+  const money = (lb, val) => `<div><small>${t(lb)}</small><b>${fmt(val)} <i>${t("cur")}</i></b></div>`;
+  return `<div class="pf"><h1>${t("profile")}</h1>
+  <div class="pf-box pf-me"><div class="pf-user"><div class="pf-av">${av}</div><div class="pf-name"><b>${nm}</b><small>${tu.username ? "@" + esc(tu.username) : ""}</small><span onclick="cp(${tu.id || 0})">ID: ${tu.id || ""} ${I("copy", 13)}</span></div></div>
+  <div class="pf-money">${money("balance", u.balance)}${money("spent", u.spent)}</div><button class="btn" onclick="go('topup')">${t("topup")}</button></div>
+  ${group(L[0], account)}${group(L[1], prefs)}${group(L[2], help)}
+  ${u.web ? `<div class="pf-box pf-out">${row("back", window.authT ? authT("logout") : "Log out", "webLogout()")}</div>` : ""}</div>`;}
 const TOPC = {};
 function openTop(k) {S.tk = k;S.tp = "week";loadTop();}
 async function loadTop() {const key = S.tk + S.tp;S.top = TOPC[key] || [];S.topWait = !TOPC[key];go("top");
