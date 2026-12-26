@@ -54,10 +54,17 @@ async function init() {
   if (cat) S.cat = cat;
   render();deepLink();hideSplash();prefetch();bootSave();}
 setInterval(bootSave, 10000);
+// Skeleton: yuklanayotganda sahifa shaklidagi kulrang bloklar
+function skel(kind, n = 5) {
+  const b = (c) => `<i class="sk ${c}"></i>`,rep = (h, k) => Array(k).fill(h).join("");
+  const row = `<div class="sk-row">${b("sk-av")}<div>${b("sk-l")}${b("sk-s")}</div>${b("sk-v")}</div>`,card = `<div class="sk-card">${b("sk-l")}${b("sk-s")}${b("sk-l")}</div>`;
+  const body = kind == "hist" ? `${b("sk-tabs")}<div class="sk-chips">${rep(b("sk-chip"), 3)}</div><div class="sk-box">${rep(row, n)}</div>` :
+    kind == "rev" ? `${b("sk-h")}${b("sk-big")}${rep(card, 3)}` : kind == "cards" ? rep(card, n) : `<div class="sk-box">${rep(row, n)}</div>`;
+  return `<div class="skw" role="status" aria-busy="true">${body}</div>`;}
 function render() {
   if (S.locked) return;
   const v = S.view,m = { games: gamesv, menu, game, topup, meth, hist, friends, set, rev, sup: supv, tk: tkv, top: topv, res: resv, adm, adgs, admg, adu, adus, ads, adt, ada, adb, pay: payv, plat: platv, abots: abv, adp, mkn, mkd, mkm },sub = ["adt", "mkn", "mkd", "mkm", "game", "topup", "meth", "pay", "rev", "res", "sup", "tk", "adm", "adgs", "admg", "adu", "adus", "ads", "ada", "adb", "adp", "plat", "abots"].includes(v);
-  $("#app").innerHTML = URLS[v] && !HAVE[v] ? '<div class="ld"></div>' : m[v]();
+  $("#app").innerHTML = URLS[v] && !HAVE[v] ? skel(v) : m[v]();
   const hc = document.body.classList.contains("light") ? "#e6f0ff" : "#030a1c";try {var _tg$setHeaderColor, _tg$setBackgroundColo;tg === null || tg === void 0 || (_tg$setHeaderColor = tg.setHeaderColor) === null || _tg$setHeaderColor === void 0 || _tg$setHeaderColor.call(tg, hc);tg === null || tg === void 0 || (_tg$setBackgroundColo = tg.setBackgroundColor) === null || _tg$setBackgroundColo === void 0 || _tg$setBackgroundColo.call(tg, hc);} catch (e) {}
   const nn = v == "res" || v == "tk" || sub && !["sup", "tk"].includes(v);document.body.classList.toggle("chatv", v == "tk");$("#nav").style.display = nn ? "none" : "";document.body.classList.toggle("nonav", nn);
   const at = ["sup", "tk"].includes(v) ? "sup" : v == "top" ? "friends" : ["set", "plat"].includes(v) ? "set" : ["adm", "adgs", "admg", "adu", "adus", "ads", "adt", "ada", "adb", "adp", "abots"].includes(v) ? "" : sub ? "menu" : v;
@@ -74,7 +81,7 @@ const GIFTART = () => `<svg class="gart" viewBox="0 0 120 112" aria-hidden="true
 <g fill="#fff" opacity=".9"><circle cx="12" cy="24" r="2.2"/><circle cx="108" cy="22" r="2"/><circle cx="104" cy="70" r="1.6"/></g></svg>`;
 const bdg = (g) => g.dx ? '<b class="bdg a">AUTO</b>' : g.new ? '<b class="bdg n">NEW</b>' : "";
 const iu = (id) => String(id).startsWith("g_") ? `/ico/${id}` : `/${id}.webp?v=8`;
-const gi = (g, fail = "this.style.display='none'") => `<img class="gimg" decoding="async" loading="lazy" src="${iu(g.id)}" onerror="${fail}">`;
+const gi = (g, fail = "this.style.display='none';this.parentNode.classList.add('got')") => `<img class="gimg" decoding="async" loading="lazy" src="${iu(g.id)}" onload="this.parentNode.classList.add('got')" onerror="${fail}">`;
 const hi = (p, w = 24) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 S.hideBal = !!localStorage.getItem("hidebal");
 const balTime = () => {const d = S.balAt;if (!d) return "";const p = (n) => String(n).padStart(2, "0");return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${p(d.getFullYear() % 100)} - ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;};
@@ -88,7 +95,7 @@ function gamesv() {return `<h1 style="margin:10px 0 16px">${t("all_games")}</h1>
 function menu() {var _tg$initDataUnsafe2;const u = S.u,tgu = (tg === null || tg === void 0 || (_tg$initDataUnsafe2 = tg.initDataUnsafe) === null || _tg$initDataUnsafe2 === void 0 ? void 0 : _tg$initDataUnsafe2.user) || { first_name: S.u.name || "" };
   const games = S.cat.games.filter((g) => g.ico !== false).map((g) => `<div class="game" onclick="openGame('${g.id}')"><i style="background:${esc(g.color)}">${gi(g, "this.closest('.game').remove()")}${esc(g.icon)}${bdg(g)}</i>${esc(g.name)}</div>`).join("");
   const accs = (S.u.tenant ? [] : S.cat.accounts || []).map((x, n) => `<div class="card acc">${x.img ? `<img src="${esc(x.img)}" onerror="this.remove()">` : ""}<b>${esc(x.title)}</b><small>${esc(x.game || "")}</small>${x.desc ? `<p>${esc(x.desc)}</p>` : ""}<button class="btn" onclick="buyAcc(${n})">${t("acc_buy")} · ${fmt(x.price)} TJS</button></div>`).join("");
-  const body = S.tab == "acc" ? mkTop() + mkCards() + (accs || (S.mk && S.mk.length ? "" : `<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`)) : `<div class="grid3">${games}</div>`;
+  const body = S.tab == "acc" ? mkTop() + mkCards() + (accs || (!S.mk && !S.u.tenant ? skel("cards", 2) : S.mk && S.mk.length ? "" : `<div class="card" style="text-align:center;color:var(--mut)">${t("acc_empty")}</div>`)) : `<div class="grid3">${games}</div>`;
   const rt = u.rating && u.rating.count ? u.rating : null;
   return `<div class="hm"><div class="tbar dx"><button class="hbtn dxb hmb" onclick="drOpen()" aria-label="menu">${hi('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
   <div class="dxbrand" onclick="drOpen()"><i class="ar ar-logo"></i><div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
@@ -371,7 +378,7 @@ const uav = (x, sz) => `<div class="av" style="position:relative;flex:none;width
 const AS0 = () => ({ period: "7", data: null });
 async function admStats(reset) {if (reset || !S.as) S.as = AS0();const A = S.as;const r = await api("/api/admin/stats?period=" + A.period);if (r && r.ok) {A.data = r;render();} else alert(t("err"));}
 function asSet(p) {S.as.period = p;admStats();}
-function ads() {const A = S.as || AS0();if (!A.data) {admStats(true);return admBack("adm", "📊 Statistika") + `<p style="text-align:center;color:var(--mut);margin-top:40px">Yuklanmoqda...</p>`;}
+function ads() {const A = S.as || AS0();if (!A.data) {admStats(true);return admBack("adm", "📊 Statistika") + skel("cards", 4);}
   const d = A.data,seg = `<div class="seg" style="margin:0 0 14px">${[["7", "7 kun"], ["30", "30 kun"], ["all", "Hammasi"]].map(([v, n]) => `<a class="${A.period == v ? "on" : ""}" onclick="asSet('${v}')">${n}</a>`).join("")}</div>`;
   const max = Math.max(1, ...d.chart.map((x) => x.s));
   const bars = d.chart.map((x) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0"><div style="width:100%;max-width:22px;height:${Math.max(3, Math.round(x.s / max * 90))}px;background:linear-gradient(180deg,#8b7bff,#5c4dd6);border-radius:5px 5px 0 0" title="${x.d}: ${fmt(x.s)} c."></div><small style="color:var(--mut);font-size:10px">${x.d.split("-")[1]}</small></div>`).join("");
@@ -390,7 +397,7 @@ async function admExport(period) {toast("Tayyorlanmoqda...");const r = await api
 
 // ---------- ADMIN PANEL: SHUBHALI FAOLIYAT ----------
 async function admAlerts(reset) {const r = await api("/api/admin/alerts");if (r && r.ok) {S.ada = r;render();} else if (reset) alert(t("err"));}
-function ada() {if (!S.ada) {admAlerts(true);return admBack("adm", "🚨 Shubhali faoliyat") + `<p style="text-align:center;color:var(--mut);margin-top:40px">Yuklanmoqda...</p>`;}
+function ada() {if (!S.ada) {admAlerts(true);return admBack("adm", "🚨 Shubhali faoliyat") + skel("cards", 4);}
   const a = S.ada.alerts;
   const rows = a.length ? a.map((x) => `<div class="card" style="margin-bottom:10px;${x.seen ? "opacity:.55" : "border-color:#f8717155"}"><div class="flex" style="justify-content:space-between;align-items:flex-start;gap:10px">
     <div style="flex:1;min-width:0"><b>${x.blocked ? "🔒 " : ""}${esc(x.name || "Noma'lum")}</b> ${x.username ? `<span style="color:var(--mut)">@${esc(x.username)}</span>` : ""}<br><small style="color:var(--mut)">ID: ${x.uid} · ${esc(x.ts)}</small><p style="margin:8px 0 0;color:#fca5a5">⚠️ ${esc(x.detail)}</p></div></div>
@@ -611,7 +618,7 @@ async function loadTop() {const key = S.tk + S.tp;S.top = TOPC[key] || [];S.topW
 function topv() {const T = S.top || [],tp = S.tp || "week";
   const rows = T.map((x, i) => {const m = ["🥇", "🥈", "🥉"][i];return `<div class="rk ${i < 3 ? "gold" : ""}"><span style="width:34px;text-align:center;font-size:${m ? 22 : 16}px;color:var(--mut);font-weight:700">${m || i + 1}</span><div class="av" style="position:relative;width:52px;height:52px;background:hsl(${((x.name || "?").charCodeAt(0) || 0) * 37 % 360} 55% 42%)">${ini(x.name)}${avi(x.av)}</div><b class="tr" style="flex:1">${esc(x.name)}</b><b style="flex:none">${fmt(x.total)} TJS</b></div>`;}).join("");
   return `<div class="flex" style="align-items:center;gap:14px;margin:8px 0 18px"><div class="av" style="background:var(--card);border:1px solid var(--line);color:var(--tx);width:48px;height:48px" onclick="go('friends')">${I("back", 22)}</div><h1>${t(S.tk == "donors" ? "top_donors" : "top_topups")}</h1></div>
-  <div class="seg" style="margin:0 0 16px">${[["week", "week"], ["month", "month"], ["all", "alltime"]].map(([k, n]) => `<a class="${tp == k ? "on" : ""}" onclick="S.tp='${k}';loadTop()">${t(n)}</a>`).join("")}</div>${rows || (S.topWait ? '<div class="ld"></div>' : `<p style="color:var(--mut);text-align:center;margin-top:40px">${t("no_data")}</p>`)}`;}
+  <div class="seg" style="margin:0 0 16px">${[["week", "week"], ["month", "month"], ["all", "alltime"]].map(([k, n]) => `<a class="${tp == k ? "on" : ""}" onclick="S.tp='${k}';loadTop()">${t(n)}</a>`).join("")}</div>${rows || (S.topWait ? skel("top", 7) : `<p style="color:var(--mut);text-align:center;margin-top:40px">${t("no_data")}</p>`)}`;}
 async function chLang(l) {await setLang(l);api("/api/lang", { lang: l });render();}
 init();
 setInterval(async () => {if (S.view != "friends" || !S.u || document.hidden) return;const o = (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0);await refreshMe();if (S.view == "friends" && o != (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0)) render();}, 15000);
@@ -692,7 +699,7 @@ let _pgT;function pgIn() {const e = document.getElementById("app");if (!e) retur
 
 /* ===== AKKAUNT BOZORI ===== */
 const MKSRC = ["Google", "Facebook", "Apple ID", "Supercell ID", "VK", "Telegram", "Email", "Garena", "Twitter/X"],MKREG = ["Tajikistan", "Russia", "Uzbekistan", "Kazakhstan", "Global", "Europe", "Asia", "USA"];
-async function mkLoad() {var _S$u;if ((_S$u = S.u) !== null && _S$u !== void 0 && _S$u.tenant) return;const r = await api("/api/mk/list");if (r !== null && r !== void 0 && r.ok) {S.mk = r.items;S.mkc = r;if (S.view == "games" || S.view == "menu") render();}}
+async function mkLoad() {var _S$u;if ((_S$u = S.u) !== null && _S$u !== void 0 && _S$u.tenant) return;const r = await api("/api/mk/list");if (r !== null && r !== void 0 && r.ok) {S.mk = r.items;S.mkc = r;if (S.view == "games" || S.view == "menu") render();} else if (!S.mk) {S.mk = [];if (S.view == "menu") render();}}
 function mkTop() {var _S$u2;if ((_S$u2 = S.u) !== null && _S$u2 !== void 0 && _S$u2.tenant) return "";return `<div class="mkbar"><button class="btn" onclick="mkNew()">➕ ${t("mk_sell")}</button><button class="btn sec" onclick="mkMine()">📦 ${t("mk_mine")}</button></div>`;}
 function mkGame(x) {return x.game && MKGM[x.game] ? MKGM[x.game][0] : (x.title || "").split(" · ")[0];}
 function mkRows(x, full) {const r = (k, v) => `<div class="mkrow"><span>${t(k)}</span><b>${v}</b></div>`;
@@ -755,7 +762,7 @@ let _adtT;function adtQ(v) {S.at.q = v;S.at.focus = 1;clearTimeout(_adtT);_adtT 
 function adt() {const A = S.at || (S.at = { d: "today", dup: false, q: "", data: null }),D = A.data;
   const seg = `<div class="seg" style="margin:0 0 12px">${[["today", "Bugun"], ["yesterday", "Kecha"], ["7", "7 kun"], ["30", "30 kun"]].map(([v, n]) => `<a class="${A.d == v ? "on" : ""}" onclick="adtSet('d','${v}')">${n}</a>`).join("")}</div>`;
   const flt = `<div style="display:flex;gap:8px;margin-bottom:12px"><input id="adt_q" placeholder="ID yoki ism" value="${esc(A.q || "")}" oninput="adtQ(this.value)" style="flex:1"><button class="btn ${A.dup ? "" : "sec"}" style="min-height:48px;padding:0 16px;font-size:14px;flex:none" onclick="adtSet('dup',!S.at.dup)">⚠️ Takror</button></div>`;
-  if (!D) return admBack("adm", "💳 To'ldirishlar") + seg + flt + `<p style="text-align:center;color:var(--mut);margin-top:30px">Yuklanmoqda...</p>`;
+  if (!D) return admBack("adm", "💳 To'ldirishlar") + seg + flt + skel("cards", 4);
   const st = { done: ["Qabul", "#4ade80"], pending: ["Kutilmoqda", "#f5b301"], rejected: ["Rad", "#ef4444"], expired: ["Eskirdi", "#9ca3af"] };
   const list = D.items.filter((x) => !A.dup || x.dup).map((x) => {const s = st[x.status] || [x.status, "var(--mut)"];return `<div class="card" style="${x.dup ? "border-color:#ef4444" : ""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">${fmt(x.amount)} TJS</b><span class="mkst" style="color:${s[1]}">${s[0]}</span></div><div style="color:var(--mut);font-size:13px;margin-top:6px">${esc(x.ts)} · ${esc(x.method || "—")}</div><div style="margin-top:6px;font-size:14px">🆔 <b>${x.cid}</b> · ${esc(x.name || "—")} <small style="color:var(--mut)">TG ${x.uid}</small></div>${x.dup ? `<div style="margin-top:8px;color:#ef4444;font-size:13px;font-weight:700">${x.gap <= 30 ? "🔴 Takror! " : "⚠️ Takror bo'lishi mumkin: "}shu mijozga shu summa ${x.gap} daq. oralig'ida qayta qo'shilgan</div>` : ""}</div>`;}).join("");
   return admBack("adm", "💳 To'ldirishlar") + seg + `<div class="card" style="display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:20px">${D.n}</b><br><small style="color:var(--mut)">qabul</small></div><div><b style="font-size:20px">${fmt(D.sum)}</b><br><small style="color:var(--mut)">TJS</small></div><div><b style="font-size:20px;color:${D.dups ? "#ef4444" : "inherit"}">${D.dups}</b><br><small style="color:var(--mut)">takror?</small></div></div>` + flt + (list || `<p style="text-align:center;color:var(--mut);margin-top:30px">—</p>`);}

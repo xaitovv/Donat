@@ -21,7 +21,7 @@ async function plSave(id){const r=await api("/api/platform/settings",{id,pay_val
  if(r&&r.ok){toast(pt("saved"));plOpen()}else alert((r&&r.msg)||pt("err"))}
 /* ---- Mijozning o'z botidagi admin paneli kartasi: ulgurji balans + to'lov raqami ---- */
 async function tnLoad(){const r=await api("/api/admin/tn");if(r&&r.ok){S.tn=r;if(S.view=="adm"){const y=scrollY;render();scrollTo(0,y)}}}
-function tnCard(){const x=S.tn;if(!x)return `<div class="card"><small style="color:var(--mut)">...</small></div>`;
+function tnCard(){const x=S.tn;if(!x)return skel("cards",1);
  const low=x.wallet<50;
  return `<div class="card"><div class="lbl" style="margin-top:0">${pt("wallet").toUpperCase()}</div><div style="font-size:30px;font-weight:800;color:${low?"#f87171":"#22c993"}">${fmt(x.wallet)} <small style="font-size:14px;color:var(--mut)">${t("cur")}</small></div>
   <small style="color:var(--mut);display:block;margin:8px 0 12px">${pt("low")}</small>${x.plat_bot?`<button class="btn" style="background:var(--card2)" onclick="openCh('https://t.me/${esc(x.plat_bot)}')">${pt("topup_at")}</button>`:""}</div>
@@ -34,7 +34,7 @@ function abOpen(){go("abots");abLoad()}
 function abCard(){const x=S.ab;
  return `<div class="card gr" onclick="abOpen()" style="margin-bottom:10px"><div class="av" style="width:64px;height:64px;background:#2a2150;color:#a78bfa;border-radius:16px;flex:none;font-size:28px">🤖</div><div style="flex:1;min-width:0"><b style="font-size:18px">Ulangan botlar: ${x?x.total:"..."}</b><br><small style="color:var(--mut);font-size:14px">${x?`Faol: ${x.active} · O'chirilgan: ${x.total-x.active}`:"Yuklanmoqda"}</small></div><span style="font-size:22px;color:var(--mut)">›</span></div>`}
 function abv(){const x=S.ab,head=`<div class="adm-wrap">`+admBack("adm","🤖 Ulangan botlar");
- if(!x)return head+`<p style="color:var(--mut)">Yuklanmoqda...</p></div>`;
+ if(!x)return head+skel("cards",2)+`</div>`;
  const row=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0"><span style="color:var(--mut)">${k}</span><b style="text-align:right;word-break:break-all">${v}</b></div>`,
   txt=v=>v?esc(String(v)):"—",num=v=>v==null?"—":v,money=v=>v==null?"—":fmt(v)+" "+t("cur");
  const list=x.bots.map(b=>`<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px"><b style="font-size:19px;word-break:break-all">${b.bot?"@"+esc(b.bot):"#"+b.id}</b><span class="pill">${b.status=="active"?"faol":"o'chirilgan"}</span></div>`
