@@ -533,6 +533,33 @@ async function admSave() {const a = S.ad,b = $("#a_save");if (b) b.disabled = tr
   const r = await api("/api/admin/save", { game: a.id, edits, adds, dels: a.dels.map((x) => x.slice(1)), regions, hide_game: !!a.hide });
   if (r && r.ok) {toast("Saqlandi ✓");S.cat = (await api("/api/catalog")) || S.cat;admLoad(a.id, a.cur, true);} else {if (b) b.disabled = false;alert(r && r.msg || t("err"));}}
 const stamp = (d, day) => {const p = (n) => String(n).padStart(2, "0"),x = `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`;return day ? x : `${x} - ${p(d.getHours())}:${p(d.getMinutes())}`;};
+const CHK = {
+  tg: { date: "Санаи амалиёт", time: "Вақти амалиёт", no: "Рақами фармоиш", game: "Бозӣ", item: "Маҳсулот", pid: "ID / Username", nick: "Никнейм", sum: "Маблағ", status: "Ҳолат", share: "Фиристодан", copy: "Нусха", again: "Такрор", help: "Дастгирӣ", close: "Пӯшидан" },
+  ru: { date: "Дата операции", time: "Время операции", no: "Номер заказа", game: "Игра", item: "Товар", pid: "ID / Username", nick: "Никнейм", sum: "Сумма", status: "Статус", share: "Поделиться", copy: "Копировать", again: "Повторить", help: "Поддержка", close: "Закрыть" },
+  uz: { date: "Sana", time: "Vaqt", no: "Buyurtma raqami", game: "O'yin", item: "Mahsulot", pid: "ID / Username", nick: "Nikneym", sum: "Summa", status: "Holat", share: "Ulashish", copy: "Nusxalash", again: "Takrorlash", help: "Yordam", close: "Yopish" },
+  en: { date: "Date", time: "Time", no: "Order number", game: "Game", item: "Product", pid: "ID / Username", nick: "Nickname", sum: "Amount", status: "Status", share: "Share", copy: "Copy", again: "Repeat", help: "Support", close: "Close" } };
+const chkRows = (x) => {const L = CHK[LANG] || CHK.tg,d = String(x.date);
+  return [[L.date, d.slice(0, 10)], [L.time, d.slice(11)], [L.no, "#" + x.id], [L.game, x.game], [L.item, x.item || x.title], [L.pid, x.pid], [L.nick, x.nick], [L.sum, fmt(x.price) + " TJS"], [L.status, t(ST[x.status] || "st_wait")]].filter((r) => r[1]);};
+const chkText = (x) => "DIAVEX SHOP\n" + chkRows(x).map(([k, v]) => `${k}: ${v}`).join("\n");
+const chkFind = (id) => (S.hist.orders || []).find((o) => o.id == id);
+const chkGame = (x) => S.cat.games.find((g) => g.name == x.game);
+function closeCheck() {const o = document.getElementById("chk");if (o) o.remove();}
+function openCheck(id) {const x = chkFind(id);if (!x) return;closeCheck();const L = CHK[LANG] || CHK.tg,rows = chkRows(x);
+  const cls = x.status == "done" ? "ok" : x.status == "cancelled" ? "no" : "wait";
+  const act = (ic, label, fn) => `<a onclick="${fn}"><i>${I(ic, 24)}</i><span>${label}</span></a>`;
+  const o = document.createElement("div");o.id = "chk";o.onclick = (e) => {if (e.target == o) closeCheck();};
+  o.innerHTML = `<div class="chk-sheet"><div class="chk-grip"></div>
+  <div class="chk-head"><img src="/logo.png" alt="" onerror="this.remove()"><div><b>DIAVEX SHOP</b><small>${t("dx_tag")}</small></div></div>
+  <div class="chk-list">${rows.map(([k, v], n) => `<div><span>${k}:</span><b${n == rows.length - 1 ? ` class="chk-${cls}"` : ""}>${esc(v)}</b></div>`).join("")}</div>
+  <div class="chk-stamp chk-${cls}"><small>DIAVEX SHOP</small><b>${esc(t(ST[x.status] || "st_wait")).toUpperCase()}</b></div>
+  <div class="chk-acts">${act("chat", L.share, `shareCheck(${+x.id})`)}${act("copy", L.copy, `copyCheck(${+x.id})`)}${chkGame(x) ? act("refresh", L.again, `againCheck(${+x.id})`) : ""}${act("users", L.help, "closeCheck();go('sup')")}</div>
+  <button class="chk-close" onclick="closeCheck()">${L.close}</button></div>`;
+  document.body.appendChild(o);}
+function shareCheck(id) {const x = chkFind(id);if (!x) return;
+  const url = `https://t.me/share/url?url=${encodeURIComponent("https://t.me/" + S.cat.bot)}&text=${encodeURIComponent(chkText(x))}`;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url);else window.open(url, "_blank");}
+function copyCheck(id) {const x = chkFind(id);if (!x || !navigator.clipboard) return;navigator.clipboard.writeText(chkText(x));toast(t("copied"));}
+function againCheck(id) {const x = chkFind(id),g = x && chkGame(x);if (!g) return;closeCheck();openGame(g.id);}
 function hist() {const H = S.hist,tab = S.htab == "fin" ? "fin" : "orders",f = (tab == "fin" ? S.ff : S.hf) || "all";
   const head = `<div class="htabs">${[["orders", "orders"], ["fin", "balance"]].map(([k, n]) => `<a class="${tab == k ? "on" : ""}" onclick="setH('htab','${k}')">${t(n)}</a>`).join("")}</div>
   <div class="hupd" onclick="refreshHist()">${t("updated")}: ${S.histAt ? stamp(S.histAt) : ""} ${I("refresh", 16)}</div>`;
@@ -540,10 +567,10 @@ function hist() {const H = S.hist,tab = S.htab == "fin" ? "fin" : "orders",f = (
   // sana bo'yicha guruhlash: har bir kun — bitta oq karta
   const days = (list, row) => {const g = new Map();list.forEach((x) => {const d = String(x.date).slice(0, 10);if (!g.has(d)) g.set(d, []);g.get(d).push(row(x, String(x.date).slice(11)));});
     const today = stamp(new Date(), true);return [...g].map(([d, r]) => `<div class="hday">${d == today ? t("today") : esc(d)}</div><div class="hbox">${r.join("")}</div>`).join("") || `<p class="hem">—</p>`;};
-  const line = (top, main, sub, right, mark, time) => `<div class="hline"><small>${top}</small><div><b class="hm">${main}</b><b class="hv">${right}${mark}</b></div><div><span>${sub}</span><span>${time}</span></div></div>`;
+  const line = (top, main, sub, right, mark, time, oid) => `<div class="hline"${oid ? ` onclick="openCheck(${+oid})"` : ""}><small>${top}</small><div><b class="hm">${main}</b><b class="hv">${right}${mark}</b></div><div><span>${sub}</span><span>${time}</span></div></div>`;
   const mark = (k, p) => `<i class="hk ${k}">${hi(p, 14)}</i>`,OK = mark("ok", '<path d="M5 12.500l4.500 4.500L19 7.500"/>'),NO = mark("no", '<path d="M7 7l10 10M17 7L7 17"/>'),WAIT = mark("wait", '<path d="M12 7v5l3 2"/>');
   if (tab == "orders") {const list = (H.orders || []).filter((x) => f == "all" || x.status == f || f == "pending" && x.status == "processing");
-    return head + chips([["all", "st_all"], ["done", "st_done"], ["pending", "st_wait"], ["cancelled", "st_cancel"]], "hf") + days(list, (x, time) => line(`${esc(x.game || "")} · #${x.id}`, esc(x.item || x.title), `<em class="st-${x.status}">${t(ST[x.status] || "st_wait")}</em>`, `${fmt(x.price)} TJS`, x.status == "done" ? OK : x.status == "cancelled" ? NO : WAIT, time));}
+    return head + chips([["all", "st_all"], ["done", "st_done"], ["pending", "st_wait"], ["cancelled", "st_cancel"]], "hf") + days(list, (x, time) => line(`${esc(x.game || "")} · #${x.id}`, esc(x.item || x.title), `<em class="st-${x.status}">${t(ST[x.status] || "st_wait")}</em>`, `${fmt(x.price)} TJS`, x.status == "done" ? OK : x.status == "cancelled" ? NO : WAIT, time, x.id));}
   const fin = H.fin || [],inc = fin.filter((x) => x.amount > 0).reduce((a, x) => a + x.amount, 0),exp = fin.filter((x) => x.amount < 0).reduce((a, x) => a - x.amount, 0);
   const sum = (lb, val, sg, c) => `<div class="card" style="margin:0"><small style="color:var(--mut)">${t(lb)}</small><div style="font-size:22px;font-weight:800;color:var(--${c});margin-top:4px">${sg}${fmt(val)} TJS</div></div>`;
   const name = (x) => x.title == "Top up" ? t("fin_topup") : x.title == "Referral bonus" ? t("fin_ref") : x.title == "Refund" ? t("fin_refund") : x.title.startsWith("Promo ") ? t("promo_title") + " " + x.title.slice(6) : x.title;

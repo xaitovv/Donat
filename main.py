@@ -2923,8 +2923,11 @@ async def top_api(r):
         rows = D.q(f"SELECT u.id uid, u.name, SUM(o.price) s FROM orders o JOIN users u ON u.id=o.uid WHERE o.status!='cancelled' {w} GROUP BY o.uid ORDER BY s DESC LIMIT 20", a)
     return web.json_response({"items": [{"name": _top_name(x["name"]), "total": round(x["s"] or 0, 2), "av": av_tok(x["uid"])} for x in rows]})
 async def history(r):
-    uid = r["u"]["id"]; f = lambda x: (lambda s: f"{s[8:10]}.{s[5:7]}.{s[:4]} {s[11:16]}" if len(s) >= 16 else s)(str(x or ""))
-    o = [{"id": x["id"], "title": x["title"], "price": x["price"], "status": x["status"], "date": f(x["ts"]), "game": x["game"] or "", "item": x["item"] or ""} for x in D.q("SELECT * FROM orders WHERE uid=? ORDER BY id DESC LIMIT 50", (uid,))]
+    uid = r["u"]["id"]
+    def f(x):   # bazada vaqt UTC: mijozga mahalliy vaqtda (TZ_HOURS) ko'rsatamiz
+        try: return (datetime.strptime(str(x)[:19], "%Y-%m-%d %H:%M:%S") + timedelta(hours=C.TZ_HOURS)).strftime("%d.%m.%Y %H:%M")
+        except ValueError: return str(x or "")
+    o = [{"id": x["id"], "title": x["title"], "price": x["price"], "status": x["status"], "date": f(x["ts"]), "game": x["game"] or "", "item": x["item"] or "", "pid": str(x["pid"] or ""), "nick": x["nick"] or ""} for x in D.q("SELECT * FROM orders WHERE uid=? ORDER BY id DESC LIMIT 50", (uid,))]
     n = [{"title": x["title"], "amount": x["amount"], "date": f(x["ts"])} for x in D.q("SELECT * FROM fin WHERE uid=? ORDER BY id DESC LIMIT 50", (uid,))]
     return web.json_response({"orders": o, "fin": n, "ids": _saved_payload(uid)})
 
