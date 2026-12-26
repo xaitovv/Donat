@@ -59,7 +59,7 @@ function skel(kind, n = 5) {
   const b = (c) => `<i class="sk ${c}"></i>`,rep = (h, k) => Array(k).fill(h).join("");
   const row = `<div class="sk-row">${b("sk-av")}<div>${b("sk-l")}${b("sk-s")}</div>${b("sk-v")}</div>`,card = `<div class="sk-card">${b("sk-l")}${b("sk-s")}${b("sk-l")}</div>`;
   const body = kind == "hist" ? `${b("sk-tabs")}<div class="sk-chips">${rep(b("sk-chip"), 3)}</div><div class="sk-box">${rep(row, n)}</div>` :
-    kind == "rev" ? `${b("sk-h")}${b("sk-big")}${rep(card, 3)}` : kind == "cards" ? rep(card, n) : `<div class="sk-box">${rep(row, n)}</div>`;
+    kind == "rev" ? `${b("sk-h")}${b("sk-big")}${rep(card, 3)}` : kind == "cards" ? rep(card, n) : kind == "grid" ? `${b("sk-h")}<div class="sk-grid">${rep(b("sk-tile"), 9)}</div>` : kind == "home" ? `${b("sk-big")}${b("sk-h")}<div class="sk-grid">${rep(b("sk-tile"), 9)}</div>` : `<div class="sk-box">${rep(row, n)}</div>`;
   return `<div class="skw" role="status" aria-busy="true">${body}</div>`;}
 function render() {
   if (S.locked) return;
@@ -620,6 +620,61 @@ function topv() {const T = S.top || [],tp = S.tp || "week";
   return `<div class="flex" style="align-items:center;gap:14px;margin:8px 0 18px"><div class="av" style="background:var(--card);border:1px solid var(--line);color:var(--tx);width:48px;height:48px" onclick="go('friends')">${I("back", 22)}</div><h1>${t(S.tk == "donors" ? "top_donors" : "top_topups")}</h1></div>
   <div class="seg" style="margin:0 0 16px">${[["week", "week"], ["month", "month"], ["all", "alltime"]].map(([k, n]) => `<a class="${tp == k ? "on" : ""}" onclick="S.tp='${k}';loadTop()">${t(n)}</a>`).join("")}</div>${rows || (S.topWait ? skel("top", 7) : `<p style="color:var(--mut);text-align:center;margin-top:40px">${t("no_data")}</p>`)}`;}
 async function chLang(l) {await setLang(l);api("/api/lang", { lang: l });render();}
+// ---------- Tortib yangilash (pull to refresh): pastga torting -> skeleton -> yangi ma'lumot ----------
+const PTR_MIN = 80, PTR_SKIP = ["admg", "mkn", "adb", "res", "pay"];   // yozilayotgan forma / natija sahifasi: yangilanmaydi
+let ptrBusy = false;
+async function ptrLoad(v) {
+  const [me, cat] = await Promise.all([api("/api/me"), api("/api/catalog")]);
+  if (S.locked) return true;
+  const ok = !!(me && !me.error);
+  if (ok) {Object.assign(S.u, me);S.balAt = new Date();}
+  if (cat && cat.games) {S.cat = cat;if (S.game) S.game = cat.games.find((g) => g.id == S.game.id) || S.game;}
+  if (URLS[v]) return (await pull(v)) !== false && ok || !!HAVE[v] && ok;
+  if (v == "tk" && S.tk && S.tk.id) {const r = await api((S.u.admin ? "/api/admin/ticket?id=" : "/api/ticket?id=") + S.tk.id);if (!r || r.error) return false;S.tk = r;}
+  if (v == "top") {const key = S.tk + S.tp,r = await api(`/api/top?kind=${S.tk}&period=${S.tp}`);if (!(r && r.items)) return false;TOPC[key] = r.items;if (S.tk + S.tp == key) S.top = r.items;}
+  if (v == "game" && S.game) await loadSaved();
+  if (v == "menu" || v == "mkd") await mkLoad();
+  if (v == "mkm") {const r = await api("/api/mk/mine");if (r && r.ok) S.mkm = r;}
+  if (v == "abots") await abLoad();
+  if (v == "adm" || v == "adgs") await admOpen(true);
+  if (v == "ads") await admStats();
+  if (v == "ada") await admAlerts();
+  if (v == "adt") await adtLoad();
+  if (v == "adu") await admUsers();
+  if (v == "adus" && S.aud) {const r = await api("/api/admin/user?id=" + S.aud.u.id);if (r && r.ok) S.aud = r;}
+  if (v == "adp" && S.adp) await admPromoReload();
+  if (v == "plat") {const r = await api("/api/platform/mine");if (r && r.ok) S.pl = { ...r, load: true };}
+  return ok;}
+async function ptrRefresh() {
+  if (ptrBusy || S.locked) return;ptrBusy = true;const v = S.view;
+  if (v != "tk") $("#app").innerHTML = skel(v == "menu" ? "home" : v == "games" ? "grid" : v == "hist" || v == "rev" ? v : "cards", 5);
+  let ok = false;
+  try {[ok] = await Promise.all([ptrLoad(v), new Promise((z) => setTimeout(z, 600))]);} catch (e) {}
+  ptrBusy = false;if (S.locked) return;
+  if (S.view == v) {render();if (v == "tk") tkScroll();}
+  ptrIcon(0);if (!ok) toast(t("err"));}
+function ptrIcon(d, spin) {
+  let e = document.getElementById("ptr");
+  if (d <= 0 && !spin) {if (e) e.remove();return;}
+  if (!e) {e = document.createElement("div");e.id = "ptr";e.innerHTML = I("refresh", 20);document.body.appendChild(e);}
+  const p = Math.min(d / PTR_MIN, 1);e.className = p >= 1 ? "on" : "";
+  e.style.opacity = p;e.style.transform = `translate(-50%,${Math.round(p * 46)}px) rotate(${Math.round(p * 270)}deg)`;}
+(function () {
+  let y0 = null, x0 = 0, d = 0;
+  const can = (el) => {
+    if (ptrBusy || S.locked || PTR_SKIP.includes(S.view) || scrollY > 0 || !el.closest || !(el == document.body || el == document.documentElement || el.closest("#app")) || el.closest("input,textarea,select") || document.querySelector("#chk,#hsh")) return false;
+    for (let n = el; n && n != document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
+    return true;};
+  document.addEventListener("touchstart", (e) => {d = 0;y0 = e.touches.length == 1 && can(e.target) ? e.touches[0].clientY : null;if (y0 !== null) x0 = e.touches[0].clientX;}, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+    if (scrollY > 0 || dy <= 0 || !d && dx > dy) {y0 = null;d = 0;ptrIcon(0);return;}
+    d = dy * .55;if (e.cancelable) e.preventDefault();ptrIcon(d);}, { passive: false });
+  const end = (e) => {if (y0 === null) return;y0 = null;if (e.type == "touchend" && d >= PTR_MIN) ptrRefresh();else ptrIcon(0);d = 0;};
+  document.addEventListener("touchend", end);document.addEventListener("touchcancel", end);
+})();
+try {tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes();} catch (e) {}   // aks holda Telegram pastga tortishda ilovani yopadi
 init();
 setInterval(async () => {if (S.view != "friends" || !S.u || document.hidden) return;const o = (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0);await refreshMe();if (S.view == "friends" && o != (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0)) render();}, 15000);
 const TKS = { wait: "tk_wait", new: "tk_newr", closed: "tk_closed", open: "tk_open" };
