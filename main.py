@@ -1267,6 +1267,7 @@ async def check_id(game, pid, region=""):
             key = (game, pid, region); now = time.time(); c = CHK.get(key)
             if c and now - c[0] < CHK_TTL: return c[1], c[2]
             res = await DX.account_check(sku, pid)
+            logging.warning("idcheck %s id=%s manba=%s sku=%s javob=%s nik=%r", game, pid, "almaz" if str(sku).startswith("az:") else "donatix", sku, *res)
             if res[0] != "unv":
                 if len(CHK) > 2000: CHK.clear()
                 CHK[key] = (now, *res)
@@ -1284,6 +1285,7 @@ async def check_id(game, pid, region=""):
         res = ("noid", "") if e.code == 404 else ("unv", "")
     except Exception:
         logging.exception("idcheck failed"); res = ("unv", "")
+    logging.warning("idcheck %s id=%s manba=IDCHECK_URL javob=%s nik=%r", game, pid, *res)
     if res[0] != "unv":
         if len(CHK) > 2000: CHK.clear()
         CHK[key] = (now, *res)
@@ -1995,6 +1997,7 @@ async def dx_check_fields(gid, sku, fields):
     key = (TN.current().id, gid, sku, json.dumps(fields, sort_keys=True)); now = time.time(); c = CHK.get(key)
     if c and now - c[0] < CHK_TTL: return c[1], c[2]
     res = await DX.account_check(sku, fields)
+    logging.warning("idcheck %s fields=%s manba=%s sku=%s javob=%s nik=%r", gid, fields, "almaz" if str(sku).startswith("az:") else "donatix", sku, *res)
     if res[0] != "unv":
         if len(CHK) > 2000: CHK.clear()
         CHK[key] = (now, *res)

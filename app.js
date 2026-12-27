@@ -133,7 +133,7 @@ function pico(n, tb) {const x = (String(n) + " " + String(tb || "")).toLowerCase
   return W('<polygon points="24,5 41,18 24,43 7,18" fill="#0ea5e9"/><polygon points="24,5 32,18 24,43 16,18" fill="#38bdf8"/><polygon points="7,18 41,18 24,5" fill="#7dd3fc"/><polygon points="24,5 18,18 24,18" fill="#e0f2fe" opacity=".7"/>');}
 function game() {const g = S.game;if (!g) return "";if (g.clan) return clanv(g);
   const fs = gfields(g),regs = gregs(g),tabs = availTabs(g);if (!tabs.includes(S.ptab)) S.ptab = tabs[0] || S.ptab;const items = (g.tabs[S.ptab] || []).filter((i) => !i.region || !S.region || i.region == S.region),vals = fs.map((f) => S.fv[f.key] || "").join(" / ");
-  const idcard = S.checked ? `<div style="display:flex;align-items:center;gap:14px;background:#10302a;border:1px solid #1a5c4a;border-radius:20px;padding:14px 16px"><div style="width:48px;height:48px;border-radius:50%;background:#16463b;color:#22c993;display:grid;place-items:center;flex:none">${I("check", 24)}</div><div style="flex:1;min-width:0">${S.nick ? `<b class="nk" style="font-size:18px">«${esc(S.nick)}»</b><div class="ok" style="font-size:15px">${esc(vals)}</div>` : S.nowarn ? `<b class="tr" style="font-size:18px">${esc(vals)}</b>` : `<b class="tr" style="font-size:18px">ID: ${esc(vals)}</b><div style="color:#f5a623;font-size:14px;margin-top:4px">${ic("alert", 14)}${t("id_unv")}</div>`}</div><a onclick="S.checked=false;S.nick='';render()" style="color:var(--mut);flex:none">${t("change")}</a></div>` :
+  const idcard = S.checked ? `<div style="display:flex;align-items:center;gap:14px;background:#10302a;border:1px solid #1a5c4a;border-radius:20px;padding:14px 16px"><div style="width:48px;height:48px;border-radius:50%;background:#16463b;color:#22c993;display:grid;place-items:center;flex:none">${I("check", 24)}</div><div style="flex:1;min-width:0">${S.nick ? `<b class="nk" style="font-size:18px">«${esc(S.nick)}»</b><div class="ok" style="font-size:15px">${esc(vals)}</div>` : S.nowarn ? `<b class="tr" style="font-size:18px">${esc(vals)}</b>` : `<b class="tr" style="font-size:18px">ID: ${esc(vals)}</b><div style="color:#f5a623;font-size:14px;margin-top:4px">${ic("alert", 14)}${t("id_unv")}</div>`}<a onclick="S.checked=false;S.nick='';render()" style="display:block;width:fit-content;margin-left:auto;padding:6px 0 0 12px;color:var(--mut)">${t("change")}</a></div></div>` :
   `${fs.map((f, fi) => {const k = String(f.key).replace(/[^\w.\-]/g, ""),v = S.fv[f.key] || "";return `<div class="fw${fi == 0 ? " h" : ""}"><label class="flb" for="fi_${k}">${esc(flabel(f))}</label><div class="fwi"><input id="fi_${k}" placeholder="" value="${esc(v)}" oninput="S.fv['${k}']=this.value;fxi(this)"><div class="fa"><a class="fx" onclick="clrF('${k}')" style="display:${v ? "flex" : "none"}">✕</a>${fi == 0 ? `<a class="fh" onclick="openHist()">${I("hist", 22)}</a>` : ""}</div></div></div>`;}).join("")}${S.idmsg ? `<div id="idm" style="margin:-6px 2px 14px">${t(S.idmsg == "noid" ? "id_bad" : "id_fmt")}</div>` : ""}<button class="btn" ${S.checking ? "disabled" : ""} onclick="chk()">${S.checking ? t("checking") : g.nocheck ? t("continue") : t("check")}</button>`;
   const rc = regs.length ? `<div class="card"><div class="lbl">${t("region")}</div><div class="reg">${regs.map((r, i) => `<a class="${S.region == r ? "on" : ""}" onclick="pickR(${i})">${esc(g.region_titles && g.region_titles[r] || r)}</a>`).join("")}</div></div>` : "";
   const sc = g.stars ? `<div class="card"><div class="lbl">${t("qty")}</div><div class="reg chips" style="margin:0 0 12px">${g.stars.presets.map((p) => `<a class="${S.qty == p ? "on" : ""}" onclick="setQty(${p})">${p} ${ic("star", 13)}</a>`).join("")}</div><input type="number" inputmode="numeric" min="${g.stars.min}" max="${g.stars.max}" value="${S.qty}" oninput="setQty(this.value,1)"><div style="display:flex;justify-content:space-between;margin-top:14px;font-size:18px"><b>${t("total")}</b><b id="tot">${fmt(starsTotal(g))} ${t("cur")}</b></div><small style="color:var(--mut)">${g.stars.min} – ${g.stars.max}</small></div>` : "";
@@ -945,6 +945,17 @@ function npHide() {
   setTimeout(() => {o.remove();if (NP.el === o) NP.el = null;npNext();}, 560);}
 setInterval(npPoll, 5000);setTimeout(npPoll, 2500);
 document.addEventListener("visibilitychange", () => {if (!document.hidden) npPoll();});
+
+/* Uzun nik bir qatorga sig'guncha kichrayadi; eng kichik o'lchamda ham sig'masa, to'liq ko'rinishi uchun pastga o'tadi */
+function fitNick() {
+  for (const e of document.querySelectorAll(".nk")) {
+    const base = +(e.dataset.fs || (e.dataset.fs = parseFloat(getComputedStyle(e).fontSize)));
+    e.style.whiteSpace = "nowrap";e.style.overflow = "hidden";e.style.fontSize = base + "px";
+    let f = base;while (f > 10 && e.scrollWidth > e.clientWidth) e.style.fontSize = (f -= .5) + "px";
+    if (e.scrollWidth > e.clientWidth) {e.style.whiteSpace = "normal";e.style.overflow = "visible";}}}
+new MutationObserver(fitNick).observe(document.body, { childList: true, subtree: true });
+addEventListener("resize", fitNick);
+if (document.fonts) document.fonts.ready.then(fitNick);
 
 // Balans katta bo'lsa summa o'zi kichrayadi (ko'z va yangilash belgilari bir qatorda qoladi)
 (function () {let q = 0;
