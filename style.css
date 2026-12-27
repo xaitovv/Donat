@@ -157,3 +157,5 @@ html body #dr .sw.off{background:#d6d7de!important}html body #dr .sw.off:after{b
 
 /* O'yinchi niki kesilmasin: uzun bo'lsa keyingi qatorga o'tadi */
 .nk{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+/* .reg gorizontal aylanadi, shuning uchun tanlangan tugmaning halqasi va soyasi kesilardi: ichkaridan joy beramiz */
+.reg:not(.chips){padding:6px 8px 26px;margin:-6px -8px -26px;scroll-padding:0 8px}
