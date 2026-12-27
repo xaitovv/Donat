@@ -407,7 +407,13 @@ BAL_T = {
  "uz": "💳 Hozirgi balans: <b>{bal} TJS</b>",
  "en": "💳 Current balance: <b>{bal} TJS</b>",
 }
+NOTE_KIND = {"okd": "top_ok", "dcpaid": "top_ok", "rej": "top_no", "ordrej": "ord_no", "ordwait": "ord_wait"}
+def app_note(uid, kind, ref=0, amount=0, title=""):
+    """Ilovadagi qo'ng'iroqcha uchun yozuv. Xato bo'lsa ham asosiy ish (pul, buyurtma, bot xabari) to'xtamaydi."""
+    try: D.note_add(uid, kind, ref, amount, title)
+    except Exception: logging.exception("app_note")
 async def tell(uid, key, **kw):
+    if key in NOTE_KIND: app_note(uid, NOTE_KIND[key], kw.get("no"), kw.get("amt"))
     if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     try:
         l = lang_of(uid); text = T[l][key].format(**kw); kb = None
@@ -450,6 +456,7 @@ def lang_of(uid):
     u = D.q("SELECT lang FROM users WHERE id=?", (uid,)).fetchone()
     return u["lang"] if u and u["lang"] in T else "ru"
 async def notify(uid, kind, o, nick=""):
+    if kind == "done": app_note(uid, "ord_ok", o["id"], o["price"], o["title"] or o["item"])
     if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     nick = nick or (o["nick"] if "nick" in o.keys() else "")
     l = lang_of(uid); t = T[l]; e = H.escape
@@ -522,6 +529,7 @@ async def tk_notify_admin(tid, uid, name, txt):
     who = f'<a href="tg://user?id={uid}">{H.escape(name or "—")}</a>' + (f" @{H.escape(un)}" if un else "") + f" · <code>{uid}</code>"
     await admin_say(f"💬 <b>Murojaat #{tid}</b>\n👤 {who}\n\n{H.escape(txt[:3500])}", tk_admin_kb(tid))
 async def tk_notify_user(tid, uid, txt):
+    app_note(uid, "sup", tid, 0, txt)
     if WA.is_web(uid): return   # Email foydalanuvchisiga Telegram orqali yuborib bo'lmaydi
     S_ = SUP_T[lang_of(uid)]
     row = [InlineKeyboardButton(text=S_["write"], callback_data=f"sw{tid}")]
@@ -1109,11 +1117,18 @@ async def catalog(r):
         cc["v"] = {**C.CATALOG, "games": public_catalog(), "bot": (await bot.me()).username, "rate": C.RATE, "promo": ({"pct": getattr(C, "PROMO_PCT", 50), "end": promo_end_ms()} if (promo_on() and not TN.current().id) else None), "tmin": getattr(C, "TOPUP_MIN", 5.0), "tmax": getattr(C, "TOPUP_MAX", 5000.0), "pay": [{k: x[k] for k in ("id", "name", "type", "cur", "color", "icon")} for x in C.PAY]}
         cc["t"] = time.time()
     return web.json_response(cc["v"])
+async def notes_api(r):
+    return web.json_response({"items": D.note_list(r["u"]["id"])})
+async def notes_seen_api(r):
+    try: last = int((await r.json()).get("last", 0))
+    except Exception: return web.json_response({"error": "bad"}, status=400)
+    D.note_seen(r["u"]["id"], last)
+    return web.json_response({"ok": True})
 async def me(r):
     u = r["u"]; n = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=?", (u["id"],)).fetchone()["c"]
     b = D.q("SELECT COUNT(*) c FROM users WHERE invited_by=? AND paid=1", (u["id"],)).fetchone()["c"]
     return web.json_response({"balance": round(u["balance"], 2), "spent": round(u["spent"], 2), "lang": u["lang"], "ref": u["ref"], "refs": n, "reward": reward_info(u["id"]), "buyers": b, "bonus": round(u["bonus"], 2), "rating": rstats(), "admin": u["id"] == C.ADMIN_ID, "tenant": TN.current().id, "wallet": (diavex_balance(u["id"]) if (TN.current().id and u["id"] == C.ADMIN_ID) else None),
-                              "sup_unread": D.tk_unread_admin() if u["id"] == C.ADMIN_ID else D.tk_unread_user(u["id"]),
+                              "sup_unread": D.tk_unread_admin() if u["id"] == C.ADMIN_ID else D.tk_unread_user(u["id"]), "notif_unread": D.note_unread(u["id"]),
                               "web": bool(r.get("web")), "name": u["name"] or "", "email": WA.email_of(u["id"]) if r.get("web") else ""})
 def reward_item(fg):
     """Sovg'a mahsuloti: avval REWARD_ITEM id bo'yicha; /dxsync dan keyin id o'zgargan bo'lsa — nomida REWARD_MATCH (110) bor mahsulot
@@ -3043,7 +3058,7 @@ async def main():
     except Exception as _e: log.warning("kurs tekshiruvi: %r", _e)
     app = web.Application(middlewares=[mw], client_max_size=8 * 1024 * 1024)
     app.on_response_prepare.append(_sec)
-    app.add_routes([web.get("/api/catalog", catalog), web.get("/api/me", me), web.get("/api/saved", saved_api), web.post("/api/saved/del", saved_del),
+    app.add_routes([web.get("/api/catalog", catalog), web.get("/api/me", me), web.get("/api/notes", notes_api), web.post("/api/notes/seen", notes_seen_api), web.get("/api/saved", saved_api), web.post("/api/saved/del", saved_del),
                     web.get("/api/mk/list", mk_list), web.get("/api/mk/mine", mk_mine_api), web.post("/api/mk/new", mk_new), web.post("/api/mk/buy", mk_buy_api), web.post("/api/mk/cancel", mk_cancel_api), web.get("/mkimg/{id}/{n}", mkimg),
                     web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),

@@ -19,12 +19,13 @@ function openCh(u) {if (tg && u.includes("t.me")) tg.openTelegramLink(u);else wi
 async function unlock() {const s = SUBT[LANG] || SUBT.ru;const r = await api("/api/me");if (r && !r.error) {S.locked = false;$("#nav").style.display = "";init();} else if (r && r.error == "sub") {lock(r.channels);tg !== null && tg !== void 0 && tg.showAlert ? tg.showAlert(s[3]) : alert(s[3]);} else if (r && r.error == "phone") {const p = PHT[LANG] || PHT.ru;lockPhone();tg !== null && tg !== void 0 && tg.showAlert ? tg.showAlert(p[4]) : alert(p[4]);}}
 const fmt = (n) => (+n).toLocaleString("ru", { maximumFractionDigits: 2 });
 // Sahifa darrov ochiladi, serverdagi yangi ma'lumot fonda olinadi va o'zgargan bo'lsagina qayta chiziladi
-const HAVE = {},URLS = { hist: () => "/api/history", sup: () => S.u.admin ? "/api/admin/tickets" : "/api/tickets", rev: () => "/api/reviews" },KEY = { hist: "hist", sup: "sup", rev: "rv" };
+const HAVE = {},URLS = { hist: () => "/api/history", sup: () => S.u.admin ? "/api/admin/tickets" : "/api/tickets", rev: () => "/api/reviews", ntf: () => "/api/notes" },KEY = { hist: "hist", sup: "sup", rev: "rv", ntf: "nt" };
 async function pull(v) {const r = await api(URLS[v]());if (!r || r.error || v != "hist" && !r.items) return false;const ch = !HAVE[v] || JSON.stringify(S[KEY[v]]) != JSON.stringify(r);S[KEY[v]] = r;HAVE[v] = 1;if (v == "hist") S.histAt = new Date();return ch;}
 function redraw(v) {var _document$activeEleme;if (S.view != v || (_document$activeEleme = document.activeElement) !== null && _document$activeEleme !== void 0 && _document$activeEleme.matches("input,textarea")) return;const y = scrollY;render();scrollTo(0, y);}
 async function freshMe(v) {S._me = Date.now();const a = JSON.stringify(S.u);await refreshMe();if (JSON.stringify(S.u) != a) redraw(v);}
 async function go(v) {S.view = v;render();scrollTo(0, 0);pgIn();
   if (URLS[v]) {const first = !HAVE[v];const ch = await pull(v);if (first) HAVE[v] = 1;if (ch || first || v == "hist") redraw(v);}
+  if (v == "ntf") await ntSeen();
   if (v == "sup" || v == "menu" && Date.now() - (S._me || 0) > 20000) await freshMe(v);}
 function prefetch() {setTimeout(() => {if (!S.locked) Object.keys(URLS).forEach((v) => {if (!HAVE[v]) pull(v);});}, 300);}
 /* Liquid Glass: faol tab ostidagi "linza" pufagi keyingisiga sirpanib o'tadi */
@@ -63,7 +64,7 @@ function skel(kind, n = 5) {
   return `<div class="skw" role="status" aria-busy="true">${body}</div>`;}
 function render() {
   if (S.locked) return;
-  const v = S.view,m = { games: gamesv, menu, game, topup, meth, hist, friends, set, rev, sup: supv, tk: tkv, top: topv, res: resv, adm, adgs, admg, adu, adus, ads, adt, ada, adb, pay: payv, plat: platv, abots: abv, adp, mkn, mkd, mkm },sub = ["adt", "mkn", "mkd", "mkm", "game", "topup", "meth", "pay", "rev", "res", "sup", "tk", "adm", "adgs", "admg", "adu", "adus", "ads", "ada", "adb", "adp", "plat", "abots"].includes(v);
+  const v = S.view,m = { games: gamesv, menu, game, topup, meth, hist, friends, set, rev, ntf: ntfv, sup: supv, tk: tkv, top: topv, res: resv, adm, adgs, admg, adu, adus, ads, adt, ada, adb, pay: payv, plat: platv, abots: abv, adp, mkn, mkd, mkm },sub = ["adt", "mkn", "mkd", "mkm", "game", "topup", "meth", "pay", "rev", "ntf", "res", "sup", "tk", "adm", "adgs", "admg", "adu", "adus", "ads", "ada", "adb", "adp", "plat", "abots"].includes(v);
   $("#app").innerHTML = URLS[v] && !HAVE[v] ? skel(v) : m[v]();
   const hc = document.body.classList.contains("light") ? "#e6f0ff" : "#030a1c";try {var _tg$setHeaderColor, _tg$setBackgroundColo;tg === null || tg === void 0 || (_tg$setHeaderColor = tg.setHeaderColor) === null || _tg$setHeaderColor === void 0 || _tg$setHeaderColor.call(tg, hc);tg === null || tg === void 0 || (_tg$setBackgroundColo = tg.setBackgroundColor) === null || _tg$setBackgroundColo === void 0 || _tg$setBackgroundColo.call(tg, hc);} catch (e) {}
   const nn = v == "res" || v == "tk" || sub && !["sup", "tk"].includes(v);document.body.classList.toggle("chatv", v == "tk");$("#nav").style.display = nn ? "none" : "";document.body.classList.toggle("nonav", nn);
@@ -99,7 +100,7 @@ function menu() {var _tg$initDataUnsafe2;const u = S.u,tgu = (tg === null || tg 
   const rt = u.rating && u.rating.count ? u.rating : null;
   return `<div class="hm"><div class="tbar dx"><button class="hbtn dxb hmb" onclick="drOpen()" aria-label="menu">${hi('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
   <div class="dxbrand" onclick="drOpen()"><i class="ar ar-logo"></i><div><b>DIAVEX <span>SHOP</span></b><small>${t("dx_tag")}</small></div></div>
-  <button class="hbtn dxb" onclick="go('hist')" aria-label="${t("history")}">${I("bell", 24)}${u.sup_unread > 0 ? `<i class="dxn">${u.sup_unread > 9 ? "9+" : u.sup_unread}</i>` : ""}</button>
+  <button class="hbtn dxb" onclick="go('ntf')" aria-label="${t("notif")}">${I("bell", 24)}${u.notif_unread > 0 ? `<i class="dxn">${u.notif_unread > 9 ? "9+" : u.notif_unread}</i>` : ""}</button>
   <button class="hbtn dxb" onclick="go('set')" aria-label="${t("profile")}">${I("user", 24)}</button></div>
   <div class="bcard${S.balLoad ? " loading" : ""}"><div class="bl"><div class="bh"><i class="ar ar-wallet"></i><span>${t("balance")}:</span></div>
    <div class="wtop"><b class="wsum">${S.hideBal ? "••••" : fmt(u.balance)} <span>TJS</span></b>
@@ -589,7 +590,24 @@ function friends() {const l = `https://t.me/${S.cat.bot}?start=${S.u.ref}`,c = (
   <div class="card"><div class="lbl">${t("mylink")}</div><div class="card" style="background:var(--bg);color:var(--mut);word-break:break-all;padding:14px">${l}</div><div class="flex"><button class="btn" onclick="tg&&tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${l}'))">${t("send")}</button><button class="btn sec" style="background:var(--card2)" onclick="navigator.clipboard.writeText('${l}')">${t("copy")}</button></div></div>
   <div class="card"><b>${t("rule")}</b> <span style="float:right;background:var(--ok);color:#fff;padding:4px 12px;border-radius:20px">2%</span></div>`;}
 
-const note = () => modal(t("notif"), t("notif_body"), t("gotit"));
+const note = () => go("ntf");
+const NTF = {
+  uz: { top_ok: "Balans to'ldirildi", top_no: "To'lov rad etildi", ord_ok: "Buyurtma bajarildi", ord_no: "Buyurtma bekor qilindi", ord_wait: "Buyurtma bekor qilindi", sup: "Yordamdan javob keldi", back: "balansga qaytarildi", empty: "Hozircha bildirishnoma yo'q" },
+  tg: { top_ok: "Баланс пур шуд", top_no: "Пардохт рад шуд", ord_ok: "Фармоиш иҷро шуд", ord_no: "Фармоиш бекор шуд", ord_wait: "Фармоиш бекор шуд", sup: "Ҷавоб аз дастгирӣ", back: "ба баланс баргашт", empty: "Ҳоло огоҳинома нест" },
+  ru: { top_ok: "Баланс пополнен", top_no: "Платёж отклонён", ord_ok: "Заказ выполнен", ord_no: "Заказ отменён", ord_wait: "Заказ отменён", sup: "Ответ поддержки", back: "возвращено на баланс", empty: "Уведомлений пока нет" },
+  en: { top_ok: "Balance topped up", top_no: "Payment declined", ord_ok: "Order completed", ord_no: "Order cancelled", ord_wait: "Order cancelled", sup: "Support replied", back: "returned to balance", empty: "No notifications yet" } };
+const NTI = { top_ok: ["wallet", "ok"], top_no: ["ban", "bad"], ord_ok: ["check", "ok"], ord_no: ["ban", "bad"], ord_wait: ["clock", "bad"], sup: ["chat", "inf"] };
+function ntfv() {const L = NTF[LANG] || NTF.uz,list = (S.nt || {}).items || [],p = (n) => String(n).padStart(2, "0");
+  const rows = list.map((x) => {const [ic, cl] = NTI[x.kind] || ["bell", "inf"],d = new Date(x.ts * 1000),sum = fmt(x.amount) + " " + t("cur");
+    const txt = x.kind == "sup" ? x.title : x.kind == "top_ok" ? "+" + sum : x.kind == "top_no" ? "#" + x.ref : x.kind == "ord_ok" ? x.title + " · #" + x.ref : "#" + x.ref + " · " + sum + " " + L.back;
+    return `<a class="nt${x.seen ? "" : " new"}" onclick="ntOpen('${x.kind}',${+x.ref})"><span class="nt-ic ${cl}">${I(ic, 20)}</span><div><b>${esc(L[x.kind] || x.kind)}</b><p>${esc(txt)}</p><small>${p(d.getDate())}.${p(d.getMonth() + 1)} · ${p(d.getHours())}:${p(d.getMinutes())}</small></div></a>`;}).join("");
+  return `<div class="cx">${cxHead("go('menu')", t("notif"), "")}${rows ? `<div class="nts">${rows}</div>` : `<p class="hem">${L.empty}</p>`}</div>`;}
+function ntOpen(kind, ref) {
+  if (kind == "sup") return go("sup").then(() => openTk(ref));
+  S.htab = kind.startsWith("top") ? "fin" : "orders";go("hist");}
+// Sahifa ochilganda ro'yxatdagilar o'qilgan bo'ladi (belgi serverda ham o'chadi)
+async function ntSeen() {const it = (S.nt || {}).items || [];if (!it.length || S.view != "ntf") return;
+  if (it.some((x) => !x.seen) || S.u.notif_unread) {await api("/api/notes/seen", { last: it[0].id });S.u.notif_unread = 0;}}
 const sec = () => modal(t("security"), t("security_body"), t("gotit"));
 const PFL = { tg: ["Ҳисоб", "Танзимот", "Дастгирӣ"], ru: ["Аккаунт", "Настройки", "Поддержка"], uz: ["Hisob", "Sozlamalar", "Yordam"], en: ["Account", "Preferences", "Support"] };
 const LNG = [["uz", "O'zbek"], ["tg", "Тоҷикӣ"], ["ru", "Русский"], ["en", "English"]];
@@ -708,7 +726,8 @@ async function tkSend() {if (S.tkb) return;const x = $("#tkx"),txt = (x && x.val
     await openTk(r.id || S.tk.id);} finally {S.tkb = 0;const b2 = $("#tks");if (b2) b2.disabled = false;}}
 async function tkClose() {const r = await api("/api/admin/ticket/close", { id: S.tk.id });if (r && r.ok) go("sup");else alert(t("tk_err"));}
 setInterval(async () => {if (document.hidden || !S.u || S.locked) return;const v = S.view,A = !!S.u.admin;
-  if (v == "menu" || v == "set") {const o = S.u.sup_unread || 0;await refreshMe();if ((S.u.sup_unread || 0) != o && S.view == v) render();} else
+  if (v == "ntf") {if (await pull(v)) {redraw(v);await ntSeen();}} else
+  if (v == "menu" || v == "set") {const k = () => (S.u.sup_unread || 0) + "/" + (S.u.notif_unread || 0),o = k();await refreshMe();if (k() != o && S.view == v) render();} else
   if (v == "sup") {const r = await api(A ? "/api/admin/tickets" : "/api/tickets");if (r && r.items && S.view == "sup") {const o = JSON.stringify(S.sup.items);S.sup = r;if (JSON.stringify(r.items) != o) render();}} else
   if (v == "tk" && S.tk && S.tk.id) {const r = await api((A ? "/api/admin/ticket?id=" : "/api/ticket?id=") + S.tk.id);if (r && !r.error && S.view == "tk" && S.tk.id == r.id && (r.msgs.length != S.tk.msgs.length || r.status != S.tk.status)) {S.tk = r;const e = $("#tkm");if (e) {e.innerHTML = tkMsgs();tkScroll();}}}
 }, 12000);
@@ -848,7 +867,7 @@ function drNode(id) {
       R("gift", t("promo_title"), { fn: to(openPromo) }),
       R("star", t("reviews"), { fn: to(openReviews) })]],
     [G[1], [
-      R("bell", t("notif"), { fn: to(note) }),
+      R("bell", t("notif"), { badge: u.notif_unread, fn: to(note) }),
       R("moon", t("night"), { tog: !light, fn: () => {toggleTheme();drPaint();} }),
       R("globe", t("lang"), { sub: "lang", val: (LNG.find((x) => x[0] == LANG) || [])[1] })]],
     [G[2], [

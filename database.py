@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS fin(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,
     db.execute("CREATE TABLE IF NOT EXISTS promos(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, amount REAL, max_uses INTEGER, used INTEGER DEFAULT 0, expires REAL, active INTEGER DEFAULT 1, created REAL)")
     db.execute("CREATE TABLE IF NOT EXISTS promo_uses(id INTEGER PRIMARY KEY AUTOINCREMENT, promo_id INTEGER, uid INTEGER, amount REAL, ts REAL, UNIQUE(promo_id, uid))")
     for _s in ("CREATE TABLE IF NOT EXISTS ratings(oid INTEGER PRIMARY KEY,uid INTEGER,stars INTEGER)",
+               "CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER,kind TEXT,ref INTEGER DEFAULT 0,amount REAL DEFAULT 0,title TEXT DEFAULT '',ts REAL,seen INTEGER DEFAULT 0)",
+               "CREATE INDEX IF NOT EXISTS ix_notes_uid ON notes(uid,id)",
                "ALTER TABLE users ADD COLUMN lang_set INTEGER DEFAULT 0",
                "ALTER TABLE users ADD COLUMN cid INTEGER",
                "CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER, title TEXT, source TEXT, region TEXT, price REAL, descr TEXT DEFAULT '', secret TEXT, imgs TEXT, status TEXT DEFAULT 'pending', buyer INTEGER, created REAL, sold_at REAL)",
@@ -511,6 +513,18 @@ def tk_list_user(uid):
 def tk_list_admin():
     return q(f"SELECT t.*, {_TK_LAST}, u.name AS uname, u.username AS uusername FROM tickets t LEFT JOIN users u ON u.id=t.uid "
              "ORDER BY (t.a_unread>0) DESC, t.closed ASC, t.upd DESC LIMIT 100").fetchall()
+# ---------- Ilova ichidagi bildirishnomalar ----------
+NOTE_KEEP = 100   # har bir foydalanuvchida oxirgi shuncha yozuv saqlanadi
+def note_add(uid, kind, ref=0, amount=0, title=""):
+    q("INSERT INTO notes(uid,kind,ref,amount,title,ts) VALUES(?,?,?,?,?,?)", (uid, kind, int(ref or 0), float(amount or 0), str(title or "")[:200], time.time()))
+    q("DELETE FROM notes WHERE uid=? AND id NOT IN (SELECT id FROM notes WHERE uid=? ORDER BY id DESC LIMIT ?)", (uid, uid, NOTE_KEEP))
+def note_list(uid):
+    return [dict(x) for x in q("SELECT id,kind,ref,amount,title,ts,seen FROM notes WHERE uid=? ORDER BY id DESC LIMIT 50", (uid,)).fetchall()]
+def note_unread(uid):
+    return q("SELECT COUNT(*) FROM notes WHERE uid=? AND seen=0", (uid,)).fetchone()[0]
+def note_seen(uid, last):
+    """Faqat mijoz ko'rgan yozuvlargacha (id <= last): orada kelgani o'qilmagan bo'lib qoladi."""
+    q("UPDATE notes SET seen=1 WHERE uid=? AND id<=?", (uid, int(last)))
 def tk_unread_user(uid):
     return q("SELECT COALESCE(SUM(u_unread),0) FROM tickets WHERE uid=?", (uid,)).fetchone()[0]
 def tk_unread_admin():

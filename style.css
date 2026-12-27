@@ -124,3 +124,16 @@ html body #dr .dr-ic{width:40px;height:40px;border:0;border-radius:13px;backgrou
 #dr .sw{flex:none}
 #dr .dr-out{width:100%;margin-top:18px;min-height:56px;border-radius:18px;border:1px solid color-mix(in srgb,var(--d-bad) 35%,transparent);color:var(--d-bad);font-size:16px}
 html body #dr .sw.off{background:#d6d7de!important}html body #dr .sw.off:after{background:#fff!important}
+
+/* ===== Bildirishnomalar sahifasi ===== */
+.nts{display:flex;flex-direction:column;gap:10px}
+.nt{display:flex;gap:12px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--tx);cursor:pointer}
+.nt.new{border-color:#5aa2ff}
+.nt>div{flex:1;min-width:0}
+.nt b{display:block;font-size:15px}
+.nt p{margin:3px 0 6px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nt small{color:var(--mut);font-size:12px}
+.nt-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center}
+.nt-ic.ok{color:#22c993;background:#22c99322}
+.nt-ic.bad{color:#ff6b6b;background:#ff6b6b22}
+.nt-ic.inf{color:#5aa2ff;background:#5aa2ff22}
