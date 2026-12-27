@@ -597,9 +597,10 @@ const NTF = {
   ru: { top_ok: "Баланс пополнен", top_no: "Платёж отклонён", ord_ok: "Заказ выполнен", ord_no: "Заказ отменён", ord_wait: "Заказ отменён", sup: "Ответ поддержки", back: "возвращено на баланс", empty: "Уведомлений пока нет" },
   en: { top_ok: "Balance topped up", top_no: "Payment declined", ord_ok: "Order completed", ord_no: "Order cancelled", ord_wait: "Order cancelled", sup: "Support replied", back: "returned to balance", empty: "No notifications yet" } };
 const NTI = { top_ok: ["wallet", "ok"], top_no: ["ban", "bad"], ord_ok: ["check", "ok"], ord_no: ["ban", "bad"], ord_wait: ["clock", "bad"], sup: ["chat", "inf"] };
+function ntText(x) {const L = NTF[LANG] || NTF.uz,sum = fmt(x.amount) + " " + t("cur");
+  return x.kind == "sup" ? x.title : x.kind == "top_ok" ? "+" + sum : x.kind == "top_no" ? "#" + x.ref : x.kind == "ord_ok" ? x.title + " · #" + x.ref : "#" + x.ref + " · " + sum + " " + L.back;}
 function ntfv() {const L = NTF[LANG] || NTF.uz,list = (S.nt || {}).items || [],p = (n) => String(n).padStart(2, "0");
-  const rows = list.map((x) => {const [ic, cl] = NTI[x.kind] || ["bell", "inf"],d = new Date(x.ts * 1000),sum = fmt(x.amount) + " " + t("cur");
-    const txt = x.kind == "sup" ? x.title : x.kind == "top_ok" ? "+" + sum : x.kind == "top_no" ? "#" + x.ref : x.kind == "ord_ok" ? x.title + " · #" + x.ref : "#" + x.ref + " · " + sum + " " + L.back;
+  const rows = list.map((x) => {const [ic, cl] = NTI[x.kind] || ["bell", "inf"],d = new Date(x.ts * 1000),txt = ntText(x);
     return `<a class="nt${x.seen ? "" : " new"}" onclick="ntOpen('${x.kind}',${+x.ref})"><span class="nt-ic ${cl}">${I(ic, 20)}</span><div><b>${esc(L[x.kind] || x.kind)}</b><p>${esc(txt)}</p><small>${p(d.getDate())}.${p(d.getMonth() + 1)} · ${p(d.getHours())}:${p(d.getMinutes())}</small></div></a>`;}).join("");
   return `<div class="cx">${cxHead("go('menu')", t("notif"), "")}${rows ? `<div class="nts">${rows}</div>` : `<p class="hem">${L.empty}</p>`}</div>`;}
 function ntOpen(kind, ref) {
@@ -907,6 +908,43 @@ function drPaint() {
 function drClose() {
   const o = DR.el;if (!o) return;DR.el = null;removeEventListener("keydown", DR.key);document.body.style.overflow = "";
   o.classList.remove("open");setTimeout(() => o.remove(), 280);}
+
+/* ===== "Live pill": mijoz ilova ichida turganda yangi bildirishnoma tepadan chiqadi ===== */
+const NP = { last: null, q: [], el: null, timer: 0, busy: false };
+async function npPoll() {
+  if (NP.busy || document.hidden || !S.u || S.locked) return;NP.busy = true;
+  try {const r = await api("/api/notes");if (!r || r.error || !r.items) return;
+    const top = r.items.length ? r.items[0].id : 0;
+    if (NP.last === null) {NP.last = top;return;}   // ilova ochilganda eskilari qayta chiqmaydi
+    const fresh = r.items.filter((x) => x.id > NP.last && !x.seen).reverse();NP.last = Math.max(NP.last, top);
+    if (!fresh.length) return;
+    S.nt = r;HAVE.ntf = 1;
+    await refreshMe();   // balans va qo'ng'iroqcha raqami darrov yangilanadi
+    if (S.view == "hist") await pull("hist");
+    if (["menu", "set", "hist", "ntf"].includes(S.view)) redraw(S.view);
+    if (S.view == "ntf") return ntSeen();   // ro'yxat ochiq turibdi: kapsula shart emas
+    NP.q.push(...fresh.filter((x) => !(x.kind == "sup" && S.view == "tk" && S.tk && S.tk.id == x.ref)));npNext();
+  } finally {NP.busy = false;}}
+function npNext() {
+  if (NP.el || !NP.q.length) return;
+  const x = NP.q.shift(),L = NTF[LANG] || NTF.uz,[ic, cl] = NTI[x.kind] || ["bell", "inf"];
+  const o = document.createElement("div");o.className = "np";o.setAttribute("role", "status");
+  o.innerHTML = `<span class="np-ic ${cl}">${I(ic, 20)}</span><div><b>${esc(L[x.kind] || x.kind)}</b><p>${esc(ntText(x))}</p></div><span class="np-eq"><i></i><i></i><i></i><i></i></span>`;
+  let y0 = null;
+  o.ontouchstart = (e) => {y0 = e.touches[0].clientY;clearTimeout(NP.timer);};
+  o.ontouchend = (e) => {if (y0 !== null && e.changedTouches[0].clientY - y0 < -18) return npHide();NP.timer = setTimeout(npHide, 4000);};
+  o.onclick = () => {npHide();drClose();ntOpen(x.kind, x.ref);};
+  document.body.appendChild(o);NP.el = o;
+  requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add("in")));
+  setTimeout(() => o.classList.add("open"), 260);
+  try {tg.HapticFeedback.notificationOccurred(cl == "bad" ? "warning" : "success");} catch (e) {}
+  NP.timer = setTimeout(npHide, 5500);}
+function npHide() {
+  const o = NP.el;if (!o) return;clearTimeout(NP.timer);o.classList.remove("open");
+  setTimeout(() => o.classList.remove("in"), 260);
+  setTimeout(() => {o.remove();if (NP.el === o) NP.el = null;npNext();}, 560);}
+setInterval(npPoll, 5000);setTimeout(npPoll, 2500);
+document.addEventListener("visibilitychange", () => {if (!document.hidden) npPoll();});
 
 // Balans katta bo'lsa summa o'zi kichrayadi (ko'z va yangilash belgilari bir qatorda qoladi)
 (function () {let q = 0;
