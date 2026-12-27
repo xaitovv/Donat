@@ -95,3 +95,32 @@ body:not(.light) .game i:not(.got)::before{background-image:linear-gradient(90de
 html{overscroll-behavior-y:contain}
 #ptr{position:fixed;top:0;left:50%;z-index:25;width:38px;height:38px;margin-top:-30px;border-radius:50%;background:var(--card);color:var(--mut);box-shadow:0 4px 14px rgba(0,0,0,.25);display:grid;place-items:center;pointer-events:none}
 #ptr.on{color:var(--pr)}
+
+/* ===== Yon menyu: yangi "Sozlamalar" dizayni ===== */
+#dr{--d-bg:#0a1230;--d-card:#111c42;--d-line:#ffffff12;--d-tx:#fff;--d-mut:#8f9bc0;--d-ic:#ffffff0f;--d-ictx:#c3cdec;--d-ac:#5aa2ff;--d-bad:#ff7b85}
+body.light #dr{--d-bg:#f5f5f8;--d-card:#fff;--d-line:#ececf1;--d-tx:#1b1c22;--d-mut:#75767f;--d-ic:#f1f1f4;--d-ictx:#55565f;--d-ac:#2b6cb8;--d-bad:#b4232f}
+html body #dr .dr-panel{width:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--d-bg)!important}
+html body #dr .dr-pane{background:var(--d-bg)!important;color:var(--d-tx)}
+#dr .dr-h{min-height:60px;padding:10px 12px;gap:6px}
+#dr .dr-h>b{font-size:20px}
+html body #dr .dr-back{background:transparent!important;border:0;color:var(--d-tx)}
+#dr .dr-list{padding:6px 16px 28px}
+#dr .dr-card{background:var(--d-card);border:1px solid var(--d-line);border-radius:18px;overflow:hidden}
+#dr .dr-sec{margin:18px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--d-mut)}
+#dr .dr-prof{display:flex;align-items:center;gap:14px;padding:18px 16px}
+#dr .dr-prof .av{width:54px;height:54px}
+#dr .dr-prof b{font-size:17px}
+#dr .dr-prof small{color:var(--d-mut);font-size:14px}
+#dr .dr-edit,#dr .dr-out{display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;background:transparent;cursor:pointer}
+#dr .dr-edit{flex:none;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--d-line);color:var(--d-ac);font-size:14px}
+#dr .dr-row{position:relative;gap:14px;min-height:64px;padding:10px 14px;border-radius:0;color:var(--d-tx)}
+#dr .dr-row+.dr-row:before{content:"";position:absolute;top:0;left:68px;right:0;height:1px;background:var(--d-line)}
+#dr .dr-row:active,#dr .dr-row:hover{background:var(--d-ic)}
+#dr .dr-row>b{font-weight:500}
+html body #dr .dr-ic{width:40px;height:40px;border:0;border-radius:13px;background:var(--d-ic)!important;color:var(--d-ictx)}
+#dr .dr-val{color:var(--d-mut);font-size:14px}
+#dr .dr-row .chv{color:var(--d-mut);opacity:.6}
+#dr .dr-chk{color:var(--d-ac)}
+#dr .sw{flex:none}
+#dr .dr-out{width:100%;margin-top:18px;min-height:56px;border-radius:18px;border:1px solid color-mix(in srgb,var(--d-bad) 35%,transparent);color:var(--d-bad);font-size:16px}
+html body #dr .sw.off{background:#d6d7de!important}html body #dr .sw.off:after{background:#fff!important}

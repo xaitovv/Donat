@@ -824,40 +824,49 @@ function adt() {const A = S.at || (S.at = { d: "today", dup: false, q: "", data:
   const list = D.items.filter((x) => !A.dup || x.dup).map((x) => {const s = st[x.status] || [x.status, "var(--mut)"];return `<div class="card" style="${x.dup ? "border-color:#ef4444" : ""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">${fmt(x.amount)} TJS</b><span class="mkst" style="color:${s[1]}">${s[0]}</span></div><div style="color:var(--mut);font-size:13px;margin-top:6px">${esc(x.ts)} · ${esc(x.method || "—")}</div><div style="margin-top:6px;font-size:14px">🆔 <b>${x.cid}</b> · ${esc(x.name || "—")} <small style="color:var(--mut)">TG ${x.uid}</small></div>${x.dup ? `<div style="margin-top:8px;color:#ef4444;font-size:13px;font-weight:700">${x.gap <= 30 ? "🔴 Takror! " : "⚠️ Takror bo'lishi mumkin: "}shu mijozga shu summa ${x.gap} daq. oralig'ida qayta qo'shilgan</div>` : ""}</div>`;}).join("");
   return admBack("adm", "💳 To'ldirishlar") + seg + `<div class="card" style="display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:20px">${D.n}</b><br><small style="color:var(--mut)">qabul</small></div><div><b style="font-size:20px">${fmt(D.sum)}</b><br><small style="color:var(--mut)">TJS</small></div><div><b style="font-size:20px;color:${D.dups ? "#ef4444" : "inherit"}">${D.dups}</b><br><small style="color:var(--mut)">takror?</small></div></div>` + flt + (list || `<p style="text-align:center;color:var(--mut);margin-top:30px">—</p>`);}
 
-/* ===== Yon menyu: drill-down (bo'limni bossangiz ro'yxat siljib ichki bo'limni ochadi) ===== */
+/* ===== Yon menyu: "Sozlamalar" ko'rinishi (profil kartasi + guruhlangan ro'yxat) ===== */
 const DR = { st: [], acts: [], el: null, key: null };
 const drA = (f) => DR.acts.push(f) - 1;
 const drAct = (i) => {const f = DR.acts[i];if (f) f();};
+const DRT = { uz: ["Menyu", "Do'kon", "Boshqaruv"], tg: ["Меню", "Мағоза", "Идоракунӣ"], ru: ["Меню", "Магазин", "Управление"], en: ["Menu", "Shop", "Management"] };
 function drNode(id) {
-  const u = S.u,LN = [["uz", "O'zbek"], ["tg", "Тоҷикӣ"], ["ru", "Русский"], ["en", "English"]],light = document.body.classList.contains("light"),R = (ic, label, o) => ({ ic, label, ...o }),to = (fn) => () => {drClose();fn();};
-  if (id == "games") return { title: t("all_games"), rows: (S.cat.games || []).map((g) => ({ g, label: g.name, fn: to(() => openGame(g.id)) })) };
-  if (id == "lang") return { title: t("lang"), rows: LN.map(([k, n]) => R("globe", n, { check: LANG == k, fn: async () => {await chLang(k);drClose();} })) };
-  if (id == "set") {const rows = [
-    R("user", t("profile"), { fn: to(() => go("set")) }),
-    R("globe", t("lang"), { sub: "lang", val: (LN.find((x) => x[0] == LANG) || [])[1] }),
-    R("moon", t("night"), { tog: !light, fn: () => {document.body.classList.toggle("light");localStorage.setItem("light", document.body.classList.contains("light") ? 1 : "");render();drPaint();} }),
-    R("gift", t("promo_title"), { fn: to(openPromo) }), R("bell", t("notif"), { fn: to(note) }), R("star", t("reviews"), { fn: to(openReviews) }), R("shield", t("security"), { fn: to(sec) })];
-    if (u.admin) rows.push(R("tools", "Admin panel", { fn: to(() => admOpen()) }));
-    if (!window.TN || window.TN == "0") rows.push(R("users", pt("title"), { fn: to(plOpen) }));
-    return { title: t("settings"), rows };}
-  return { rows: [
-    R("pad", t("all_games"), { sub: "games" }),
-    R("user", t("accounts"), { fn: to(() => {S.tab = "acc";go("menu");mkLoad();}) }),
-    R("wallet", t("topup"), { fn: to(() => go("topup")) }),
-    R("hist", t("history"), { fn: to(() => go("hist")) }),
-    R("pct", t("discounts"), { fn: to(() => go("friends")) }),
-    R("chat", t("support"), { badge: u.sup_unread, fn: to(() => go("sup")) }),
-    R("tools", t("settings"), { sub: "set" })] };}
+  const u = S.u,light = document.body.classList.contains("light"),R = (ic, label, o) => ({ ic, label, ...o }),to = (fn) => () => {drClose();fn();};
+  const L = DRT[LANG] || DRT.uz,G = PFL[LANG] || PFL.uz;
+  if (id == "games") return { title: t("all_games"), groups: [["", (S.cat.games || []).map((g) => ({ g, label: g.name, fn: to(() => openGame(g.id)) }))]] };
+  if (id == "lang") return { title: t("lang"), groups: [["", LNG.map(([k, n]) => R("globe", n, { check: LANG == k, fn: async () => {await chLang(k);drClose();} }))]] };
+  const mng = [];
+  if (u.admin) mng.push(R("tools", "Admin panel", { fn: to(() => admOpen()) }));
+  if (!window.TN || window.TN == "0") mng.push(R("users", pt("title"), { fn: to(plOpen) }));
+  return { title: L[0], groups: [
+    [G[0], [
+      R("user", t("accounts"), { fn: to(() => {S.tab = "acc";go("menu");mkLoad();}) }),
+      R("wallet", t("topup"), { fn: to(() => go("topup")) }),
+      R("hist", t("history"), { fn: to(() => go("hist")) })]],
+    [L[1], [
+      R("pad", t("all_games"), { sub: "games", val: String((S.cat.games || []).length || "") }),
+      R("pct", t("discounts"), { fn: to(() => go("friends")) }),
+      R("gift", t("promo_title"), { fn: to(openPromo) }),
+      R("star", t("reviews"), { fn: to(openReviews) })]],
+    [G[1], [
+      R("bell", t("notif"), { fn: to(note) }),
+      R("moon", t("night"), { tog: !light, fn: () => {toggleTheme();drPaint();} }),
+      R("globe", t("lang"), { sub: "lang", val: (LNG.find((x) => x[0] == LANG) || [])[1] })]],
+    [G[2], [
+      R("chat", t("support"), { badge: u.sup_unread, fn: to(() => go("sup")) }),
+      R("shield", t("security"), { fn: to(sec) })]],
+    [L[2], mng]] };}
 function drRow(r) {
   const on = r.fn ? `onclick="drAct(${drA(r.fn)})"` : `onclick="drPush('${r.sub}')"`;
   const ic = r.g ? `<span class="dr-ic dr-gi" style="background:${esc(r.g.color)}">${gi(r.g)}</span>` : `<span class="dr-ic">${I(r.ic, 20)}</span>`;
-  const rt = r.sub ? `${r.val ? `<span class="dr-val">${esc(r.val)}</span>` : ""}<span class="chv">${I("chev", 20)}</span>` : r.tog !== undefined ? `<div class="sw ${r.tog ? "" : "off"}"></div>` : r.check ? `<span class="dr-chk">${I("check", 20)}</span>` : r.badge ? sbd(r.badge) : "";
+  const rt = r.tog !== undefined ? `<div class="sw ${r.tog ? "" : "off"}"></div>` : r.check ? `<span class="dr-chk">${I("check", 20)}</span>` : `${r.val ? `<span class="dr-val">${esc(r.val)}</span>` : ""}${r.badge ? sbd(r.badge) : ""}<span class="chv">${I("chev", 18)}</span>`;
   return `<a class="dr-row" ${on}>${ic}<b>${esc(r.label)}</b>${rt}</a>`;}
 function drPane(id) {var _tg$initDataUnsafe6;
   const n = drNode(id),u = S.u,tu = (tg === null || tg === void 0 || (_tg$initDataUnsafe6 = tg.initDataUnsafe) === null || _tg$initDataUnsafe6 === void 0 ? void 0 : _tg$initDataUnsafe6.user) || { first_name: u.name || "" },nm = esc(((tu.first_name || "") + " " + (tu.last_name || "")).trim() || "—");
-  const h = id == "root" ? `<header class="dr-h dr-prof"><div class="av">${tu.photo_url ? `<img src="${esc(tu.photo_url)}">` : ini(tu.first_name)}</div><div><b>${nm}</b><small>${fmt(u.balance)} ${t("cur")}</small></div><button class="dr-x" onclick="drClose()" aria-label="${t("close")}">${hi('<path d="M6 6l12 12M18 6L6 18"/>', 20)}</button></header>` :
-  `<header class="dr-h"><button class="dr-back" onclick="drBack()" aria-label="${t("back") || "Back"}">${I("back", 22)}</button><b>${esc(n.title)}</b></header>`;
-  return `<section class="dr-pane" data-id="${id}">${h}<nav class="dr-list">${n.rows.map(drRow).join("")}</nav></section>`;}
+  const h = `<header class="dr-h"><button class="dr-back" onclick="drBack()" aria-label="${t("back") || "Back"}">${I("back", 22)}</button><b>${esc(n.title)}</b></header>`;
+  const card = id == "root" ? `<div class="dr-card dr-prof"><div class="av">${tu.photo_url ? `<img src="${esc(tu.photo_url)}">` : ini(tu.first_name)}</div><div><b>${nm}</b><small>${fmt(u.balance)} ${t("cur")}</small></div><button class="dr-edit" onclick="drAct(${drA(() => {drClose();go("set");})})">${I("user", 16)}<span>${esc(t("profile"))}</span></button></div>` : "";
+  const gs = n.groups.filter(([, rows]) => rows.length).map(([name, rows]) => `${name ? `<h4 class="dr-sec">${esc(name)}</h4>` : ""}<div class="dr-card">${rows.map(drRow).join("")}</div>`).join("");
+  const out = id == "root" && u.web ? `<button class="dr-out" onclick="drAct(${drA(() => {drClose();webLogout();})})">${hi('<path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/>', 18)}<span>${esc(window.authT ? authT("logout") : "Log out")}</span></button>` : "";
+  return `<section class="dr-pane" data-id="${id}">${h}<nav class="dr-list">${card}${gs}${out}</nav></section>`;}
 function drOpen() {
   if (DR.el) return;DR.acts = [];DR.st = ["root"];
   const o = document.createElement("div");o.id = "dr";o.setAttribute("role", "dialog");o.setAttribute("aria-modal", "true");
@@ -875,7 +884,7 @@ function drBack() {
   top.classList.add("from-r");if (prev) prev.classList.remove("to-l");setTimeout(() => top.remove(), 300);}
 function drPaint() {
   if (!DR.el) return;const top = DR.el.querySelector(".dr-view").lastElementChild,tmp = document.createElement("div");
-  tmp.innerHTML = drPane(top.dataset.id);top.innerHTML = tmp.firstElementChild.innerHTML;}
+  tmp.innerHTML = drPane(top.dataset.id);const y = top.querySelector(".dr-list").scrollTop;top.innerHTML = tmp.firstElementChild.innerHTML;top.querySelector(".dr-list").scrollTop = y;}
 function drClose() {
   const o = DR.el;if (!o) return;DR.el = null;removeEventListener("keydown", DR.key);document.body.style.overflow = "";
   o.classList.remove("open");setTimeout(() => o.remove(), 280);}
