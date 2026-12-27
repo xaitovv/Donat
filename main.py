@@ -1249,6 +1249,7 @@ async def lang(r):
     if l in ("ru", "uz", "tg", "en"): D.q("UPDATE users SET lang=?, lang_set=1 WHERE id=?", (l, r["u"]["id"]))
     return web.json_response({"ok": True})
 CHK = {}; chk_hits = {}
+CHK_TTL = 30   # nik keshi (soniya): faqat ketma-ket bosishlar uchun, o'yinda nik almashsa darrov yangisi chiqsin
 def _jpath(d, p):
     for k in p.split("."):
         d = d[int(k)] if isinstance(d, list) else d.get(k)
@@ -1264,7 +1265,7 @@ async def check_id(game, pid, region=""):
         sku = (dx_sku_any(gg, region) or await dx_discover(gg, region)) if gg else None
         if sku:
             key = (game, pid, region); now = time.time(); c = CHK.get(key)
-            if c and now - c[0] < 600: return c[1], c[2]
+            if c and now - c[0] < CHK_TTL: return c[1], c[2]
             res = await DX.account_check(sku, pid)
             if res[0] != "unv":
                 if len(CHK) > 2000: CHK.clear()
@@ -1272,7 +1273,7 @@ async def check_id(game, pid, region=""):
             return res
     if not C.IDCHECK_URL: return "unv", ""
     key = (game, pid, region); now = time.time(); c = CHK.get(key)
-    if c and now - c[0] < 600: return c[1], c[2]
+    if c and now - c[0] < CHK_TTL: return c[1], c[2]
     q = urllib.parse.quote
     url = C.IDCHECK_URL.replace("{game}", q(str(C.IDCHECK_GAMES.get(game, game)))).replace("{id}", q(pid)).replace("{region}", q(region or ""))
     try:
@@ -1303,6 +1304,7 @@ async def checkid(r):
         if not fields: return web.json_response({"error": "bad"})
         st, nick = await dx_check_fields(gid, row["product_id"], fields)
         if st == "noid": return web.json_response({"error": "noid"})
+        if nick: D.update_saved_nick(r["u"]["id"], gid, " / ".join(fields.values()), nick)   # saqlangan pid ham shu ko'rinishda
         return web.json_response({"ok": True, "nick": nick or None})
     g = next((x for x in C.CATALOG["games"] if x["id"] == gid), None)
     pid = str((raw or {}).get("player_id", "")).strip()
@@ -1310,6 +1312,7 @@ async def checkid(r):
     region = region if g.get("regions") and region in g["regions"] else ""
     st, nick = await check_id(g["id"], pid, region)
     if st == "noid": return web.json_response({"error": "noid"})
+    if nick: D.update_saved_nick(r["u"]["id"], g["id"], pid, nick)
     return web.json_response({"ok": True, "nick": nick or None})
 
 def now_s(): return datetime.now(timezone(timedelta(hours=C.TZ_HOURS))).strftime("%d.%m.%Y %H:%M")
@@ -1990,7 +1993,7 @@ def parse_fields(raw, keys):
     return out
 async def dx_check_fields(gid, sku, fields):
     key = (TN.current().id, gid, sku, json.dumps(fields, sort_keys=True)); now = time.time(); c = CHK.get(key)
-    if c and now - c[0] < 600: return c[1], c[2]
+    if c and now - c[0] < CHK_TTL: return c[1], c[2]
     res = await DX.account_check(sku, fields)
     if res[0] != "unv":
         if len(CHK) > 2000: CHK.clear()

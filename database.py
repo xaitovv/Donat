@@ -440,6 +440,9 @@ def save_id(uid, game_id, pid, fields, region="", nick=""):
     q("DELETE FROM savedids WHERE uid=? AND ts<?", (uid, _t.time() - SAVED_DAYS * 86400))
     q("DELETE FROM savedids WHERE uid=? AND game_id=? AND pid NOT IN "
       "(SELECT pid FROM savedids WHERE uid=? AND game_id=? ORDER BY ts DESC LIMIT ?)", (uid, game_id, uid, game_id, SAVED_MAX))
+def update_saved_nick(uid, game_id, pid, nick):
+    """Tarixdagi (saqlangan) ID nikini yangilaydi. Vaqtiga tegmaydi: ro'yxat tartibi o'zgarmaydi."""
+    q("UPDATE savedids SET nick=? WHERE uid=? AND game_id=? AND pid=?", (str(nick)[:40], uid, game_id, str(pid)[:80]))
 def saved_ids(uid, game_id=None):
     """Oxirgi 7 kundagi ID lar: bitta o'yin uchun yoki (game_id=None) hamma o'yinlar bo'yicha."""
     import time as _t
