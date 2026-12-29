@@ -2628,6 +2628,23 @@ async def admin_zero(r):
     old = do_zero(uid, str(b.get("reason") or "").strip()[:200])
     return web.json_response({"ok": True, "old": round(old, 2)})
 
+# ---------- ADMIN: BITTA MIJOZGA SHAXSIY XABAR ----------
+MSG_HEAD = {"uz": "📩 <b>DIAVEX SHOP'dan xabar</b>", "tg": "📩 <b>Паём аз DIAVEX SHOP</b>", "ru": "📩 <b>Сообщение от DIAVEX SHOP</b>", "en": "📩 <b>Message from DIAVEX SHOP</b>"}
+async def admin_message(r):
+    uid, b = await _adm_target(r)
+    if uid is None: return b
+    text = str(b.get("text") or "").strip()
+    if not text: return web.json_response({"ok": False, "msg": "Xabar matnini yozing"})
+    if len(text) > 3500: return web.json_response({"ok": False, "msg": "Matn juda uzun (3500 belgigacha)"})
+    if WA.is_web(uid): return web.json_response({"ok": False, "msg": "Bu mijoz faqat sayt orqali kirgan, bot orqali xabar bormaydi"})
+    lang = D.q("SELECT lang FROM users WHERE id=?", (uid,)).fetchone()["lang"]
+    try: await bot.send_message(uid, f"{MSG_HEAD.get(lang) or MSG_HEAD['tg']}\n\n{H.escape(text)}", parse_mode="HTML")
+    except Exception as e:
+        log.warning("shaxsiy xabar yuborilmadi %s: %r", uid, e)
+        return web.json_response({"ok": False, "msg": "Yuborilmadi. Mijoz botni bloklagan bo'lishi mumkin"})
+    adm_log(uid, "msg", text[:200])
+    return web.json_response({"ok": True})
+
 # ---------- PROMOKODLAR ----------
 # Mijoz kodni yozadi -> balansga summa qo'shiladi. Admin panelda yaratiladi (kod, summa, necha kishi, necha kun).
 PROMO_RE = re.compile(r"^[A-Z0-9_-]{3,32}$")
@@ -3071,7 +3088,7 @@ async def main():
                     web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.post("/api/promo", promo_api), web.get("/api/admin/promos", adm_promos), web.post("/api/admin/promo/create", adm_promo_create), web.post("/api/admin/promo/toggle", adm_promo_toggle), web.post("/api/admin/promo/delete", adm_promo_delete), web.get("/api/admin/promo/users", adm_promo_users), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block), web.post("/api/admin/freeze", admin_freeze), web.post("/api/admin/zero", admin_zero),
                     web.get("/api/admin/stats", admin_stats), web.get("/api/admin/topups", admin_topups), web.post("/api/admin/export", admin_export),
                     web.get("/api/admin/alerts", admin_alerts), web.post("/api/admin/alerts/seen", admin_alert_seen),
-                    web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
+                    web.post("/api/admin/broadcast", admin_broadcast), web.post("/api/admin/message", admin_message), web.post("/api/admin/review/delete", admin_review_delete), web.get("/api/admin/broadcast/status", admin_broadcast_status), web.get("/api/admin/game", admin_game_api), web.post("/api/admin/save", admin_save), web.post("/api/admin/info", admin_info_save), web.get("/gi/{g}/{p}", info_img), web.get("/api/reviews", reviews), web.route("OPTIONS", "/{p:.*}", lambda r: web.Response()),
                     web.get("/", lambda r: web.FileResponse(os.path.join(HERE, "index.html")))])
     WA.init(_rl, client_ip, bot); app.add_routes(WA.routes())
     PL.init(_rl, set_webhook, lambda: bot_of(TN.OWNER)); app.add_routes(PL.routes())

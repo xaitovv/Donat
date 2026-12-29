@@ -449,10 +449,11 @@ function adus() {var _tg$initDataUnsafe3, _tg$initDataUnsafe4;const D_ = S.aud;i
   <div class="card">${kv("ID", u.cid || "—")}${kv("Telegram ID", u.id)}${kv("Telefon", esc(u.phone || "— (bermagan)"))}${kv("Til", ln)}${kv("Ro'yxatdan o'tgan", esc(u.joined || "—"))}${kv("Balans", fmt(u.balance) + " TJS")}${kv("Jami xarid", fmt(u.spent) + " TJS")}${kv("Jami to'ldirgan", fmt(u.topups_total) + " TJS")}${kv("Bajarilgan buyurtmalar", u.oc)}${kv("Taklif qilganlar", u.refs)}${kv("Bonus", fmt(u.bonus) + " TJS")}${kv("Kim taklif qilgan", inv)}</div>
   <div class="lbl">OXIRGI BUYURTMALAR</div><div class="card">${lst(D_.orders, (o) => kv(`${stl[o.status] || ""} #${o.id} ${esc((o.title || "").slice(0, 28))}`, fmt(o.price) + " c.<br><small style='color:var(--mut)'>" + esc(o.ts) + "</small>"))}</div>
   <div class="lbl">OXIRGI TO'LDIRISHLAR</div><div class="card">${lst(D_.topups, (t) => kv(`${stl[t.status] || ""} #${t.id} ${esc(t.method)}`, fmt(t.amount) + " c.<br><small style='color:var(--mut)'>" + esc(t.ts) + "</small>"))}</div>
+  ${u.id == (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) ? "" : `<div class="lbl">SHAXSIY XABAR</div><div class="card"><textarea id="um_t" rows="4" maxlength="3500" placeholder="Mijozga xabar yozing..." style="width:100%;box-sizing:border-box;margin-bottom:10px;resize:vertical"></textarea><button class="btn" id="um_btn" onclick="admMsg(${u.id})">📩 Yuborish</button></div>`}
   ${u.id == (tg === null || tg === void 0 || (_tg$initDataUnsafe3 = tg.initDataUnsafe) === null || _tg$initDataUnsafe3 === void 0 || (_tg$initDataUnsafe3 = _tg$initDataUnsafe3.user) === null || _tg$initDataUnsafe3 === void 0 ? void 0 : _tg$initDataUnsafe3.id) ? "" : admSec(u, D_.log || [])}
   ${u.id == (tg === null || tg === void 0 || (_tg$initDataUnsafe4 = tg.initDataUnsafe) === null || _tg$initDataUnsafe4 === void 0 || (_tg$initDataUnsafe4 = _tg$initDataUnsafe4.user) === null || _tg$initDataUnsafe4 === void 0 ? void 0 : _tg$initDataUnsafe4.id) ? "" : `<button class="btn" id="blk_btn" style="background:${u.blocked ? "#16a34a" : "#dc2626"}" onclick="admBlock(${u.id},${u.blocked ? 0 : 1})">${u.blocked ? "🔓 Qulfdan ochish" : "🔒 Akkauntni qulflash"}</button>`}</div>`;}
 function admSec(u, log) {
-  const an = { freeze: "🧊 Muzlatildi", unfreeze: "🔓 Muzlatish olindi", zero: "💥 Balans 0" },
+  const an = { msg: "📩 Xabar yuborildi", freeze: "🧊 Muzlatildi", unfreeze: "🔓 Muzlatish olindi", zero: "💥 Balans 0" },
     lg = log.length ? log.map((g) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${an[g.action] || esc(g.action)}</b><br><small style="color:var(--mut)">${esc(g.detail)} · ${esc(g.ts)}</small></div>`).join("") : "";
   return `<div class="lbl">XAVFSIZLIK (faqat admin)</div><div class="card">
   ${u.frozen ? `<div style="color:#f87171;font-weight:700;margin-bottom:10px">🧊 ${esc(u.frozen_until)} gacha muzlatilgan<br><small style="color:var(--mut)">Sabab: ${esc(u.frozen_reason || "—")}</small></div>` : ""}
@@ -468,6 +469,10 @@ async function admFreeze(id, off) {var _$;const reason = (((_$ = $("#fz_r")) ===
 async function admZero(id, bal) {var _$2;const reason = (((_$2 = $("#fz_r")) === null || _$2 === void 0 ? void 0 : _$2.value) || "").trim(),msg = `Mijoz balansi (${fmt(bal)} c.) 0 qilinsinmi? Bu amalni qaytarib bo'lmaydi (avvalgi summa jurnalga yoziladi).`;
   const go2 = async (ok) => {if (!ok) return;const r = await api("/api/admin/zero", { id, reason });if (r && r.ok) {toast("Balans 0 qilindi");if (S.au) S.au.users.forEach((x) => {if (x.id == id) x.balance = 0;});await admUser(id);} else alert(r && r.msg || t("err"));};
   if (tg && tg.showConfirm) tg.showConfirm(msg, go2);else go2(confirm(msg));}
+async function admMsg(id) {const box = $("#um_t"),btn = $("#um_btn"),text = box.value.trim();
+  if (!text) return alert("Xabar matnini yozing");
+  btn.disabled = true;const r = await api("/api/admin/message", { id, text });btn.disabled = false;
+  if (r && r.ok) {box.value = "";toast("Xabar yuborildi ✓");} else alert(r && r.msg || t("err"));}
 async function admBlock(id, val) {const msg = val ? "Bu mijoz akkaunti qulflansinmi? U botdan ham, ilovadan ham foydalana olmaydi (o'z tilida «akkauntingiz qulflangan» xabarini oladi)." : "Mijoz qulfdan ochilsinmi?";
   const go2 = async (ok) => {if (!ok) return;const r = await api("/api/admin/block", { id, blocked: !!val });if (r && r.ok) {toast(val ? "Qulflandi 🔒" : "Qulfdan ochildi 🔓");S.aud.u.blocked = !!val;if (S.au) S.au.users.forEach((x) => {if (x.id == id) x.blocked = !!val;});render();} else alert(r && r.msg || t("err"));};
   if (tg && tg.showConfirm) tg.showConfirm(msg, go2);else go2(confirm(msg));}
