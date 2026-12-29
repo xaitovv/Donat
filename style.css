@@ -60,9 +60,7 @@ div.hm{white-space:normal}
 .chk-ok{color:#1ca35a}
 .chk-no{color:#e0454f}
 .chk-wait{color:#d98a10}
-.chk-stamp{width:max-content;max-width:100%;margin:12px auto;padding:6px 22px;border:2px solid currentColor;text-align:center}
-.chk-stamp small{display:block;font-size:11px}
-.chk-stamp b{font-size:18px}
+.chk-seal{display:block;width:150px;height:150px;margin:10px auto;transform:rotate(-12deg);opacity:.9}
 .chk-acts{display:flex;justify-content:space-around;margin-bottom:12px}
 .chk-acts a{flex:1;text-align:center;cursor:pointer;color:#7a808c;font-size:12px}
 .chk-acts i{width:52px;height:52px;border-radius:16px;background:#f1f3f7;color:#007aff;display:grid;place-items:center;margin:0 auto 5px}

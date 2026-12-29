@@ -548,6 +548,18 @@ const CHK = {
   ru: { date: "Дата операции", time: "Время операции", no: "Номер заказа", game: "Игра", item: "Товар", pid: "ID / Username", nick: "Никнейм", sum: "Сумма", status: "Статус", share: "Поделиться", copy: "Копировать", again: "Повторить", help: "Поддержка", close: "Закрыть" },
   uz: { date: "Sana", time: "Vaqt", no: "Buyurtma raqami", game: "O'yin", item: "Mahsulot", pid: "ID / Username", nick: "Nikneym", sum: "Summa", status: "Holat", share: "Ulashish", copy: "Nusxalash", again: "Takrorlash", help: "Yordam", close: "Yopish" },
   en: { date: "Date", time: "Time", no: "Order number", game: "Game", item: "Product", pid: "ID / Username", nick: "Nickname", sum: "Amount", status: "Status", share: "Share", copy: "Copy", again: "Repeat", help: "Support", close: "Close" } };
+const CHK_SUB = { tg: "Тез • Боэътимод • 24/7", ru: "Быстро • Надёжно • 24/7", uz: "Tez • Ishonchli • 24/7", en: "Fast • Reliable • 24/7" };
+// Dumaloq muhr: rangi holatga qarab (currentColor)
+const chkSeal = (word, cls) => `<svg class="chk-seal chk-${cls}" viewBox="0 0 200 200" role="img" aria-label="${esc(word)}">
+<defs><path id="sl-top" d="M28 100a72 72 0 0 1 144 0"/><path id="sl-bot" d="M18 100a82 82 0 0 0 164 0"/></defs>
+<g fill="none" stroke="currentColor"><circle cx="100" cy="100" r="95" stroke-width="5"/><circle cx="100" cy="100" r="88" stroke-width="1.5"/><circle cx="100" cy="100" r="62" stroke-width="2"/></g>
+<g fill="currentColor" font-weight="800" text-anchor="middle">
+<text font-size="17" letter-spacing="3"><textPath href="#sl-top" startOffset="50%">DIAVEX SHOP</textPath></text>
+<text font-size="13" letter-spacing="3"><textPath href="#sl-bot" startOffset="50%">★ OFFICIAL ★</textPath></text>
+<circle cx="23" cy="100" r="3"/><circle cx="177" cy="100" r="3"/>
+<text x="100" y="78" font-size="20">★ ★ ★</text><text x="100" y="142" font-size="20">★ ★ ★</text></g>
+<rect x="14" y="85" width="172" height="32" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/>
+<text x="100" y="108" fill="currentColor" font-size="21" font-weight="900" text-anchor="middle"${word.length > 8 ? ' textLength="156" lengthAdjust="spacingAndGlyphs"' : ""}>${esc(word)}</text></svg>`;
 const chkRows = (x) => {const L = CHK[LANG] || CHK.tg,d = String(x.date);
   return [[L.game, x.game], [L.item, x.item || x.title], [L.sum, fmt(x.price) + " TJS"], [L.nick, x.nick], [L.pid, x.pid], [L.no, "#" + x.id], [L.date, d.slice(0, 10)], [L.time, d.slice(11)], [L.status, t(ST[x.status] || "st_wait")]].filter((r) => r[1]);};
 const chkText = (x) => "DIAVEX SHOP\n" + chkRows(x).map(([k, v]) => `${k}: ${v}`).join("\n");
@@ -559,9 +571,9 @@ function openCheck(id) {const x = chkFind(id);if (!x) return;closeCheck();const 
   const act = (ic, label, fn) => `<a onclick="${fn}"><i>${I(ic, 24)}</i><span>${label}</span></a>`;
   const o = document.createElement("div");o.id = "chk";o.onclick = (e) => {if (e.target == o) closeCheck();};
   o.innerHTML = `<div class="chk-sheet"><div class="chk-grip"></div>
-  <div class="chk-head"><img src="/logo.png" alt="" onerror="this.remove()"><div><b>DIAVEX SHOP</b><small>${t("dx_tag")}</small></div></div>
+  <div class="chk-head"><img src="/logo.png" alt="" onerror="this.remove()"><div><b>DIAVEX SHOP</b><small>${CHK_SUB[LANG] || CHK_SUB.tg}</small></div></div>
   <div class="chk-list">${rows.map(([k, v], n) => `<div><span>${k}:</span><b${n == rows.length - 1 ? ` class="chk-${cls}"` : ""}>${esc(v)}</b></div>`).join("")}</div>
-  <div class="chk-stamp chk-${cls}"><small>DIAVEX SHOP</small><b>${esc(t(ST[x.status] || "st_wait")).toUpperCase()}</b></div>
+  ${chkSeal(t(ST[x.status] || "st_wait").toUpperCase(), cls)}
   <div class="chk-acts">${act("send", L.share, `shareCheck(${+x.id})`)}${act("copy", L.copy, `copyCheck(${+x.id})`)}${chkGame(x) ? act("refresh", L.again, `againCheck(${+x.id})`) : ""}${act("headset", L.help, "closeCheck();go('sup')")}</div>
   <button class="chk-close" onclick="closeCheck()">${L.close}</button></div>`;
   document.body.appendChild(o);}
