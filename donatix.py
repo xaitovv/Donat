@@ -7,7 +7,7 @@ import config as C
 
 # config.py eski bo'lsa ham ishlaydi: qiymatlar to'g'ridan-to'g'ri Render Environment'dan o'qiladi
 ALMAZ_KEY = getattr(C, "ALMAZ_KEY", os.getenv("ALMAZ_KEY", "").strip())
-ALMAZ_URL = getattr(C, "ALMAZ_URL", os.getenv("ALMAZ_URL", "http://222.167.220.118:8080/api/v1").rstrip("/"))
+ALMAZ_URL = getattr(C, "ALMAZ_URL", os.getenv("ALMAZ_URL", "https://api.almaztj.com/api/v1").rstrip("/"))
 
 if ALMAZ_KEY and ALMAZ_URL.startswith("http://"):
     logging.warning("ALMAZ_URL shifrlanmagan (http://): API kalit va buyurtmalar ochiq tarmoqda ketadi. Ta'minotchidan https manzil so'rang yoki ALMAZ_URL ni https:// ga o'zgartiring.")
