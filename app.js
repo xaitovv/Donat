@@ -303,6 +303,8 @@ function rev() {const R = S.rv || { items: [], dist: {}, count: 0, avg: 0 },f = 
   <div class="seg" style="margin-top:6px">${[["new", "newest"], ["best", "best"], ["worst", "worst"]].map(([k, n]) => `<a class="${f.o == k ? "on" : ""}" onclick="setRf('o','${k}')">${t(n)}</a>`).join("")}</div>
   ${cards || `<p style="color:var(--mut);text-align:center;margin-top:40px">${t("noreviews")}</p>`}`;}
 const P = {
+  send: '<path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.500z"/>',
+  headset: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4.500" height="6" rx="2"/><rect x="16.500" y="13" width="4.500" height="6" rx="2"/><path d="M19 19c0 1.500-2 2.500-5 2.500"/>',
   chart: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20V13"/><path d="M4 20h16"/>',
   home: '<path d="M3.5 11.2L12 4l8.5 7.2"/><path d="M5.5 9.8V19a1 1 0 0 0 1 1H10v-5.2h4V20h3.5a1 1 0 0 0 1-1V9.8"/>',
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
@@ -547,7 +549,7 @@ const CHK = {
   uz: { date: "Sana", time: "Vaqt", no: "Buyurtma raqami", game: "O'yin", item: "Mahsulot", pid: "ID / Username", nick: "Nikneym", sum: "Summa", status: "Holat", share: "Ulashish", copy: "Nusxalash", again: "Takrorlash", help: "Yordam", close: "Yopish" },
   en: { date: "Date", time: "Time", no: "Order number", game: "Game", item: "Product", pid: "ID / Username", nick: "Nickname", sum: "Amount", status: "Status", share: "Share", copy: "Copy", again: "Repeat", help: "Support", close: "Close" } };
 const chkRows = (x) => {const L = CHK[LANG] || CHK.tg,d = String(x.date);
-  return [[L.date, d.slice(0, 10)], [L.time, d.slice(11)], [L.no, "#" + x.id], [L.game, x.game], [L.item, x.item || x.title], [L.pid, x.pid], [L.nick, x.nick], [L.sum, fmt(x.price) + " TJS"], [L.status, t(ST[x.status] || "st_wait")]].filter((r) => r[1]);};
+  return [[L.game, x.game], [L.item, x.item || x.title], [L.sum, fmt(x.price) + " TJS"], [L.nick, x.nick], [L.pid, x.pid], [L.no, "#" + x.id], [L.date, d.slice(0, 10)], [L.time, d.slice(11)], [L.status, t(ST[x.status] || "st_wait")]].filter((r) => r[1]);};
 const chkText = (x) => "DIAVEX SHOP\n" + chkRows(x).map(([k, v]) => `${k}: ${v}`).join("\n");
 const chkFind = (id) => (S.hist.orders || []).find((o) => o.id == id);
 const chkGame = (x) => S.cat.games.find((g) => g.name == x.game);
@@ -560,7 +562,7 @@ function openCheck(id) {const x = chkFind(id);if (!x) return;closeCheck();const 
   <div class="chk-head"><img src="/logo.png" alt="" onerror="this.remove()"><div><b>DIAVEX SHOP</b><small>${t("dx_tag")}</small></div></div>
   <div class="chk-list">${rows.map(([k, v], n) => `<div><span>${k}:</span><b${n == rows.length - 1 ? ` class="chk-${cls}"` : ""}>${esc(v)}</b></div>`).join("")}</div>
   <div class="chk-stamp chk-${cls}"><small>DIAVEX SHOP</small><b>${esc(t(ST[x.status] || "st_wait")).toUpperCase()}</b></div>
-  <div class="chk-acts">${act("chat", L.share, `shareCheck(${+x.id})`)}${act("copy", L.copy, `copyCheck(${+x.id})`)}${chkGame(x) ? act("refresh", L.again, `againCheck(${+x.id})`) : ""}${act("users", L.help, "closeCheck();go('sup')")}</div>
+  <div class="chk-acts">${act("send", L.share, `shareCheck(${+x.id})`)}${act("copy", L.copy, `copyCheck(${+x.id})`)}${chkGame(x) ? act("refresh", L.again, `againCheck(${+x.id})`) : ""}${act("headset", L.help, "closeCheck();go('sup')")}</div>
   <button class="chk-close" onclick="closeCheck()">${L.close}</button></div>`;
   document.body.appendChild(o);}
 function shareCheck(id) {const x = chkFind(id);if (!x) return;
