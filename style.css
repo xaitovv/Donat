@@ -157,3 +157,5 @@ html body #dr .sw.off{background:#d6d7de!important}html body #dr .sw.off:after{b
 .nk{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 /* .reg gorizontal aylanadi, shuning uchun tanlangan tugmaning halqasi va soyasi kesilardi: ichkaridan joy beramiz */
 .reg:not(.chips){padding:6px 8px 26px;margin:-6px -8px -26px;scroll-padding:0 8px}
+
+.cx .cxd{background:#fff !important}.cxs[hidden]{display:none}#mic.rec{width:auto;min-width:52px;padding:0 14px;border-radius:26px;background:#ef4444;font-weight:700;white-space:nowrap}.cxs.vx{background:#6b7280}.vplay{border:0;background:rgba(3,169,244,.18);color:inherit;border-radius:999px;padding:8px 14px;font:700 15px inherit;cursor:pointer}.vaud{display:block;width:220px;max-width:100%}

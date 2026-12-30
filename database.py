@@ -41,6 +41,8 @@ def _init(db):
     db.execute("CREATE TABLE IF NOT EXISTS savedids(uid INTEGER, game_id TEXT, pid TEXT, fields TEXT, region TEXT DEFAULT '', nick TEXT DEFAULT '', ts REAL, PRIMARY KEY(uid,game_id,pid))")
     db.execute("CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, closed INTEGER DEFAULT 0, ts REAL, upd REAL, last_from TEXT DEFAULT 'u', u_unread INTEGER DEFAULT 0, a_unread INTEGER DEFAULT 0)")
     db.execute("CREATE TABLE IF NOT EXISTS tmsgs(id INTEGER PRIMARY KEY AUTOINCREMENT, tid INTEGER, frm TEXT, text TEXT, ts REAL)")
+    if "fid" not in [c[1] for c in db.execute("PRAGMA table_info(tmsgs)")]:
+        db.execute("ALTER TABLE tmsgs ADD COLUMN fid TEXT")   # ovozli xabar: Telegram file_id
     db.execute("CREATE INDEX IF NOT EXISTS ix_tmsgs ON tmsgs(tid,id)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_tickets_uid ON tickets(uid)")
     db.execute("CREATE TABLE IF NOT EXISTS rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, oid INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP)")
@@ -501,6 +503,16 @@ def tk_add(tid, frm, text, uid=None):
             db.execute("UPDATE tickets SET closed=0, upd=?, last_from='a', u_unread=u_unread+1, a_unread=0 WHERE id=?", (now, tid))
         db.execute("INSERT INTO tmsgs(tid,frm,text,ts) VALUES(?,?,?,?)", (tid, frm, text, now))
         db.execute("COMMIT"); return t["uid"]
+def tk_last_id(tid):
+    return q("SELECT MAX(id) FROM tmsgs WHERE tid=?", (tid,)).fetchone()[0]
+def tk_set_voice(mid, fid):
+    q("UPDATE tmsgs SET fid=? WHERE id=?", (fid, mid))
+def tk_voice(mid):
+    return q("SELECT m.fid, t.uid FROM tmsgs m JOIN tickets t ON t.id=m.tid WHERE m.id=? AND m.fid IS NOT NULL", (mid,)).fetchone()
+def tk_drop_msg(tid, mid):
+    """Telegramga yuborilmagan ovozli xabarni o'chiradi (bo'sh qolgan murojaat ham o'chadi)."""
+    q("DELETE FROM tmsgs WHERE id=?", (mid,))
+    q("DELETE FROM tickets WHERE id=? AND NOT EXISTS(SELECT 1 FROM tmsgs WHERE tid=?)", (tid, tid))
 def tk_close(tid):
     """Yopadi. Qaytaradi: egasining uid yoki None (topilmadi / allaqachon yopiq)."""
     with _l:
@@ -537,7 +549,7 @@ def tk_get(tid, uid=None):
     t = q("SELECT t.*, u.name AS uname, u.username AS uusername FROM tickets t LEFT JOIN users u ON u.id=t.uid WHERE t.id=?", (tid,)).fetchone()
     if not t or (uid is not None and t["uid"] != uid): return None
     q("UPDATE tickets SET " + ("u_unread" if uid is not None else "a_unread") + "=0 WHERE id=?", (tid,))
-    msgs = q("SELECT frm, text, ts FROM (SELECT * FROM tmsgs WHERE tid=? ORDER BY id DESC LIMIT 150) ORDER BY id", (tid,)).fetchall()
+    msgs = q("SELECT id, frm, text, ts, fid FROM (SELECT * FROM tmsgs WHERE tid=? ORDER BY id DESC LIMIT 150) ORDER BY id", (tid,)).fetchall()
     return t, msgs
 
 # ---------- PROMOKODLAR ----------

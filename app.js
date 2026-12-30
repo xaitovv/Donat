@@ -719,16 +719,17 @@ init();
 setInterval(async () => {if (S.view != "friends" || !S.u || document.hidden) return;const o = (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0);await refreshMe();if (S.view == "friends" && o != (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0)) render();}, 15000);
 const TKS = { wait: "tk_wait", new: "tk_newr", closed: "tk_closed", open: "tk_open" };
 const sbd = (n) => n > 0 ? `<b class="sbd">${n > 99 ? "99+" : n}</b>` : "";
-const SUPAV = (w, id) => `<i class="cxav" style="width:${w}px;height:${w}px">${DMD(id, Math.round(w * .58))}</i>`;
+const DLOGO = (w) => `<img src="/Diavex-D-logo.png?v=1" alt="D" style="width:${w}px;height:${w}px;object-fit:contain">`;
+const SUPAV = (w) => `<i class="cxav cxd" style="width:${w}px;height:${w}px">${DLOGO(Math.round(w * .68))}</i>`;
 const cxHead = (back, sub, right) => `<div class="cxh"><button class="cxback" onclick="${back}" aria-label="back">${I("back", 22)}</button>${SUPAV(46, "sa")}<div class="cxt"><b>DIAVEX SHOP</b><small>${sub}</small></div>${right || ""}</div>`;
-const supWelcome = () => `<div class="cxw"><div class="cxbig">${DMD("sb", 54)}</div><b>DIAVEX SHOP</b><small>${t("sup_sub")}</small></div><div class="tkm ot"><div class="tkw">DIAVEX SHOP</div><div class="tkt">${t("sup_hello")}</div></div>`;
+const supWelcome = () => `<div class="cxw"><div class="cxbig cxd">${DLOGO(68)}</div><b>DIAVEX SHOP</b><small>${t("sup_sub")}</small></div><div class="tkm ot"><div class="tkw">DIAVEX SHOP</div><div class="tkt">${t("sup_hello")}</div></div>`;
 function supv() {const A = !!S.u.admin,L = S.sup.items || [];
   const right = `<button class="cxr" onclick="go('sup')" aria-label="refresh">${I("refresh", 22)}</button>`;
   const sub = A ? t("support") + (S.sup.unread ? " · " + S.sup.unread : "") : t("sup_online");
   const nw = A ? "" : `<button class="cxnew" onclick="tkNew()"><i>＋</i><span>${t("tk_new").replace(/^[＋+]\s*/, "")}</span></button>`;
   const rows = L.map((x) => `<div class="tkc" onclick="openTk(${x.id})"><div style="flex:1;min-width:0"><div class="sm">${fdt(x.ts)}${A ? " · " + esc(x.name) : ""}</div><b class="tr">${esc(x.last || "—")}</b><div class="sm2">#${x.id}</div></div><div style="text-align:right;flex:none"><span class="tb ${x.status}">${t(TKS[x.status])}</span>${x.unread > 0 ? `<div>${sbd(x.unread).replace('class="sbd"', 'class="sbd st"')}</div>` : ""}</div></div>`).join("");
   return `<div class="cx">${cxHead("go('menu')", sub, right)}${nw}${rows ? `<div class="cxl">${rows}</div>` : A ? `<p class="hem">${t("tk_none")}</p>` : supWelcome()}</div>`;}
-const tkMsgs = () => {const T = S.tk,A = !!S.u.admin;return (T.msgs || []).map((m) => {const me = A ? m.f == "a" : m.f == "u",who = me ? t("tk_you") : A ? "👤 " + esc(T.name || "—") : "DIAVEX SHOP";return `<div class="tkm ${me ? "me" : "ot"}"><div class="tkw">${who}</div><div class="tkt">${esc(m.t).replace(/\n/g, "<br>")}</div><div class="tkd">${fdt(m.ts)}</div></div>`;}).join("");};
+const tkMsgs = () => {const T = S.tk,A = !!S.u.admin;return (T.msgs || []).map((m) => {const me = A ? m.f == "a" : m.f == "u",who = me ? t("tk_you") : A ? "👤 " + esc(T.name || "—") : "DIAVEX SHOP";return `<div class="tkm ${me ? "me" : "ot"}"><div class="tkw">${who}</div><div class="tkt">${m.v ? `<button class="vplay" onclick="vPlay(this,${+m.v})">▶ ${esc(m.t)}</button>` : esc(m.t).replace(/\n/g, "<br>")}</div><div class="tkd">${fdt(m.ts)}</div></div>`;}).join("");};
 function tkGrow(e) {e.style.height = "auto";e.style.height = Math.min(e.scrollHeight, 112) + "px";}
 function tkChip(k) {const x = $("#tkx");if (x) {x.value = t(k);x.focus();tkGrow(x);}}
 function tkv() {const T = S.tk,A = !!S.u.admin,nw = !T.id;
@@ -736,7 +737,7 @@ function tkv() {const T = S.tk,A = !!S.u.admin,nw = !T.id;
   const adm = A && !nw ? `<div class="cxadm">👤 ${esc(T.name || "—")}${T.username ? " · @" + esc(T.username) : ""} · <code>${T.uid}</code></div>` : "";
   const chips = !A && nw ? `<div class="cxchips"><a onclick="tkChip('sup_q1')">${t("sup_q1")}</a><a onclick="tkChip('sup_q2')">${t("sup_q2")}</a></div>` : "";
   return `<div class="cx cxchat">${cxHead("go('sup')", sub)}${adm}<div id="tkm" class="cxm">${nw ? supWelcome() : tkMsgs()}</div>
-  <div class="cxf">${chips}<div class="cxc"><textarea id="tkx" rows="1" oninput="tkGrow(this)" placeholder="${esc(T.closed ? t("tk_ph_closed") : t("tk_ph"))}"></textarea>${A && !nw && !T.closed ? `<button class="cxs cxx" onclick="tkClose()" aria-label="${t("tk_close")}">✅</button>` : ""}<button class="cxs" id="tks" onclick="tkSend()" aria-label="${t("tk_send")}">${hi('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>', 22)}</button></div></div></div>`;}
+  <div class="cxf">${chips}<div class="cxc"><textarea id="tkx" rows="1" oninput="tkGrow(this)" placeholder="${esc(T.closed ? t("tk_ph_closed") : t("tk_ph"))}"></textarea>${A && !nw && !T.closed ? `<button class="cxs cxx" onclick="tkClose()" aria-label="${t("tk_close")}">✅</button>` : ""}<button class="cxs vx" id="vcx" onclick="vStop(false)" aria-label="cancel" hidden>✕</button><button class="cxs" id="mic" onclick="vToggle()" aria-label="voice">🎤</button><button class="cxs" id="tks" onclick="tkSend()" aria-label="${t("tk_send")}">${hi('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>', 22)}</button></div></div></div>`;}
 function tkScroll() {const e = $("#tkm");if (e) e.scrollTop = e.scrollHeight;}
 async function openTk(id) {const r = await api((S.u.admin ? "/api/admin/ticket?id=" : "/api/ticket?id=") + id);if (!r || r.error) return alert(t("tk_err"));S.tk = r;S.view = "tk";S._me = 0;render();scrollTo(0, 0);tkScroll();}
 function tkNew() {S.tk = { id: 0, msgs: [], status: "wait" };S.view = "tk";render();scrollTo(0, 0);}
@@ -744,6 +745,66 @@ async function tkSend() {if (S.tkb) return;const x = $("#tkx"),txt = (x && x.val
   try {const A = !!S.u.admin,r = A ? await api("/api/admin/ticket/reply", { id: S.tk.id, text: txt }) : !S.tk.id ? await api("/api/ticket/new", { text: txt }) : await api("/api/ticket/send", { id: S.tk.id, text: txt });
     if (!r || r.error) {alert(t(r && r.error == "limit" ? "tk_limit" : r && r.error == "rate" ? "tk_rate" : "tk_err"));return;}
     await openTk(r.id || S.tk.id);} finally {S.tkb = 0;const b2 = $("#tks");if (b2) b2.disabled = false;}}
+// ---------- OVOZLI XABAR ----------
+const VT = { uz: ["Mikrofonga ruxsat berilmadi", "Bu qurilmada ovoz yozib bo'lmaydi"], tg: ["Ба микрофон иҷозат дода нашуд", "Дар ин дастгоҳ овоз сабт намешавад"], ru: ["Нет доступа к микрофону", "Это устройство не поддерживает запись"], en: ["Microphone access denied", "Recording is not supported on this device"] };
+const VMAX = 120, VURL = {};
+let VR = null;
+const vHead = () => ({ "X-Init": (tg && tg.initData) || "", "X-Web": "1", "X-Tenant": window.TN || "0" });
+function vUI(on, label) {const m = $("#mic"), c = $("#vcx");if (m) {m.textContent = on ? "⏹ " + label : "🎤";m.classList.toggle("rec", on);}if (c) c.hidden = !on;}
+async function vToggle() {
+  if (VR) return vStop(true);
+  if (S.tkb) return;
+  const msg = VT[LANG] || VT.ru;
+  if (!navigator.mediaDevices || !window.MediaRecorder) return alert(msg[1]);
+  const rec = VR = { id: S.tk.id, parts: [], send: false };
+  let stream;
+  try {stream = await navigator.mediaDevices.getUserMedia({ audio: true });} catch (e) {VR = null;return alert(msg[0]);}
+  if (VR !== rec || S.view != "tk" || S.tk.id != rec.id) {stream.getTracks().forEach((x) => x.stop());if (VR === rec) VR = null;return;}
+  try {
+    const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"].find((x) => MediaRecorder.isTypeSupported(x));
+    rec.mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : {});
+    rec.mr.ondataavailable = (e) => {if (e.data.size) rec.parts.push(e.data);};
+    rec.mr.onstop = () => {stream.getTracks().forEach((x) => x.stop());vDone(rec);};
+    rec.mr.start();
+  } catch (e) {stream.getTracks().forEach((x) => x.stop());VR = null;return alert(msg[1]);}
+  rec.t0 = Date.now();vUI(true, "0:00");
+  rec.timer = setInterval(() => {
+    const s = Math.floor((Date.now() - rec.t0) / 1000);
+    if (S.view != "tk" || S.tk.id != rec.id) return vStop(false);
+    if (s >= VMAX) return vStop(true);
+    vUI(true, Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"));
+  }, 500);
+}
+function vStop(send) {
+  const rec = VR;if (!rec) return;
+  VR = null;rec.send = send;clearInterval(rec.timer);vUI(false);
+  if (rec.mr && rec.mr.state != "inactive") rec.mr.stop();
+}
+async function vDone(rec) {
+  if (!rec.send || !rec.parts.length) return;
+  const sec = Math.max(1, Math.round((Date.now() - rec.t0) / 1000)), type = (rec.mr.mimeType || rec.parts[0].type || "audio/webm").split(";")[0];
+  S.tkb = 1;const m = $("#mic");if (m) m.disabled = true;
+  try {
+    const url = API + (S.u.admin ? "/api/admin/ticket/voice" : "/api/ticket/voice") + "?id=" + rec.id + "&sec=" + sec;
+    const r = await (await fetch(url, { method: "POST", headers: { ...vHead(), "Content-Type": type }, body: new Blob(rec.parts, { type }) })).json();
+    if (!r || r.error) alert(t(r && r.error == "limit" ? "tk_limit" : r && r.error == "rate" ? "tk_rate" : "tk_err"));
+    else if (S.view == "tk" && S.tk.id == rec.id) await openTk(r.id);
+  } catch (e) {alert(t("tk_err"));} finally {S.tkb = 0;const m2 = $("#mic");if (m2) m2.disabled = false;}
+}
+async function vPlay(btn, mid) {
+  btn.disabled = true;
+  try {
+    if (!VURL[mid]) {
+      const r = await fetch(API + "/api/ticket/audio?mid=" + mid, { headers: vHead() });
+      if (!r.ok) throw 0;
+      const b = await r.blob(), h = new Uint8Array(await b.slice(0, 8).arrayBuffer());
+      const type = h[0] == 0x1a ? "audio/webm" : h[0] == 0x4f ? "audio/ogg" : "audio/mp4";
+      VURL[mid] = URL.createObjectURL(new Blob([b], { type }));
+    }
+    const a = document.createElement("audio");a.controls = true;a.src = VURL[mid];a.className = "vaud";
+    btn.replaceWith(a);a.play().catch(() => {});
+  } catch (e) {btn.disabled = false;alert(t("tk_err"));}
+}
 async function tkClose() {const r = await api("/api/admin/ticket/close", { id: S.tk.id });if (r && r.ok) go("sup");else alert(t("tk_err"));}
 setInterval(async () => {if (document.hidden || !S.u || S.locked) return;const v = S.view,A = !!S.u.admin;
   if (v == "ntf") {if (await pull(v)) {redraw(v);await ntSeen();}} else

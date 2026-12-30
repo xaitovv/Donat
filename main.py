@@ -1093,13 +1093,13 @@ def cors():
     return {"Access-Control-Allow-Origin": C.ORIGIN, "Access-Control-Allow-Headers": "Content-Type,X-Init,X-Rid,X-Web,X-Tenant", "Access-Control-Allow-Methods": "GET,POST,OPTIONS"}
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; "
        "style-src 'self' 'unsafe-inline'; frame-src https://oauth.telegram.org; "
-       "img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
+       "img-src 'self' data: blob: https:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; "
        "frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me")
 async def _sec(req, resp):
     h = resp.headers
     h["X-Content-Type-Options"] = "nosniff"; h["Referrer-Policy"] = "strict-origin-when-cross-origin"
     h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    h["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=(), payment=()"
     h["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"   # Telegram kirish oynasi (popup) uchun
     if req.path == "/" or req.path.endswith(".html"): h["Content-Security-Policy"] = CSP
     if "Cache-Control" not in h and (req.path == "/" or req.path.endswith((".html", ".js", ".css"))): h["Cache-Control"] = "no-cache"   # brauzer eski app.js/auth.js ni ushlab qolmasin (har safar yangilikni tekshiradi)
@@ -1179,7 +1179,7 @@ def _tk_item(t, admin=False):
     if admin: d.update(uid=t["uid"], name=t["uname"] or "—", username=t["uusername"] or "")
     return d
 def _tk_view(t, msgs, admin=False):
-    d = {"id": t["id"], "status": TK_STAT(t), "closed": bool(t["closed"]), "msgs": [{"f": x["frm"], "t": x["text"], "ts": int(x["ts"] or 0)} for x in msgs]}
+    d = {"id": t["id"], "status": TK_STAT(t), "closed": bool(t["closed"]), "msgs": [{"f": x["frm"], "t": x["text"], "ts": int(x["ts"] or 0), **({"v": x["id"]} if x["fid"] else {})} for x in msgs]}
     if admin: d.update(uid=t["uid"], name=t["uname"] or "—", username=t["uusername"] or "")
     return d
 def _tk_id(r):
@@ -1240,6 +1240,52 @@ async def adm_tk_close(r):
     try: tid = int(d.get("id") or 0)
     except (TypeError, ValueError): tid = 0
     return web.json_response({"ok": bool(D.tk_close(tid))})
+VOICE_EXT = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a"}
+VOICE_MAX = 2 * 1024 * 1024
+async def tk_voice_send(r):
+    """Ovozli xabar: tana = audio baytlari, ?id=murojaat (0 = yangi, faqat mijoz), ?sec=davomiyligi."""
+    uid = r["u"]["id"]; admin = r.path.startswith("/api/admin/")
+    if admin and not _admin(r): return web.json_response({"error": "forbidden"}, status=403)
+    try: tid = int(r.query.get("id") or 0); sec = max(1, min(int(r.query.get("sec") or 1), 120))
+    except ValueError: return web.json_response({"error": "bad"})
+    mime = r.content_type.lower(); ext = VOICE_EXT.get(mime)
+    if not ext or (admin and not tid) or (r.content_length or 0) > VOICE_MAX: return web.json_response({"error": "bad"})
+    data = await r.read()
+    if not data or len(data) > VOICE_MAX: return web.json_response({"error": "bad"})
+    if not admin and _rl(TK_HITS, uid, 8): return web.json_response({"error": "rate"})
+    txt = f"🎤 {sec // 60}:{sec % 60:02d}"
+    if not tid:
+        tid = D.tk_new(uid, txt)
+        if tid == -1: return web.json_response({"error": "limit"})
+        owner = uid
+    else:
+        owner = D.tk_add(tid, "a" if admin else "u", txt, None if admin else uid)
+        if owner == -1: return web.json_response({"error": "limit"})
+        if not owner: return web.json_response({"error": "bad"})
+    mid = D.tk_last_id(tid)
+    # Audio Telegramda saqlanadi (bazada faqat file_id). Bu xabarning o'zi bildirishnoma ham bo'ladi.
+    chat = owner if admin and not WA.is_web(owner) else C.ADMIN_ID
+    who = "" if admin else f" · {H.escape(r['u']['name'] or '—')} · <code>{uid}</code>"
+    kb = tk_admin_kb(tid) if chat == C.ADMIN_ID else None
+    try:
+        m = await bot.send_document(chat, BufferedInputFile(data, f"voice-{tid}-{mid}.{ext}"),
+                                    caption=f"💬 <b>#{tid}</b>{who}\n{txt}", parse_mode="HTML", reply_markup=kb)
+        f = m.voice or m.audio or m.document or m.video
+        D.tk_set_voice(mid, f.file_id)
+    except Exception:
+        logging.exception("voice send"); D.tk_drop_msg(tid, mid)
+        return web.json_response({"error": "send"})
+    if admin: app_note(owner, "sup", tid, 0, txt)
+    return web.json_response({"ok": True, "id": tid})
+async def tk_audio(r):
+    try: mid = int(r.query.get("mid") or 0)
+    except ValueError: mid = 0
+    v = D.tk_voice(mid)
+    if not v or (v["uid"] != r["u"]["id"] and not _admin(r)): return web.Response(status=404)
+    try: data = (await bot.download(v["fid"])).read()
+    except Exception:
+        logging.exception("voice download"); return web.Response(status=502)
+    return web.Response(body=data, content_type="application/octet-stream")
 async def saved_del(r):
     d = await r.json()
     D.del_saved(r["u"]["id"], str(d.get("game") or "")[:40], str(d.get("pid") or "")[:80])
@@ -3083,7 +3129,7 @@ async def main():
     app.on_response_prepare.append(_sec)
     app.add_routes([web.get("/api/catalog", catalog), web.get("/api/me", me), web.get("/api/notes", notes_api), web.post("/api/notes/seen", notes_seen_api), web.get("/api/saved", saved_api), web.post("/api/saved/del", saved_del),
                     web.get("/api/mk/list", mk_list), web.get("/api/mk/mine", mk_mine_api), web.post("/api/mk/new", mk_new), web.post("/api/mk/buy", mk_buy_api), web.post("/api/mk/cancel", mk_cancel_api), web.get("/mkimg/{id}/{n}", mkimg),
-                    web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api),
+                    web.get("/api/tickets", tk_list_api), web.get("/api/ticket", tk_get_api), web.post("/api/ticket/new", tk_new_api), web.post("/api/ticket/send", tk_send_api), web.post("/api/ticket/voice", tk_voice_send), web.post("/api/admin/ticket/voice", tk_voice_send), web.get("/api/ticket/audio", tk_audio),
                     web.get("/api/admin/tickets", adm_tk_list), web.get("/api/admin/ticket", adm_tk_get), web.post("/api/admin/ticket/reply", adm_tk_reply), web.post("/api/admin/ticket/close", adm_tk_close), web.post("/api/lang", lang), web.post("/api/order", order),
                     web.post("/api/topup", topup), web.post("/api/receipt", receipt_api), web.post("/api/promo", promo_api), web.get("/api/admin/promos", adm_promos), web.post("/api/admin/promo/create", adm_promo_create), web.post("/api/admin/promo/toggle", adm_promo_toggle), web.post("/api/admin/promo/delete", adm_promo_delete), web.get("/api/admin/promo/users", adm_promo_users), web.get("/api/history", history), web.get("/api/top", top_api), web.get("/api/checkid", checkid), web.get("/api/admin/games", admin_games), web.get("/api/admin/users", admin_users), web.get("/api/admin/user", admin_user), web.post("/api/admin/block", admin_block), web.post("/api/admin/freeze", admin_freeze), web.post("/api/admin/zero", admin_zero),
                     web.get("/api/admin/stats", admin_stats), web.get("/api/admin/topups", admin_topups), web.post("/api/admin/export", admin_export),
@@ -3095,7 +3141,7 @@ async def main():
     app.router.add_get("/healthz", healthz)
     app.router.add_post("/wh/{tid}/{sec}", webhook)
     app.router.add_post("/dc-webhook", dc_webhook)
-    for f in ("style.css", "app.js", "platform.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg"):
+    for f in ("style.css", "app.js", "platform.js", "i18n.js", "auth.js", "auth.css", "ru.json", "uz.json", "tg.json", "en.json", "logo.png", "splash.jpg", "Diavex-D-logo.png"):
         app.router.add_get("/" + f, _static(f))
     app.router.add_get("/auth-bg.webp", _img(os.path.join(HERE, "auth-bg.webp")))   # kirish ekrani foni
     for g in C.CATALOG["games"]:
