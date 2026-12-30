@@ -730,14 +730,14 @@ function supv() {const A = !!S.u.admin,L = S.sup.items || [];
   const rows = L.map((x) => `<div class="tkc" onclick="openTk(${x.id})"><div style="flex:1;min-width:0"><div class="sm">${fdt(x.ts)}${A ? " · " + esc(x.name) : ""}</div><b class="tr">${esc(x.last || "—")}</b><div class="sm2">#${x.id}</div></div><div style="text-align:right;flex:none"><span class="tb ${x.status}">${t(TKS[x.status])}</span>${x.unread > 0 ? `<div>${sbd(x.unread).replace('class="sbd"', 'class="sbd st"')}</div>` : ""}</div></div>`).join("");
   return `<div class="cx">${cxHead("go('menu')", sub, right)}${nw}${rows ? `<div class="cxl">${rows}</div>` : A ? `<p class="hem">${t("tk_none")}</p>` : supWelcome()}</div>`;}
 const tkMsgs = () => {const T = S.tk,A = !!S.u.admin;return (T.msgs || []).map((m) => {const me = A ? m.f == "a" : m.f == "u",who = me ? t("tk_you") : A ? "👤 " + esc(T.name || "—") : "DIAVEX SHOP";return `<div class="tkm ${me ? "me" : "ot"}"><div class="tkw">${who}</div><div class="tkt">${m.v ? `<button class="vplay" onclick="vPlay(this,${+m.v})">▶ ${esc(m.t)}</button>` : esc(m.t).replace(/\n/g, "<br>")}</div><div class="tkd">${fdt(m.ts)}</div></div>`;}).join("");};
-function tkGrow(e) {e.style.height = "auto";e.style.height = Math.min(e.scrollHeight, 112) + "px";}
+function tkGrow(e) {const c = e.closest(".cxc");if (c) c.classList.toggle("typed", !!e.value.trim());e.style.height = "auto";e.style.height = Math.min(e.scrollHeight, 112) + "px";}
 function tkChip(k) {const x = $("#tkx");if (x) {x.value = t(k);x.focus();tkGrow(x);}}
 function tkv() {const T = S.tk,A = !!S.u.admin,nw = !T.id;
   const sub = nw ? t("sup_online") : "#" + T.id + " · " + t(TKS[T.status]);
   const adm = A && !nw ? `<div class="cxadm">👤 ${esc(T.name || "—")}${T.username ? " · @" + esc(T.username) : ""} · <code>${T.uid}</code></div>` : "";
   const chips = !A && nw ? `<div class="cxchips"><a onclick="tkChip('sup_q1')">${t("sup_q1")}</a><a onclick="tkChip('sup_q2')">${t("sup_q2")}</a></div>` : "";
-  return `<div class="cx cxchat">${cxHead("go('sup')", sub)}${adm}<div id="tkm" class="cxm">${nw ? supWelcome() : tkMsgs()}</div>
-  <div class="cxf">${chips}<div class="cxc"><textarea id="tkx" rows="1" oninput="tkGrow(this)" placeholder="${esc(T.closed ? t("tk_ph_closed") : t("tk_ph"))}"></textarea>${A && !nw && !T.closed ? `<button class="cxs cxx" onclick="tkClose()" aria-label="${t("tk_close")}">✅</button>` : ""}<button class="cxs vx" id="vcx" onclick="vStop(false)" aria-label="cancel" hidden>✕</button><button class="cxs" id="mic" onclick="vToggle()" aria-label="voice">🎤</button><button class="cxs" id="tks" onclick="tkSend()" aria-label="${t("tk_send")}">${hi('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>', 22)}</button></div></div></div>`;}
+  return `<div class="cx cxchat">${cxHead("go('sup')", sub, A && !nw && !T.closed ? `<button class="cxr" onclick="tkClose()" aria-label="${t("tk_close")}">✅</button>` : "")}${adm}<div id="tkm" class="cxm">${nw ? supWelcome() : tkMsgs()}</div>
+  <div class="cxf">${chips}<div id="emo" class="emo" hidden>${EMOJI.map((x) => `<a onclick="emoAdd('${x}')">${x}</a>`).join("")}</div><div class="cxc"><div class="pill"><button class="emb" onclick="$('#emo').hidden=!$('#emo').hidden" aria-label="emoji">${hi('<circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/>', 26)}</button><textarea id="tkx" rows="1" oninput="tkGrow(this)" onfocus="$('#emo').hidden=true" placeholder="${esc(T.closed ? t("tk_ph_closed") : t("tk_ph"))}"></textarea><div class="recbar"><i></i><b id="vtime">0:00</b><span>${esc((VT[LANG] || VT.ru)[2])}</span></div></div><button class="cxs" id="mic" onpointerdown="vDown(event)" onpointermove="vMove(event)" onpointerup="vUp()" onpointercancel="vStop(false)" oncontextmenu="return false" aria-label="voice">${hi('<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>', 26)}</button><button class="cxs" id="tks" onclick="tkSend()" aria-label="${t("tk_send")}">${hi('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>', 22)}</button></div></div></div>`;}
 function tkScroll() {const e = $("#tkm");if (e) e.scrollTop = e.scrollHeight;}
 async function openTk(id) {const r = await api((S.u.admin ? "/api/admin/ticket?id=" : "/api/ticket?id=") + id);if (!r || r.error) return alert(t("tk_err"));S.tk = r;S.view = "tk";S._me = 0;render();scrollTo(0, 0);tkScroll();}
 function tkNew() {S.tk = { id: 0, msgs: [], status: "wait" };S.view = "tk";render();scrollTo(0, 0);}
@@ -746,14 +746,19 @@ async function tkSend() {if (S.tkb) return;const x = $("#tkx"),txt = (x && x.val
     if (!r || r.error) {alert(t(r && r.error == "limit" ? "tk_limit" : r && r.error == "rate" ? "tk_rate" : "tk_err"));return;}
     await openTk(r.id || S.tk.id);} finally {S.tkb = 0;const b2 = $("#tks");if (b2) b2.disabled = false;}}
 // ---------- OVOZLI XABAR ----------
-const VT = { uz: ["Mikrofonga ruxsat berilmadi", "Bu qurilmada ovoz yozib bo'lmaydi"], tg: ["Ба микрофон иҷозат дода нашуд", "Дар ин дастгоҳ овоз сабт намешавад"], ru: ["Нет доступа к микрофону", "Это устройство не поддерживает запись"], en: ["Microphone access denied", "Recording is not supported on this device"] };
+const VT = { uz: ["Mikrofonga ruxsat berilmadi", "Bu qurilmada ovoz yozib bo'lmaydi", "‹ Bekor qilish uchun suring"], tg: ["Ба микрофон иҷозат дода нашуд", "Дар ин дастгоҳ овоз сабт намешавад", "‹ Барои бекор кардан кашед"], ru: ["Нет доступа к микрофону", "Это устройство не поддерживает запись", "‹ Влево — отмена"], en: ["Microphone access denied", "Recording is not supported on this device", "‹ Slide to cancel"] };
 const VMAX = 120, VURL = {};
+const EMOJI = ["😀", "😂", "😊", "😍", "😎", "🤔", "😢", "😡", "👍", "👎", "🙏", "👌", "👏", "🔥", "❤️", "💯", "✅", "❌", "🎮", "💰", "💳", "🎁", "👋", "🤝"];
+function emoAdd(x) {const e = $("#tkx");if (e) {e.value += x;tkGrow(e);}}
+let VX = 0;
+function vDown(e) {if (e.button > 0 || VR || S.tkb) return;e.preventDefault();VX = e.clientX;try {e.target.closest("button").setPointerCapture(e.pointerId);} catch (_) {}vStart();}
+function vMove(e) {if (VR && VX - e.clientX > 90) vStop(false);}
+function vUp() {if (VR) vStop(!!VR.mr && Date.now() - VR.t0 > 700);}
 let VR = null;
 const vHead = () => ({ "X-Init": (tg && tg.initData) || "", "X-Web": "1", "X-Tenant": window.TN || "0" });
-function vUI(on, label) {const m = $("#mic"), c = $("#vcx");if (m) {m.textContent = on ? "⏹ " + label : "🎤";m.classList.toggle("rec", on);}if (c) c.hidden = !on;}
-async function vToggle() {
-  if (VR) return vStop(true);
-  if (S.tkb) return;
+function vUI(on, label) {const m = $("#mic"), c = $(".cxc"), e = $("#vtime");if (m) m.classList.toggle("rec", on);if (c) c.classList.toggle("rec", on);if (e) e.textContent = label || "0:00";}
+async function vStart() {
+  if (VR || S.tkb) return;
   const msg = VT[LANG] || VT.ru;
   if (!navigator.mediaDevices || !window.MediaRecorder) return alert(msg[1]);
   const rec = VR = { id: S.tk.id, parts: [], send: false };
