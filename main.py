@@ -333,7 +333,8 @@ async def decide(c: CallbackQuery):
         if t and D.q("UPDATE topups SET status='rejected' WHERE id=? AND status='pending'", (tid,)).rowcount:
             done = True; await tell(t["uid"], "rej", no=tid)
     try:
-        if done: await c.message.edit_caption(caption=(c.message.html_text or "").replace("\n\n🤖 AI tekshirmoqda...", "") + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
+        if done and not c.message.photo and c.message.text: await c.message.edit_text(c.message.html_text + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
+        elif done: await c.message.edit_caption(caption=(c.message.html_text or "").replace("\n\n🤖 AI tekshirmoqda...", "") + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
         else: await c.message.edit_reply_markup()
     except Exception as _e: log.warning("e'tiborsiz xato: %r", _e)
     await c.answer("OK" if done else "—")
@@ -671,6 +672,8 @@ async def pending_cmd(m: Message):
     n = D.q("SELECT COUNT(*) c FROM topups WHERE status='pending'").fetchone()["c"]
     pr = D.q("SELECT COUNT(*) c FROM orders WHERE status='processing'").fetchone()["c"]
     await m.answer(f"⏳ Kutilayotgan buyurtmalar: {len(rows)}\n🤖 Avto jarayonda: {pr}\n⏳ Kutilayotgan to'lovlar: {n} (ularning cheki o'z xabarida, tugmalari bilan)")
+    for x in D.q("SELECT t.*, u.name uname FROM topups t LEFT JOIN users u ON u.id=t.uid WHERE t.status='pending' ORDER BY t.id LIMIT 20").fetchall():
+        await m.answer(f"💳 <b>Balans to'ldirish #{x['id']}</b>\n💵 {x['amount']:g} TJS · {H.escape(x['method'] or '—')}\n🆔 ID: <code>{D.cid(x['uid'])}</code>\n👤 {H.escape(x['uname'] or '—')}\n🕒 {to_local(x['ts'])}", parse_mode="HTML", reply_markup=rcpt_kb(x["id"]))
     for o in rows:
         prod = (o["title"] or "")[len(o["game"] or ""):].strip() or (o["item"] or "")
         await m.answer(order_caption(o["id"], o["game"] or "", prod, o["pid"], o["price"], o["uid"], o["uname"] or "—", "—", to_local(o["ts"]), o["nick"] or ""), parse_mode="HTML", reply_markup=order_kb(o["id"]))
