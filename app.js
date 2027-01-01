@@ -719,7 +719,7 @@ init();
 setInterval(async () => {if (S.view != "friends" || !S.u || document.hidden) return;const o = (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0);await refreshMe();if (S.view == "friends" && o != (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0)) render();}, 15000);
 const TKS = { wait: "tk_wait", new: "tk_newr", closed: "tk_closed", open: "tk_open" };
 const sbd = (n) => n > 0 ? `<b class="sbd">${n > 99 ? "99+" : n}</b>` : "";
-const DLOGO = (w) => `<img src="/Diavex-D-logo.png?v=2" alt="D" style="width:${w}px;height:${w}px;object-fit:cover;border-radius:50%">`;
+const DLOGO = (w) => `<img src="/Diavex-D-logo.png?v=3" alt="D" style="width:${w}px;height:${w}px;object-fit:cover;border-radius:50%">`;
 const SUPAV = (w) => `<i class="cxav cxd" style="width:${w}px;height:${w}px">${DLOGO(w)}</i>`;
 const cxHead = (back, sub, right) => `<div class="cxh"><button class="cxback" onclick="${back}" aria-label="back">${I("back", 22)}</button>${SUPAV(46, "sa")}<div class="cxt"><b>DIAVEX SHOP</b><small>${sub}</small></div>${right || ""}</div>`;
 const supWelcome = () => `<div class="cxw"><div class="cxbig cxd">${DLOGO(104)}</div><b>DIAVEX SHOP</b><small>${t("sup_sub")}</small></div><div class="tkm ot"><div class="tkw">DIAVEX SHOP</div><div class="tkt">${t("sup_hello")}</div></div>`;

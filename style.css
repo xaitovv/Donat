@@ -158,7 +158,7 @@ html body #dr .sw.off{background:#d6d7de!important}html body #dr .sw.off:after{b
 /* .reg gorizontal aylanadi, shuning uchun tanlangan tugmaning halqasi va soyasi kesilardi: ichkaridan joy beramiz */
 .reg:not(.chips){padding:6px 8px 26px;margin:-6px -8px -26px;scroll-padding:0 8px}
 
-.cx .cxd{background:#000 !important}.vplay{border:0;background:rgba(3,169,244,.18);color:inherit;border-radius:999px;padding:8px 14px;font:700 15px inherit;cursor:pointer}.vaud{display:block;width:220px;max-width:100%}
+.cx .cxd{background:#000 !important;box-shadow:none !important}.vplay{border:0;background:rgba(3,169,244,.18);color:inherit;border-radius:999px;padding:8px 14px;font:700 15px inherit;cursor:pointer}.vaud{display:block;width:220px;max-width:100%}
 .cxc .pill{flex:1;min-width:0;display:flex;align-items:flex-end;min-height:52px;border-radius:26px;background:#212d3b;color:#fff}body.light .cxc .pill{background:#fff;color:#0b1b3f;box-shadow:0 2px 8px rgba(50,100,210,.14)}
 .cxc .emb{flex:none;width:48px;height:52px;border:0;background:none;color:#7d8b99;display:grid;place-items:center}
 html body .cxc .pill textarea#tkx{flex:1;width:auto;height:52px;min-height:52px !important;background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;padding:16px 14px 14px 0 !important;color:inherit !important;-webkit-backdrop-filter:none;backdrop-filter:none}
