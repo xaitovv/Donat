@@ -719,10 +719,10 @@ init();
 setInterval(async () => {if (S.view != "friends" || !S.u || document.hidden) return;const o = (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0);await refreshMe();if (S.view == "friends" && o != (S.u.refs || 0) + "/" + ((S.u.reward || {}).prog || 0)) render();}, 15000);
 const TKS = { wait: "tk_wait", new: "tk_newr", closed: "tk_closed", open: "tk_open" };
 const sbd = (n) => n > 0 ? `<b class="sbd">${n > 99 ? "99+" : n}</b>` : "";
-const DLOGO = (w) => `<img src="/Diavex-D-logo.png?v=1" alt="D" style="width:${w}px;height:${w}px;object-fit:contain">`;
-const SUPAV = (w) => `<i class="cxav cxd" style="width:${w}px;height:${w}px">${DLOGO(Math.round(w * .68))}</i>`;
+const DLOGO = (w) => `<img src="/Diavex-D-logo.png?v=2" alt="D" style="width:${w}px;height:${w}px;object-fit:cover;border-radius:50%">`;
+const SUPAV = (w) => `<i class="cxav cxd" style="width:${w}px;height:${w}px">${DLOGO(w)}</i>`;
 const cxHead = (back, sub, right) => `<div class="cxh"><button class="cxback" onclick="${back}" aria-label="back">${I("back", 22)}</button>${SUPAV(46, "sa")}<div class="cxt"><b>DIAVEX SHOP</b><small>${sub}</small></div>${right || ""}</div>`;
-const supWelcome = () => `<div class="cxw"><div class="cxbig cxd">${DLOGO(68)}</div><b>DIAVEX SHOP</b><small>${t("sup_sub")}</small></div><div class="tkm ot"><div class="tkw">DIAVEX SHOP</div><div class="tkt">${t("sup_hello")}</div></div>`;
+const supWelcome = () => `<div class="cxw"><div class="cxbig cxd">${DLOGO(104)}</div><b>DIAVEX SHOP</b><small>${t("sup_sub")}</small></div><div class="tkm ot"><div class="tkw">DIAVEX SHOP</div><div class="tkt">${t("sup_hello")}</div></div>`;
 function supv() {const A = !!S.u.admin,L = S.sup.items || [];
   const right = `<button class="cxr" onclick="go('sup')" aria-label="refresh">${I("refresh", 22)}</button>`;
   const sub = A ? t("support") + (S.sup.unread ? " · " + S.sup.unread : "") : t("sup_online");
@@ -755,6 +755,16 @@ function vDown(e) {if (e.button > 0 || VR || S.tkb) return;e.preventDefault();VX
 function vMove(e) {if (VR && VX - e.clientX > 90) vStop(false);}
 function vUp() {if (VR) vStop(!!VR.mr && Date.now() - VR.t0 > 700);}
 let VR = null;
+// Mikrofon bir marta so'raladi: oqim chatdan chiqquncha saqlanadi
+let VS = null, VSP = null;
+function vMic() {
+  if (VS && VS.getAudioTracks().some((x) => x.readyState == "live")) return Promise.resolve(VS);
+  return VSP || (VSP = navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => (VS = s)).finally(() => {VSP = null;}));
+}
+const vIdle = () => {if (VS && !VR) VS.getTracks().forEach((x) => {x.enabled = false;});};
+function vRelease() {if (VR) vStop(false);if (VS) VS.getTracks().forEach((x) => x.stop());VS = null;}
+document.addEventListener("visibilitychange", () => {if (document.hidden) vRelease();});
+setInterval(() => {if (VS && S.view != "tk") vRelease();}, 1000);
 const vHead = () => ({ "X-Init": (tg && tg.initData) || "", "X-Web": "1", "X-Tenant": window.TN || "0" });
 function vUI(on, label) {const m = $("#mic"), c = $(".cxc"), e = $("#vtime");if (m) m.classList.toggle("rec", on);if (c) c.classList.toggle("rec", on);if (e) e.textContent = label || "0:00";}
 async function vStart() {
@@ -763,15 +773,15 @@ async function vStart() {
   if (!navigator.mediaDevices || !window.MediaRecorder) return alert(msg[1]);
   const rec = VR = { id: S.tk.id, parts: [], send: false };
   let stream;
-  try {stream = await navigator.mediaDevices.getUserMedia({ audio: true });} catch (e) {VR = null;return alert(msg[0]);}
-  if (VR !== rec || S.view != "tk" || S.tk.id != rec.id) {stream.getTracks().forEach((x) => x.stop());if (VR === rec) VR = null;return;}
+  try {stream = await vMic();stream.getTracks().forEach((x) => {x.enabled = true;});} catch (e) {VR = null;return alert(msg[0]);}
+  if (VR !== rec || S.view != "tk" || S.tk.id != rec.id) {if (VR === rec) VR = null;vIdle();return;}
   try {
     const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"].find((x) => MediaRecorder.isTypeSupported(x));
     rec.mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : {});
     rec.mr.ondataavailable = (e) => {if (e.data.size) rec.parts.push(e.data);};
-    rec.mr.onstop = () => {stream.getTracks().forEach((x) => x.stop());vDone(rec);};
+    rec.mr.onstop = () => {vIdle();vDone(rec);};
     rec.mr.start();
-  } catch (e) {stream.getTracks().forEach((x) => x.stop());VR = null;return alert(msg[1]);}
+  } catch (e) {VR = null;vRelease();return alert(msg[1]);}
   rec.t0 = Date.now();vUI(true, "0:00");
   rec.timer = setInterval(() => {
     const s = Math.floor((Date.now() - rec.t0) / 1000);
