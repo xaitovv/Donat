@@ -167,3 +167,14 @@ html body .cxc .pill textarea#tkx{flex:1;width:auto;height:52px;min-height:52px 
 .recbar{display:none;flex:1;align-items:center;gap:10px;height:52px;padding:0 16px;min-width:0;white-space:nowrap;overflow:hidden}.recbar i{width:10px;height:10px;border-radius:50%;background:#ef4444;flex:none}.recbar span{margin-left:auto;font-size:13px;opacity:.65;overflow:hidden;text-overflow:ellipsis}
 .cxc.rec .recbar{display:flex}.cxc.rec .emb,.cxc.rec textarea{display:none !important}
 .emo{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px;margin-bottom:8px;border-radius:18px;background:#212d3b;font-size:24px;text-align:center}.emo[hidden]{display:none}body.light .emo{background:#fff}
+
+/* Tor ekran va katta shriftda sarlavhalar ustma-ust tushmasin */
+.hm .tbar.dx{gap:6px}
+.hm .tbar.dx>.hbtn{flex:none}
+.hm .tbar.dx .dxbrand{flex:1 1 0;min-width:0;overflow:hidden}
+.hm .dxbrand>div{min-width:0;flex:1}
+.hm .dxbrand b,.hm .dxbrand small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hm .dxbrand b{font-size:clamp(14px,4.6vw,20px)!important}
+.hm .sech{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hm .sech b{min-width:0;flex:1;font-size:clamp(15px,4.6vw,20px)!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hm .sech a{flex:none;white-space:nowrap;font-size:13px!important}

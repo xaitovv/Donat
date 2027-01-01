@@ -333,7 +333,7 @@ async def decide(c: CallbackQuery):
         if t and D.q("UPDATE topups SET status='rejected' WHERE id=? AND status='pending'", (tid,)).rowcount:
             done = True; await tell(t["uid"], "rej", no=tid)
     try:
-        if done: await c.message.edit_caption(caption=(c.message.html_text or "") + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
+        if done: await c.message.edit_caption(caption=(c.message.html_text or "").replace("\n\n🤖 AI tekshirmoqda...", "") + ("\n\n✅ <b>Tasdiqlandi</b>" if okay else "\n\n❌ <b>Rad etildi</b>"), parse_mode="HTML")
         else: await c.message.edit_reply_markup()
     except Exception as _e: log.warning("e'tiborsiz xato: %r", _e)
     await c.answer("OK" if done else "—")
@@ -2369,7 +2369,12 @@ async def rcpt_ai_task(tid, msg_id, cap, kb, raw, want, value):
         t = D.q("SELECT status FROM topups WHERE id=?", (tid,)).fetchone()
         if "shubhali" in txt.split("\n")[0] or "DIQQAT" in txt:   # shubhali chek: ✅ bosilganda yana bir bor so'raladi
             kb = rcpt_kb(tid, True)
-        await bot.edit_message_caption(chat_id=C.ADMIN_ID, message_id=msg_id, caption=cap + "\n\n" + txt, parse_mode="HTML", reply_markup=kb if (t and t["status"] == "pending") else None)
+        for _ in range(3):   # admin AI'dan oldin bosgan bo'lsa, "Tasdiqlandi" yozuvi o'chib ketmasin
+            st = t["status"] if t else None
+            tail = {"done": "\n\n✅ <b>Tasdiqlandi</b>", "rejected": "\n\n❌ <b>Rad etildi</b>"}.get(st, "")
+            await bot.edit_message_caption(chat_id=C.ADMIN_ID, message_id=msg_id, caption=cap + "\n\n" + txt + tail, parse_mode="HTML", reply_markup=kb if st == "pending" else None)
+            t = D.q("SELECT status FROM topups WHERE id=?", (tid,)).fetchone()
+            if (t["status"] if t else None) == st: break
     except Exception: logging.exception("rcpt_ai_task")
 async def receipt_api(r):
     d = await r.json(); uid = r["u"]["id"]; tg = r["tg"]
