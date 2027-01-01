@@ -14,6 +14,7 @@ from aiogram import Bot, Dispatcher, F, BaseMiddleware
 from aiogram.filters import Command, CommandStart, CommandObject
 from aiogram.types import (Update, Message, CallbackQuery, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove,
                            InlineKeyboardButton, WebAppInfo, BufferedInputFile, FSInputFile, InputMediaDocument, InputMediaPhoto)
+from aiogram.types import BotCommand, BotCommandScopeAllPrivateChats, BotCommandScopeChat, BotCommandScopeChatMember
 import config as C, database as D, donatix as DX, persist, gdrive as GD
 import tenant as TN
 import webauth as WA, platform_api as PL
@@ -3097,18 +3098,47 @@ async def _feed(t, data):
         except Exception: logging.exception("webhook update (mijoz %s)", t.id)
 def public_base():
     return (os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or C._BASE["MINIAPP_URL"] or "").strip().rstrip("/")
+# ---------- "/" menyusi: har kim faqat o'ziga ruxsat etilgan buyruqlarni ko'radi ----------
+CMD_USER = {
+    "tg": ["Оғоз", "Иваз кардани забон", "Дастгирӣ", "Бекор кардан"],
+    "ru": ["Запустить", "Сменить язык", "Поддержка", "Отмена"],
+    "uz": ["Boshlash", "Tilni almashtirish", "Yordam", "Bekor qilish"],
+    "en": ["Start", "Change language", "Support", "Cancel"],
+}
+CMD_ADMIN = [("pending", "Kutilayotgan buyurtma va to'lovlar"), ("support", "Mijozlar murojaatlari"), ("start", "Do'konni ochish"),
+             ("excel", "Excel hisobot"), ("backup", "Baza zaxirasi"), ("chtest", "Kanalni tekshirish"), ("lang", "Tilni almashtirish"), ("cancel", "Bekor qilish")]
+CMD_DX = [("dxpause", "Avtoni to'xtatish"), ("dxresume", "Avtoni yoqish"), ("dxsync", "Katalogni yangilash"), ("dxauto", "Avto sozlash"),
+          ("dximport", "Mahsulot import"), ("dxcats", "Toifalar"), ("dxcat", "Toifani biriktirish"), ("dxfind", "Mahsulot qidirish"),
+          ("dxset", "Mahsulotni bog'lash"), ("dxids", "Mahsulot ID lari"), ("dxraw", "Xom ma'lumot"), ("dxico", "Belgi qo'yish"), ("dxicons", "Belgilar")]
+CMD_SUPER = [("ofis", "Ofis holati"), ("tn", "Mijoz botlar ro'yxati"), ("tnpause", "To'xtatish: ID"), ("tnresume", "Yoqish: ID"),
+             ("tnfund", "Balans: ID summa"), ("tnmarkup", "Ustama: ID foiz"), ("tnmargin", "Standart ustama: foiz"), ("azlist", "Ta'minotchi ro'yxati")]
+async def set_commands(t):
+    try:
+        async with TN.use(t):
+            b = bot_of(t); mk = lambda L: [BotCommand(command=c, description=d) for c, d in L]
+            for code, names in CMD_USER.items():
+                cmds = mk(zip(("start", "lang", "support", "cancel"), names))
+                await b.set_my_commands(cmds, scope=BotCommandScopeAllPrivateChats(), language_code=None if code == "tg" else code)
+            adm = CMD_ADMIN + (CMD_DX if DX.enabled() else []) + (CMD_SUPER if t.id == 0 else [])
+            await b.set_my_commands(mk(adm), scope=BotCommandScopeChat(chat_id=C.ADMIN_ID))
+            office_id = getattr(C, "OFFICE_CHAT_ID", 0)
+            if t.id == 0 and office_id:   # Ofis guruhi: faqat adminning o'ziga ko'rinadi
+                await b.set_my_commands(mk([x for x in adm if x[0] in ("pending", "ofis", "dxpause", "dxresume")]), scope=BotCommandScopeChatMember(chat_id=office_id, user_id=C.ADMIN_ID))
+    except Exception: logging.exception("set_commands t%s", t.id)
 async def set_webhook(t):
     """Mijoz botiga webhook o'rnatadi. True/False."""
     base = public_base()
     if not base.startswith("https://"): logging.error("webhook: PUBLIC_URL yoki MINIAPP_URL (https) kerak"); return False
     try:
         await bot_of(t).set_webhook(f"{base}/wh/{t.id}/{t.secret}", secret_token=t.secret, allowed_updates=["message", "callback_query", "edited_message"], drop_pending_updates=False)
+        await set_commands(t)
         return True
     except Exception: logging.exception("set_webhook t%s", t.id); return False
 async def tenants_boot():
     """Server ishga tushganda barcha faol mijozlarning webhook'ini tiklaydi."""
     for t in TN.active():
-        if t.id == 0: continue
+        if t.id == 0:
+            await set_commands(t); continue
         try:
             async with TN.use(t):
                 D.conn(t.id)   # baza yaratiladi (kerak bo'lsa zaxiradan tiklanadi)
