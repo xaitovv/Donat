@@ -1061,3 +1061,32 @@ if (document.fonts) document.fonts.ready.then(fitNick);
   new MutationObserver(go).observe(document.body, { childList: true, subtree: true });
   addEventListener("resize", go);
 })();
+
+// Admin: mijozlar balansi har 5 soniyada o'zi yangilanadi
+let auBusy = false;
+async function auLive() {
+  const v = S.view;
+  if (auBusy || document.hidden || (v != "adu" && v != "adus")) return;
+  if ([...document.querySelectorAll("input,textarea")].some((e) => e === document.activeElement || e.value !== e.defaultValue)) return;   // admin yozayotganda tegmaymiz
+  auBusy = true;
+  try {
+    const A = S.au, D0 = S.aud;
+    const url = v == "adu" ? A && `/api/admin/users?q=${encodeURIComponent(A.q)}&sort=${A.sort}&flt=${A.flt}` : D0 && "/api/admin/user?id=" + D0.u.id;
+    if (!url) return;
+    const key = v == "adu" ? JSON.stringify([A.q, A.sort, A.flt]) : "";
+    const r = await api(url);
+    if (!(r && r.ok) || S.view != v) return;
+    let changed;
+    if (v == "adu") {
+      if (S.au !== A || JSON.stringify([A.q, A.sort, A.flt]) != key) return;
+      changed = JSON.stringify([A.users, A.stats]) != JSON.stringify([r.users, r.stats]);
+      Object.assign(A, { users: r.users, stats: r.stats });
+    } else {
+      if (S.aud !== D0) return;
+      changed = JSON.stringify(D0) != JSON.stringify(r);
+      S.aud = r;
+    }
+    if (changed) {const y = scrollY;render();scrollTo(0, y);}
+  } catch (e) {} finally {auBusy = false;}
+}
+setInterval(auLive, 5000);
